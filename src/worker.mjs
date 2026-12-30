@@ -23,7 +23,8 @@ const county=async()=>{const o={},W=[['Precipitation Accumulation','Rain since O
 const stations=async()=>{const errors=[],c=n=>e=>{errors.push(n+' '+e.message);return null};const[m,b,g,k]=await Promise.all([madis().catch(c('stations')),bigrock().catch(c('Big Rock rain')),gauges().catch(c('creeks')),county().catch(c('county gauges'))]);const st={...m,...g,...k};if(b){const s=st.NBRC1??={rows:[],time:b.t};s.rows=[['Rain, 24 hours to '+b.t,b.r],...s.rows];if(!b.o)s.v=b.r+' / 24 hr'}return{at:Date.now(),st,errors}};
 const out=(b,type,s=200)=>new Response(b,{status:s,headers:{'content-type':type,'cache-control':s==200?'public, max-age=60':'no-store','x-robots-tag':'noindex'}});
 const mem={},once=(k,ttl,f)=>{const m=mem[k];if(m&&(m.p||Date.now()<m.x))return m.p||m.v;const p=f().then(([v,ok])=>{mem[k]={v,x:Date.now()+(ok?ttl:45e3)};return v},e=>{if(m?.v){mem[k]={v:m.v,x:Date.now()+45e3};return m.v}delete mem[k];throw e});mem[k]={p,v:m?.v};return p};
-export default{async fetch(q,env){const u=new URL(q.url),m=/^\/plots\/(precip|ppVWCus|ppVWCds)\.png$/.exec(u.pathname),api=/^\/api\/(live|stations)$/.exec(u.pathname);
+export{Marks}from'./marks.mjs';
+export default{async fetch(q,env){const u=new URL(q.url);if(u.pathname=='/api/ditches')return env.MARKS?env.MARKS.get(env.MARKS.idFromName('lvha')).fetch(q):out('Not found','text/plain',404);const m=/^\/plots\/(precip|ppVWCus|ppVWCds)\.png$/.exec(u.pathname),api=/^\/api\/(live|stations)$/.exec(u.pathname);
  if(!api&&!m)return env.ASSETS.fetch(q);
  if(q.method!='GET')return out('Method not allowed','text/plain',405);
  try{if(m)return out(await once(m[1],3e5,async()=>[await get(`https://landslides.usgs.gov/static/landslides-realtime/plots/balt2_${m[1]}_twoWeek.png`,'buf'),true]),'image/png');

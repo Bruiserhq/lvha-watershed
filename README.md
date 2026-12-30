@@ -21,6 +21,10 @@ From there you can:
 
 Anyone with the public address can open the map. Search engines are asked not to list it.
 
+The public map opens the same way as the private one. Anyone with the link can mark a ditch with the **Ditch** button and leave a short note. Marks show on both maps right away, but address results change only after the drainage is recalculated. People can delete only the marks they made on that device. The private map can delete any mark.
+
+Marks are kept in a Durable Object called `Marks`. To copy them out, open `/api/ditches` on the public address.
+
 ## Update it
 
 You need Node.js.
