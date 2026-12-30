@@ -49,7 +49,7 @@ def clip(p):
   if cur and inb(*p[-1]):cur.append(p[-1])
   if len(cur)>1:o.append(cur)
   return o
-AA=acc.ravel();ch=(AA>=2500)&(R>=0)&~pmd.ravel();ups=np.zeros(H*W,int);k=np.where(ch)[0];np.add.at(ups,R[k],1);L=[]
+AA=acc.ravel();ch=(AA>=2500)&(R>=0)&~(pmd&~mil).ravel();ups=np.zeros(H*W,int);k=np.where(ch)[0];np.add.at(ups,R[k],1);L=[]
 for i in k[ups[k]!=1]:
   p=[i];j=R[i]
   while j>=0 and ch[j]:
