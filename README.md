@@ -79,3 +79,9 @@ The build scripts also need terrain, imagery, building and address downloads tha
 - Miller Creek has no live gauge.
 - KCASANRA852 history starts December 30, 2026, when this map began recording it.
 - The Big Rock station's published position is rounded and may be off.
+
+## License
+
+The code is under the [MIT License](LICENSE). Fork it, change it and reuse it, including commercially, as long as you keep the license notice.
+
+The license covers this project's code only. The data in `public/*.js`, `public/lots.json` and `build/inputs/` comes from the sources above and keeps their terms. In particular, OpenStreetMap data is under the [Open Database License](https://www.openstreetmap.org/copyright). Check each source before reusing its data.
