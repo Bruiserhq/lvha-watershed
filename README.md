@@ -1,0 +1,66 @@
+# Lucas Valley watershed map
+
+A 3D map of Lucas Valley for the LVHA Emergency Response Committee and Board. Search an address to see the ditches, channels and storm pipes near it, with live weather stations, hill sensors and creek gauges.
+
+For information only. It is not an official warning or a geologist's assessment, and it cannot say whether a home is safe.
+
+## Get to it in Cloudflare
+
+1. Sign in at https://dash.cloudflare.com and pick the account it was deployed to.
+2. Open **Workers & Pages**, then **lvha-watershed**.
+3. The public address is on the worker's page and under **Settings > Domains & Routes**. It ends in `workers.dev`.
+
+From there you can:
+
+- **Take it offline:** Settings > Domains & Routes, then disable the `workers.dev` route.
+- **Undo a bad update:** Deployments, then roll back to an earlier version.
+- **Use your own address:** Settings > Domains & Routes > Add > Custom domain. The domain must be on the same Cloudflare account.
+- **See errors:** Logs.
+
+Anyone with the public address can open the map. Search engines are asked not to list it.
+
+## Update it
+
+You need Node.js.
+
+```bash
+npx wrangler login --device
+```
+
+```bash
+npx wrangler deploy
+```
+
+The first command prints a link and a code you can enter on any device. To try changes on your own computer first, run `npx wrangler dev`.
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `public/index.html` | The map page |
+| `public/data.js` | Terrain, imagery, buildings, addresses, ditches and pipes |
+| `src/worker.mjs` | Fetches live readings and caches them for 5 minutes. No keys or secrets. |
+| `build/ditches.py` | Ditches reported by neighbors. Edit this to correct a ditch line. |
+| `build/flow2.py`, `flow3.py`, `build3.py` | Work out where water runs and write `data.js` |
+| `build/inputs/` | Marin County storm pipes, catch basins, channels and structures |
+
+The build scripts also need terrain, imagery, building and address downloads that are too large to keep here, and they expect a specific folder layout. They will not run from this repo alone.
+
+## Sources
+
+- Terrain: USGS 3DEP, 1 m in the neighborhood, 3 m in the wider valley, 30 m in the surrounding hills
+- Imagery: USGS National Map
+- Addresses, storm pipes and catch basins: Marin County
+- Buildings, streets and the Miller Creek line: OpenStreetMap contributors
+- Hill sensors: USGS BALT2. Positions from USGS data release doi.org/10.5066/P13T8KQH
+- Weather stations: NOAA MADIS and Iowa Environmental Mesonet
+- Creek gauges: USGS and NOAA
+- Alerts and forecast: National Weather Service
+
+## Known limits
+
+- Reported ditch lines were traced from terrain and descriptions and still need checking on the ground.
+- Some private pipes, debris racks and walls are missing.
+- "Beside" means within about 60 ft of a mapped ditch or channel. No geologist has reviewed that cutoff.
+- Miller Creek has no live gauge.
+- The Big Rock station's published position is rounded and may be off.

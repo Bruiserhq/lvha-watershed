@@ -1,0 +1,172 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Lucas Valley watershed map</title>
+<meta name="claude:search" content="Searchable 3D map of Lucas Valley. Type an address to see the hillside drainages near it and the land that drains toward it. Looks and works like a familiar web map, with satellite and mesh views, zoom buttons and one small result card. Also a landslide, mudflow or flood map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 Roboto,system-ui,sans-serif;color:#202124;overflow:hidden;height:100dvh;background:#dfe8ec}
+#v{position:fixed;inset:0}canvas{display:block;touch-action:none}
+.w{background:#fff;border-radius:12px;box-shadow:0 1px 3px #0005,0 4px 14px #0002}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}a{color:#0b57d0}
+:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+#left{position:fixed;left:12px;top:12px;width:372px;display:grid;gap:8px;z-index:3}
+#s{display:flex;align-items:center;border-radius:26px;padding-left:18px}#q{flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;height:50px;color:inherit}#s:focus-within{box-shadow:0 0 0 2px #0b57d0,0 4px 14px #0003}
+#x{width:48px;height:48px;font-size:22px;color:#5f6368}
+#l{margin:0;padding:6px 0;list-style:none;max-height:50dvh;overflow:auto}#l li{padding:11px 18px;cursor:pointer}#l li:hover,#l li[aria-selected=true]{background:#e8f0fe}
+#c{padding:16px 18px 14px;position:relative}#c h1{font-size:21px;line-height:1.2;margin:0 34px 2px 0;font-weight:500}#c h2{font-size:16px;margin:0 0 8px;font-weight:500}#c p{margin:0 0 10px}
+#cx{position:absolute;right:6px;top:6px;width:44px;height:44px;font-size:22px;color:#5f6368}
+dl{margin:0 0 10px;border-top:1px solid #e3e6e8}dl div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #e3e6e8}dt{color:#5f6368}dd{margin:0;text-align:right;font-weight:500}
+.f{font-size:13px;color:#5f6368;margin:0!important}
+#cond{position:fixed;right:12px;top:12px;min-height:44px;padding:8px 16px;border-radius:22px;font-weight:500;z-index:2}#cond.on{background:#b3261e;color:#fff}
+#z{position:fixed;right:12px;bottom:24px;display:grid;gap:8px;z-index:2}#z div{display:grid}#z button{width:44px;height:44px;font-size:20px;color:#444}#z div button+button{border-top:1px solid #e3e6e8}#z #wa{font-size:12px}#z .t{font-size:14px;font-weight:700}
+#b{position:fixed;left:12px;bottom:24px;display:flex;gap:8px;align-items:end;z-index:2}#ly{width:84px;height:84px;border:3px solid #fff;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:end;justify-content:center;padding:0 0 6px;text-shadow:0 1px 3px #000,0 0 2px #000}
+#ly.m{background:repeating-linear-gradient(20deg,#0000 0 9px,#4fd9c2 9px 10px),repeating-linear-gradient(110deg,#0000 0 9px,#4fd9c2 9px 10px),#06302c}#ly.a{background:linear-gradient(140deg,#6d7f4b 0 45%,#b7a983 45% 60%,#47603a 60%)}
+#k{padding:7px 12px;font-size:13px;line-height:1.6}#k i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#dfe8ec;z-index:9}
+#fs{position:fixed;left:396px;right:330px;top:15px;display:flex;flex-wrap:wrap;gap:8px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none;z-index:2}#fs button{flex:none;height:44px;padding:0 15px;border-radius:22px;font-weight:500;color:#5f6368}#fs button i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;border:2px solid var(--c)}#fs button[aria-pressed=true]{color:#202124}#fs button[aria-pressed=true] i{background:var(--c)}
+#tip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:11px 18px;border-radius:22px;z-index:3;max-width:calc(100% - 24px)}#wa[aria-pressed=true]{background:#0b57d0;color:#fff!important;border-radius:12px}#c img{width:100%;display:block;margin:4px 0 10px}#c h3{font-size:14px;font-weight:500;margin:12px 0 0}
+#left{max-height:calc(100dvh - 150px)}#c{overflow:auto;max-height:calc(100dvh - 300px)}
+@media(max-width:1180px){#fs{top:68px;right:0}}@media(max-width:760px){#fs{left:10px;top:70px;flex-wrap:nowrap}#tip{bottom:130px;width:max-content}#left{right:12px;width:auto}#cond{top:124px}#c{position:fixed;left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:52dvh;overflow:auto;z-index:4}body.card #b,body.card #z{display:none}}
+</style><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></head><body>
+<div id="load">Loading map</div><div id="v"></div>
+<div id="left"><div id="s" class="w"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search your address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div>
+<ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
+<button id="cond" class="w">Current conditions</button>
+<div id="fs" role="group" aria-label="Map layers"></div><div id="tip" class="w" role="status" hidden></div>
+<div id="b"><button id="ly" class="w m">Mesh</button><div id="k" class="w"><div><i style="background:#f26a1b"></i>Ditch or hillside channel</div><div><i style="background:#ffdb33"></i>Ditch, neighbor reported</div><div><i style="background:#202124"></i>Storm pipe</div><div><i style="background:#fff;border:2px solid #202124;height:8px;width:8px;border-radius:50%;box-sizing:border-box;margin-left:4px"></i>Pipe inlet to watch</div><div><i style="background:#1a8cff"></i>Creek or small channel</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Drains toward this address</div></div></div>
+<div id="z"><div class="w"><button id="wa" class="t" aria-pressed="false" aria-label="Release water: tap the map to see where it runs">Water</button></div><div class="w"><button id="n" class="t" aria-label="Turn map to face north">N</button><button id="d" class="t" aria-label="Switch between flat and tilted view">2D</button></div><div class="w"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div></div>
+<script src="data.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>{
+const M=window.MAP,$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=()=>innerWidth<=760;
+const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const Hh=new Uint16Array(bin(M.H).buffer),D=bin(M.D),W=M.w,H=M.h,C=6,W3=W*2,H3=H*2;
+const ht=(x,z)=>{let a=(x-M.x0)/C-.5,b=(z-M.z0)/C-.5;a=Math.max(0,Math.min(W-1.001,a));b=Math.max(0,Math.min(H-1.001,b));const i=a|0,j=b|0,u=a-i,v=b-j,k=j*W+i;return((Hh[k]*(1-u)+Hh[k+1]*u)*(1-v)+(Hh[k+W]*(1-u)+Hh[k+W+1]*u)*v)/50};
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('v').append(R.domElement);
+const sc=new THREE.Scene(),day=new THREE.Color(0xdfe8ec),night=new THREE.Color(0x04100f);sc.background=day;const cam=new THREE.PerspectiveCamera(45,1,3,34000);
+const ct=new THREE.MapControls(cam,R.domElement);ct.enableDamping=!calm;ct.dampingFactor=.1;ct.maxPolarAngle=1.42;ct.minDistance=70;ct.maxDistance=15000;ct.screenSpacePanning=false;
+// terrain
+const pos=new Float32Array(W*H*3),uv=new Float32Array(W*H*2),ix=new Uint32Array((W-1)*(H-1)*6);
+for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k++){pos[k*3]=M.x0+(i+.5)*C;pos[k*3+1]=Hh[k]/50;pos[k*3+2]=M.z0+(j+.5)*C;uv[k*2]=(i+.5)/W;uv[k*2+1]=1-(j+.5)/H}
+for(let j=0,n=0;j<H-1;j++)for(let i=0;i<W-1;i++){const a=j*W+i;ix.set([a,a+W,a+1,a+1,a+W,a+W+1],n);n+=6}
+const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(ix,1));tg.computeVertexNormals();
+const sat=new THREE.TextureLoader().load(M.sat);sat.anisotropy=8;
+const sel=new Uint8Array(W3*H3),st=new THREE.DataTexture(sel,W3,H3,THREE.LuminanceFormat);st.unpackAlignment=1;st.magFilter=st.minFilter=THREE.LinearFilter;st.needsUpdate=true;
+const U={sat:{value:sat},sel:{value:st},s:{value:1}};
+const mesh=new THREE.Mesh(tg,new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2,
+vertexShader:`varying vec3 p,n;varying vec2 u;varying float d;void main(){p=position;n=normal;u=uv;vec4 m=modelViewMatrix*vec4(position,1.);d=-m.z;gl_Position=projectionMatrix*m;}`,
+fragmentShader:`uniform sampler2D sat,sel;uniform float s;varying vec3 p,n;varying vec2 u;varying float d;
+float ln(float v,float w){float f=abs(fract(v-.5)-.5)/max(fwidth(v),1e-5);return 1.-min(f/w,1.);}
+void main(){vec3 m=normalize(n);float l=clamp(dot(m,normalize(vec3(-.55,.6,-.55))),0.,1.);
+vec3 a=texture2D(sat,u).rgb*(.72+.5*l),c=mix(vec3(.012,.07,.07),vec3(.05,.27,.25),l*1.1);c=mix(c,vec3(.55,.2,.06)*(.45+l),smoothstep(.87,.78,m.y)*.45);
+float far=1.-smoothstep(2500.,6500.,d),near=1.-smoothstep(500.,1500.,d);
+c+=vec3(.2,.85,.75)*(max(ln(p.x/20.,1.),ln(p.z/20.,1.))*.16*near+max(ln(p.x/100.,1.2),ln(p.z/100.,1.2))*.34*far)+vec3(.45,1.,.88)*(ln(p.y/12.192,1.)*.2*far+ln(p.y/60.96,1.3)*.28);
+c=mix(c,a,s);float q=texture2D(sel,vec2(u.x,1.-u.y)).r;c=mix(c,vec3(.55,.25,.94)*(.6+.6*l),smoothstep(.3,.7,q)*.52);
+gl_FragColor=vec4(mix(c,mix(vec3(.016,.063,.059),vec3(.875,.91,.925),s),smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
+// surrounding hills, coarser, so the ridge stations sit on real ground
+const X=M.cx,Xh=new Uint16Array(bin(X.H).buffer),inC=(x,z,m)=>x>M.x0+m&&z>M.z0+m&&x<M.x0+W*C-m&&z<M.z0+H*C-m;
+const gh=(x,z)=>{if(inC(x,z,0))return ht(x,z);const i=Math.max(0,Math.min(X.w-1,Math.floor((x-X.x0)/X.c))),j=Math.max(0,Math.min(X.h-1,Math.floor((z-X.z0)/X.c)));return Xh[j*X.w+i]/10};
+{const w=X.w,h=X.h,p=new Float32Array(w*h*3),u=new Float32Array(w*h*2),id=new Uint32Array((w-1)*(h-1)*6);for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k++){const x=X.x0+(i+.5)*X.c,z=X.z0+(j+.5)*X.c;p[k*3]=x;p[k*3+1]=Xh[k]/10-(inC(x,z,45)?60:0);p[k*3+2]=z;u[k*2]=(i+.5)/w;u[k*2+1]=1-(j+.5)/h}
+for(let j=0,n=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;id.set([a,a+w,a+1,a+1,a+w,a+w+1],n);n+=6}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(id,1));g.computeVertexNormals();
+const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;sc.add(new THREE.Mesh(g,m))}
+// drainage lines
+const T={value:0},rib=(P,w,col,lift)=>{const n=P.length/2,v=[],q=[],id=[];let len=0;for(let i=0;i<n;i++){if(i)len+=Math.hypot(P[i*2]-P[i*2-2],P[i*2+1]-P[i*2-1]);const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let dx=P[b*2]-P[a*2],dz=P[b*2+1]-P[a*2+1],m=Math.hypot(dx,dz)||1;dx/=m;dz/=m;for(const e of[-1,1]){const x=P[i*2]-dz*e*w,z=P[i*2+1]+dx*e*w;v.push(x,Math.max(ht(x,z),ht(P[i*2],P[i*2+1]))+lift,z);q.push(len)}if(i)id.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}return{v,q,id,col}};
+const ribs=L=>{const v=[],q=[],c=[],id=[];for(const r of L){const o=v.length/3;for(const k of r.v)v.push(k);r.q.forEach(k=>{q.push(k);c.push(...r.col)});r.id.forEach(k=>id.push(k+o))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('q',new THREE.Float32BufferAttribute(q,1));g.setAttribute('c',new THREE.Float32BufferAttribute(c,3));g.setIndex(id);return new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{t:T},transparent:true,depthWrite:false,side:2,vertexShader:`attribute float q;attribute vec3 c;varying float k;varying vec3 h;void main(){k=q;h=c;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float t;varying float k;varying vec3 h;void main(){float f=smoothstep(.6,1.,fract(k/80.-t*.4));gl_FragColor=vec4(mix(h,vec3(1.),f*.45),.72+.28*f);}`}))};
+sc.add(ribs(M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>rib(c.p,Math.min(8,1+Math.log2(1+c.a)*.62),c.m||c.s<2?[.1,.55,1]:[.95,.41,.1],1.7))));
+const drains=new THREE.Group();sc.add(drains);{const m=ribs(M.pipes.map(p=>rib(p,1.3,[.16,.18,.2],2.2)));m.renderOrder=1;drains.add(m);const d=ribs(M.dit.map(p=>rib(p[1],1.2,[1,.86,.2],2.6)));d.renderOrder=2;drains.add(d);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.inlets.flatMap(i=>[i[0],ht(i[0],i[1])+5,i[1]]),3));const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d');q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#fff';q.fill();q.lineWidth=6;q.strokeStyle='#202124';q.stroke();const n=new THREE.Points(g,new THREE.PointsMaterial({size:13*Math.min(devicePixelRatio,2),sizeAttenuation:false,map:new THREE.CanvasTexture(k),transparent:true,alphaTest:.3}));n.renderOrder=3;drains.add(n)}
+// buildings
+const K=c=>new THREE.MeshBasicMaterial({vertexColors:true,side:2,transparent:true,opacity:c});const block=(b,k,up)=>{const v=[],c=[],P=[];for(let i=0;i<b.length;i+=2)P.push(new THREE.Vector2(b[i],b[i+1]));let y=1e9,Y=0;for(const p of P){const h=ht(p.x,p.y);y=Math.min(y,h);Y=Math.max(Y,h)}Y+=up;const put=(p,h,m)=>{v.push(p.x,h,p.y);c.push(k[0]*m,k[1]*m,k[2]*m)};for(const f of THREE.ShapeUtils.triangulateShape(P,[]))for(const i of f)put(P[i],Y,1);P.forEach((p,i)=>{const q=P[(i+1)%P.length],m=.62+.2*Math.abs(q.x-p.x)/(p.distanceTo(q)||1);put(p,y,m);put(q,y,m);put(q,Y,m);put(p,y,m);put(q,Y,m);put(p,Y,m)});return[v,c]};
+const solid=(L,o)=>{const v=[],c=[];for(const[a,b]of L){for(const k of a)v.push(k);for(const k of b)c.push(k)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return new THREE.Mesh(g,K(o))};
+let homes;
+// labels
+const lb=(t,px,pin)=>{const k=document.createElement('canvas'),g=k.getContext('2d'),F='500 40px Roboto,system-ui,sans-serif';g.font=F;const w=Math.ceil(g.measureText(t).width)+24;k.width=Math.max(w,60);k.height=pin?136:56;g.font=F;g.textAlign='center';g.lineJoin='round';g.lineWidth=9;g.strokeStyle='#fff';g.fillStyle=pin?'#b3261e':'#26323a';const m=k.width/2;g.strokeText(t,m,40);g.fillText(t,m,40);if(pin){g.fillStyle='#d93025';g.beginPath();g.arc(m,82,23,Math.PI*.85,Math.PI*2.15);g.lineTo(m,134);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(m,82,9,0,7);g.fill()}const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),sizeAttenuation:false,depthTest:false,transparent:true}));s.material.map.minFilter=THREE.LinearFilter;s.userData={a:k.width/k.height,px:px*k.height/40};s.center.set(.5,0);return s};
+const near=new THREE.Group(),far=new THREE.Group();sc.add(near,far);const put=(t,x,z,px,g,up)=>{const s=lb(t,px);s.position.set(x,ht(x,z)+(up||10),z);s.renderOrder=5;g.add(s)};
+M.labs.forEach(l=>put(l[0],l[1],l[2],14,near));M.places.forEach(l=>put(l[0],l[1],l[2],16,far,30));
+// address lookup
+const AB={mt:'mount',dr:'drive',ct:'court',rd:'road',ln:'lane',cir:'circle',ter:'terrace',wy:'way',ave:'avenue',av:'avenue',st:'street',pl:'place'},norm=s=>s.toLowerCase().replace(/,.*$/,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>AB[w]||w);
+const A=M.addr.map((a,i)=>({i,t:a[0],k:norm(a[0]),x:a[1],z:a[2],b:a[3],r:a[4],m:a[5],e:a[6],g:a[7],lv:a[8],slug:norm(a[0]).join('-')}));
+const find=q=>{const w=norm(q);if(!w.length)return[];return A.filter(a=>w.every((t,i)=>/^\d/.test(t)&&i==0?(w.length>1?a.k[0]==t:a.k[0].startsWith(t)):a.k.slice(1).some(k=>k.startsWith(t)))).sort((a,b)=>b.lv-a.lv||a.k.slice(1).join().localeCompare(b.k.slice(1).join())||parseInt(a.k[0])-parseInt(b.k[0])).slice(0,8)};
+const ST=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]],code=k=>k&1?D[k>>1]>>4:D[k>>1]&15;
+const upslope=a=>{sel.fill(0);const Q=[],P=[];const add=(r,c)=>{const k=r*W3+c;if(r>0&&c>0&&r<H3-1&&c<W3-1&&!sel[k]){sel[k]=255;Q.push(k)}};if(a.b>=0){const b=M.b[a.b];for(let i=0;i<b.length;i+=2)P.push([b[i],b[i+1]])}
+ const R0=a.b>=0?5:12,c0=Math.floor((a.x-M.x0)/3),r0=Math.floor((a.z-M.z0)/3);for(let r=r0-12;r<=r0+12;r++)for(let c=c0-12;c<=c0+12;c++){const x=M.x0+(c+.5)*3,z=M.z0+(r+.5)*3;let hit=!P.length&&Math.hypot(x-a.x,z-a.z)<R0,ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[p,q]=P[i],[u,v]=P[j],dx=u-p,dz=v-q,t=Math.max(0,Math.min(1,((x-p)*dx+(z-q)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-p-t*dx,z-q-t*dz)<R0)hit=true;if((q>z)!=(v>z)&&x<(u-p)*(z-q)/(v-q)+p)ins=!ins}if(hit||ins)add(r,c)}
+ for(let i=0;i<Q.length;i++){const r=Q[i]/W3|0,c=Q[i]%W3;ST.forEach((s,n)=>{const R=r-s[0],C=c-s[1];if(R>0&&C>0&&R<H3-1&&C<W3-1&&code(R*W3+C)==n)add(R,C)})}st.needsUpdate=true;return Q.length*9/4046.86};
+const HX={'mount tenaya court':'Mud damaged homes on this street in January 2006.','mount darwin court':'Mud damaged homes on this street in January 2006.','idylberry road':'In January 2006, mud covered Idylberry between Mt Tenaya Dr and the east side of Mt Lassen Dr. Homes on the south side were damaged.','mount dana court':'In February 2019, a slide overwhelmed the debris rack here.','mount palomar court':'In February 2019, blocked drains flooded homes here.'};
+const past=a=>a.k[1]=='idylberry'&&(a.x<330||a.x>850)?'':HX[a.k.slice(1).join(' ')]||'';
+// risk filters: a home takes the color of the first active filter it matches
+const PUB=/workers\.dev$|claude/.test(location.hostname);
+const FL=[['Beside a ditch or channel','#d93025',a=>a.r<=60],['Past mud or flooding','#b5179e',a=>!!past(a)],['If a drain clogs','#f29900',a=>a.r>60&&a.g<=60],['Near a ditch or channel','#f7d64a',a=>a.r>60&&a.r<=250]],act=PUB?[false,false,false,false]:[true,true,true,false];
+const byB={};for(const a of A)if(a.b>=0)(byB[a.b]??=[]).push(a);const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const paint=()=>{if(homes){sc.remove(homes);homes.geometry.dispose()}homes=solid(M.b.map((b,i)=>{const f=FL.find((f,n)=>act[n]&&(byB[i]||[]).some(f[2]));return block(b,f?rgb(f[1]):[.93,.93,.9],4)}),U.s.value?.94:.72);sc.add(homes)};paint();
+const chip=(t,c,on,f)=>{const b=document.createElement('button');b.className='w';b.style.setProperty('--c',c);b.innerHTML='<i></i>'+t;b.setAttribute('aria-pressed',on);b.onclick=()=>{on=!on;b.setAttribute('aria-pressed',on);f(on)};$('fs').append(b)};
+chip('Stations and sensors','#00796b',true,v=>stg.visible=v);chip('Storm drains','#202124',true,v=>drains.visible=v);
+FL.forEach((f,i)=>{const b=document.createElement('button');b.className='w';b.style.setProperty('--c',f[1]);b.innerHTML='<i></i>'+f[0];b.setAttribute('aria-pressed',act[i]);b.onclick=()=>{act[i]=!act[i];b.setAttribute('aria-pressed',act[i]);paint()};$('fs').append(b)});
+const ft=v=>v>=1000?(v/5280).toFixed(1)+' mi':v<30?'under 30 ft':'about '+Math.round(v/10)*10+' ft';
+let cur=null,pin=null,hi=null,fl=null;const card=h=>{$('c').innerHTML=h+'<button id="cx" aria-label="Close">×</button>';$('c').hidden=false;document.body.classList.add('card');$('cx').onclick=shut;view()};
+const shut=()=>{$('c').hidden=true;document.body.classList.remove('card');view()};
+const clear=()=>{if(pin)sc.remove(pin);if(hi)sc.remove(hi);pin=hi=cur=null;sel.fill(0);st.needsUpdate=true;$('kp').hidden=true;$('x').hidden=true;$('q').value='';shut();list([]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
+const pick=(a,jump)=>{if(pin)sc.remove(pin);if(hi)sc.remove(hi);hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
+ pin=lb(a.t,17,1);pin.position.set(a.x,ht(a.x,a.z)+6,a.z);pin.renderOrder=9;sc.add(pin);if(a.b>=0){hi=solid([block(M.b[a.b],[.1,.45,.95],6)],1);sc.add(hi)}
+ const ac=upslope(a),h=past(a),lvl=a.r<=60?0:a.r<=250?1:2;
+ const clog=a.r>60&&a.g<=60,head=h?'Past mud or flooding on this street':lvl==0?'Beside a ditch or hillside channel':clog?'In the path if a storm drain clogs':lvl==1?'Near a ditch or hillside channel':ac>=2?'Below a small drainage':'Not near a mapped ditch or channel';
+ const why=lvl==0?'Hill water runs right by this address. If the ditch or channel clogs or overflows, water and mud can reach it.':clog?'Ditches and pipes normally carry hill water past this address. If an inlet above it clogs, water would run over the ground here.':lvl==1?'Hill water passes close by. If the ditch or channel clogs, water and mud can spread beyond it.':'Blocked drains and street flooding can still affect this address.';
+ card(`<h1>${esc(a.t)}</h1><h2>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div><div><dt>Miller Creek</dt><dd>${ft(a.m)}</dd></div><div><dt>Land draining toward it</dt><dd>${ac<.3?'very little':ac.toFixed(ac<10?1:0)+' acres'}</dd></div></dl><p class="f">For information only. This shows where the ground slopes, not whether a home is safe. If you see or hear a slide, leave if you can and call 911.</p>`);
+ try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
+const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
+// stations and sensors
+const stg=new THREE.Group();sc.add(stg);let wx={};
+const badge=(t,v,c,f)=>{f=f||.5;const k=document.createElement('canvas'),g=k.getContext('2d'),F='500 34px Roboto,system-ui,sans-serif';g.font=F;const s=v?t+'  '+v:t,w=Math.ceil(g.measureText(s).width)+76;k.width=w;k.height=86;g.font=F;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.roundRect(3,5,w-6,58,29);g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(2,2,w-4,58,29);g.fill();g.beginPath();g.moveTo(w*f-12,58);g.lineTo(w*f+12,58);g.lineTo(w*f,84);g.fill();g.fillStyle=c;g.beginPath();g.arc(32,31,13,0,7);g.fill();g.fillStyle='#202124';g.fillText(s,56,43);const o=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),sizeAttenuation:false,depthTest:false,transparent:true}));o.material.map.minFilter=THREE.LinearFilter;o.userData={a:w/86,px:31,f};o.center.set(f,0);return o};
+const SK={hill:'#c5221f',wx:'#00796b',creek:'#1a73e8'};
+const drawSt=()=>{while(stg.children.length){const o=stg.children[0];o.material.map.dispose();o.material.dispose();stg.remove(o)}for(const s of M_ST){const l=wx[s.id],o=badge(s.s,l&&l.v,SK[s.k],s.f);o.position.set(s.x,gh(s.x,s.z)+(s.up||6),s.z);o.renderOrder=6;o.userData.s=s;stg.add(o)}};
+const M_ST=[
+{id:'BALT2',k:'hill',s:'USGS slide sensors',t:'USGS slide sensors (BALT2)',x:486,z:-858,far:1,f:.88},
+{id:'RG',k:'hill',s:'Rain gauge',t:'Rain gauge, BALT2',x:481,z:-861,sub:1,f:.85,p:'precip',d:'Measures rain on the slope. Placed from a USGS site photo, so it could be off by a few feet.'},
+{id:'UP',k:'hill',s:'Upper nest',t:'Upper sensor nest, BALT2',x:490,z:-864,sub:1,f:.15,p:'ppVWCus',d:'One groundwater pressure sensor at 118 cm and three soil moisture sensors at 25, 55 and 100 cm.'},
+{id:'LO',k:'hill',s:'Lower nest',t:'Lower sensor nest, BALT2',x:483,z:-853,sub:1,p:'ppVWCds',d:'One groundwater pressure sensor at 113 cm and two soil moisture sensors at 25 and 55 cm.'},
+{id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.12,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
+{id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972},
+{id:'PG493',k:'wx',s:'South ridge',t:'Ridge south of the valley, PG&E station PG493',x:-3523,z:179},
+{id:'PG995',k:'wx',s:'PG995',t:'PG&E station PG995',x:-4810,z:844},{id:'PG020',k:'wx',s:'Upper valley',t:'Upper Lucas Valley, PG&E station PG020',x:-5985,z:-1220},
+{id:'PG087',k:'wx',s:'PG087',t:'PG&E station PG087, Novato side',x:-2726,z:-6494},{id:'398PG',k:'wx',s:'398PG',t:'PG&E station 398PG, Novato side',x:3060,z:-4946},
+{id:'PG034',k:'wx',s:'PG034',t:'PG&E station PG034',x:-5487,z:2877},
+{id:'NVCC1',k:'creek',s:'Novato Creek',t:'Novato Creek at Novato, USGS',x:2394,z:-8160},{id:'SYIC1',k:'creek',s:'Sleepy Hollow Creek',t:'Sleepy Hollow Creek at Fire Station 20',x:120,z:4530},{id:'FXSC1',k:'creek',s:'Fairfax Creek',t:'Fairfax Creek at Sunnyside',x:-2954,z:3420},{id:'CMDC1',k:'creek',s:'Corte Madera Creek',t:'Corte Madera Creek at Ross',x:1812,z:7690}];
+const CL=/claude/.test(location.hostname),stCard=s=>{const l=wx[s.id],img=(n,t)=>CL?'':`<h3>${t}</h3><img alt="${t}, USGS plot for the last two weeks" src="plots/${n}.png?${live?live.at:0}">`;
+ card(`<h1>${esc(s.t)}</h1>`+(l?`<p class="f" style="margin-bottom:8px!important">Reading from ${esc(l.time)}</p><dl>${l.rows.map(r=>`<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`:s.k=='hill'?'':CL?'<p>This copy does not show live readings.</p>':'<p>No recent reading from this station.</p>')+(s.id=='BALT2'?'<p>Rain gauge, two groundwater pressure sensors and five soil moisture sensors on a 36 degree slope.</p>'+img('precip','Rain')+img('ppVWCus','Upper nest')+img('ppVWCds','Lower nest'):'')+(s.p?img(s.p,'Last two weeks'):'')+(s.d?`<p class="f">${s.d}</p>`:''));
+ const near=s.sub||s.id=='BALT2'?170:1100,y=gh(s.x,s.z);go([s.x-near*.35,y+near*.75,s.z+near],[s.x,y,s.z])};
+drawSt();const pullSt=async()=>{try{const r=await fetch('api/stations');if(!r.ok)return;const j=await r.json();wx=j.st||{};drawSt()}catch(e){}};if(!/claude/.test(location.hostname)){pullSt();setInterval(pullSt,6e5)}
+// search box
+let L=[],on=-1;const list=r=>{L=r;on=-1;$('l').hidden=!r.length;$('q').setAttribute('aria-expanded',!!r.length);$('l').innerHTML=r.map((a,i)=>`<li id="o${i}" role="option">${esc(a.t)}</li>`).join('')};
+$('q').oninput=()=>{const v=$('q').value;$('x').hidden=!v;const r=find(v);list(r);if(v.trim().length>3&&!r.length){$('l').hidden=false;$('l').innerHTML='<li>No match. Try just the street name, or tap the home on the map.</li>'}};
+$('q').onfocus=()=>{$('q').select();if(phone())shut()};$('l').onpointerdown=e=>{e.preventDefault()};$('l').onclick=e=>{const i=e.target.id.slice(1);if(L[i])pick(L[i])};
+$('q').onkeydown=e=>{if(e.key=='Enter'){const a=L[on<0?0:on];if(a)pick(a)}else if(e.key=='Escape')list([]);else if(/^Arrow(Up|Down)$/.test(e.key)&&L.length){e.preventDefault();on=(on+(e.key=='ArrowDown'?1:-1)+L.length)%L.length;[...$('l').children].forEach((n,i)=>n.setAttribute('aria-selected',i==on));$('q').setAttribute('aria-activedescendant','o'+on)}};
+$('x').onclick=()=>{clear();$('q').focus()};
+// conditions
+let live=null;const link=(u,t)=>`<p><a href="${u}">${t}</a></p>`;
+$('cond').onclick=()=>{const al=live&&live.alerts;card(`<h1>Current conditions</h1>`+(live?`<p class="f" style="margin-bottom:8px!important">Checked ${new Date(live.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</p><dl>${(al||[]).slice(0,3).map(a=>`<div><dt>${esc(a.event)}</dt><dd>until ${esc(a.until)}</dd></div>`).join('')}${live.rows.map(r=>`<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`:'<p>Live readings are not available here right now. Open these instead.</p>')
++(CL?[]:[['precip','Rain on Big Rock Ridge'],['ppVWCus','Soil sensors, upper'],['ppVWCds','Soil sensors, lower']]).map(([n,t])=>`<h3>${t}</h3><img alt="${t}, USGS plot for the last two weeks" src="plots/${n}.png?${live?live.at:0}">`).join('')
++link('https://forecast.weather.gov/MapClick.php?lat=38.032&lon=-122.577','Weather alerts and forecast')+link('https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael-0','Big Rock Ridge soil and rain sensors')+link('https://marin.onerain.com/','Marin County rain and creek gauges')
++`<p class="f">About this map: drainages are traced from USGS terrain data. Ditches come from 1 meter USGS terrain and neighborhood reports, and storm pipes from Marin County. Some private pipes, debris racks and walls are missing. Addresses are from ${esc(M.src)}. Slide locations are approximate. Home colors show distance to mapped drainages, not the odds of a slide. It is not a geologist's assessment or an official warning. ${PUB?'':'<a href="v1/">Open the original map</a>'}</p>`)};
+const pull=async()=>{try{const r=await fetch('api/live');if(!r.ok)return;const j=await r.json();if(!j.live)return;live=j;const rank=['Flash Flood Warning','Flood Warning','Flood Watch','Flood Advisory','High Wind Warning'],a=(j.alerts||[]).slice().sort((x,y)=>(rank.indexOf(x.event)+99)%99-(rank.indexOf(y.event)+99)%99)[0];if(a&&rank.includes(a.event)){$('cond').textContent=a.event+' until '+a.until;$('cond').className='w on'}else{$('cond').textContent='Current conditions';$('cond').className='w'}}catch(e){}};
+if(!/claude/.test(location.hostname)){pull();setInterval(pull,3e5)}
+// release water
+let wet=false,drops=[];const say=t=>{$('tip').textContent=t;$('tip').hidden=!t};
+$('wa').onclick=()=>{wet=!wet;$('wa').setAttribute('aria-pressed',wet);say(wet?'Tap anywhere to see where water runs from there':'');if(wet)shut();if(!wet){drops.forEach(m=>{sc.remove(m);m.geometry.dispose()});drops=[]}};
+const pour=(x,z)=>{let c=Math.floor((x-M.x0)/3),r=Math.floor((z-M.z0)/3),d=0;const P=[];for(let n=0;n<5000&&r>0&&c>0&&r<H3-1&&c<W3-1;n++){if(n%3==0)P.push(M.x0+(c+.5)*3,M.z0+(r+.5)*3);const q=code(r*W3+c);if(q>7)break;d+=q>3?4.243:3;r+=ST[q][0];c+=ST[q][1]}if(P.length<6)return;const m=ribs([rib(P,3.4,[0,.78,.95],3.4)]);m.renderOrder=3;sc.add(m);drops.push(m);if(drops.length>12)sc.remove(drops.shift());say(`Starts at ${Math.round(ht(x,z)*3.28084)} ft and runs ${ft(d*3.28084).replace('about ','')} on this map`)};
+// camera
+const go=(p,t,ms)=>{const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
+const all=ms=>phone()?go([M.home[0],2300,M.home[1]+3000],[M.home[0],100,M.home[1]-350],ms):go([M.home[0],1250,M.home[1]+2150],[M.home[0],90,M.home[1]-250],ms);
+const zoom=f=>{const v=cam.position.clone().sub(ct.target).multiplyScalar(f),l=v.length();if(l<ct.minDistance||l>ct.maxDistance)return;go(ct.target.clone().add(v).toArray(),ct.target.toArray(),350)};$('zi').onclick=()=>zoom(.6);$('zo').onclick=()=>zoom(1.65);
+const orb=(az,po)=>{const l=cam.position.distanceTo(ct.target),t=ct.target;go([t.x+l*Math.sin(po)*Math.sin(az),t.y+l*Math.cos(po),t.z+l*Math.sin(po)*Math.cos(az)],t.toArray(),600)};
+$('n').onclick=()=>orb(0,ct.getPolarAngle());$('d').onclick=()=>orb(ct.getAzimuthalAngle(),ct.getPolarAngle()>.15?.01:1.0);
+$('ly').onclick=()=>{const s=U.s.value;U.s.value=s?0:1;sc.background=s?night:day;$('ly').textContent=s?'Satellite':'Mesh';$('ly').className='w '+(s?'a':'m');homes.material.opacity=s?.72:.94};
+R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY]});
+const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
+R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const sp=!wet&&stg.visible&&stg.children.filter(o=>o.visible).map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect(),x=(v.x+1)/2*b.width,y=(1-v.y)/2*b.height;return{o,z:v.z,in:Math.abs(e.clientX-b.left-x-(.5-o.userData.f)*o.userData.a*31)<o.userData.a*15.5&&e.clientY-b.top<y+4&&e.clientY-b.top>y-33}}).filter(q=>q.in&&q.z<1).sort((a,b)=>a.z-b.z)[0];if(sp){stCard(sp.o.userData.s);return}if(!h)return;if(wet){pour(...h);return}let b=null,m=22;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b,false)});
+const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
+cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
+const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route())all();
+const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimationFrame(loop);if(!calm)T.value=now/1000;
+ if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
+ ct.update();const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
+ R.render(sc,cam)};requestAnimationFrame(loop);$('load').remove();window.__map={stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
+}</script></body></html>
