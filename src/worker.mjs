@@ -10,12 +10,12 @@ export class Feeds{
  once(k,f){return this.busy[k]??=f().finally(()=>{delete this.busy[k]})}
  log(since){return this.s.list({prefix:'w:',start:key(since)}).then(m=>[...m.values()])}
  pull(k){return this.once(k,async()=>{const old=await this.s.get('snap:'+k);let j;
-  if(k=='live')j=await live();else{const last=[...(await this.s.list({prefix:'w:',reverse:true,limit:1})).values()][0];const{pws,...r}=await stations(last);j=r;if(pws&&pws.t!=last?.t)await this.s.put(key(pws.t),pws);
+  if(k=='live')j=await live();else{const last=[...(await this.s.list({prefix:'w:',reverse:true,limit:1})).values()][0];const{pws,...r}=await stations(last);j=r;const now=Date.now();for(const v of Object.values(j.st))v.got=now;for(const[id,v]of Object.entries(old?.st||{}))if(!j.st[id]&&now-(v.got||0)<108e5)j.st[id]=v;if(pws&&pws.t!=last?.t)await this.s.put(key(pws.t),pws);
    for(const[id,v]of Object.entries(old?.st||{}))if(!j.st[id]&&j.errors.length&&v.ts&&Date.now()-v.ts<2*36e5)j.st[id]=v}
   await this.s.put('snap:'+k,j);return j})}
  async fetch(q){const u=new URL(q.url),p=u.pathname;
   if(p=='/tick'){const r=await Promise.allSettled([this.pull('live'),this.pull('stations')]);const L=['NVCC1','CMDC1','NBRC1','WU852','PG123','PG493','PG995','PG020','PG087','398PG','PG034','FXSC1','OR16801','OR16802','OR16803'];r.push(...await Promise.allSettled([this.past(L[Math.floor(Date.now()/3e5)%L.length])]));if(new Date().getUTCMinutes()<5){const old=await this.s.list({prefix:'w:',end:key(Date.now()-KEEP),limit:120});if(old.size)await this.s.delete([...old.keys()])}return J(r.map(x=>x.status))}
-  if(p=='/api/history'){const id=u.searchParams.get('id')||'';if(!IDS.test(id))return J({error:'unknown station'},404);const h=await this.s.get('hist:'+id),age=h?Date.now()-h.at:1/0;if(age<9e5)return J(h.b);if(age<9e6){this.ctx.waitUntil(this.past(id).catch(()=>{}));return J(h.b)}
+  if(p=='/api/history'){const id=u.searchParams.get('id')||'';if(!IDS.test(id))return J({error:'unknown station'},404);const h=id=='WU852'?null:await this.s.get('hist:'+id),age=h?Date.now()-h.at:1/0;if(age<9e5)return J(h.b);if(age<9e6){this.ctx.waitUntil(this.past(id).catch(()=>{}));return J(h.b)}
    try{return J(await this.past(id))}catch(e){return h?J(h.b):J({error:'Feed unavailable'},502)}}
   const k=p=='/api/live'?'live':'stations',c=await this.s.get('snap:'+k);if(c&&Date.now()-c.at<12*6e4)return J(c);try{return J(await this.pull(k))}catch(e){return c?J(c):J({error:'Feed unavailable'},502)}}}
 const mem={};
