@@ -3,7 +3,7 @@ from numba import njit
 from PIL import Image,ImageDraw
 from scipy import ndimage as ni
 sys.path.insert(0,sys.argv[1]+'/code')
-from ditches import DITCH
+from ditches import DITCH,CREEK
 S=sys.argv[1];D=S+'/ditch/';t0=time.time()
 @njit(cache=True)
 def flow(z,cell):
@@ -67,9 +67,16 @@ g=np.load(S+'/data/v2_flow.npz');z3=g['z'].astype(float);x0,y1=534201,4212100;H,
 pm1=mask(z1.shape,X0,Y1,1.);pm3=mask(z3.shape,x0,y1,3.)
 out={}
 dm=mask(z1.shape,X0,Y1,1.,2,[p for _,p in DITCH])
+cl=[]
+for (xa,ya),(xb,yb) in zip(CREEK,CREEK[1:]):
+  n=int(max(abs(xb-xa),abs(yb-ya))*2)+1;cl+=[(xa+(xb-xa)*t/n,ya+(yb-ya)*t/n) for t in range(n)]
+crk=np.full(z1.shape,np.inf);lv=np.inf
+for n,(x,y) in enumerate(cl):
+  r,c=int(Y1-y),int(x-X0);lv=min(lv,z1[r-1:r+2,c-1:c+2].min()-4)-.002
+  crk[r:r+2,c:c+2]=np.minimum(crk[r:r+2,c:c+2],lv)
 for nm,pm in(('A',True),('B',False)):
   b=np.minimum(z1-2.*dm,z1-3.*pm1) if pm else z1-1.*dm
-  f,R,a=flow(b,1.);print(nm,'1m flow',round(time.time()-t0,1),flush=True)
+  b=np.minimum(b,crk);f,R,a=flow(b,1.);print(nm,'1m flow',round(time.time()-t0,1),flush=True)
   if nm=='A':np.savez_compressed(D+'f1A.npz',acc=a.astype(np.float32),R=R)
   chn=a>=300
   r,c=np.where(chn);R3=((y1-(Y1-r-.5))/3).astype(int);C3=((X0+c+.5-x0)/3).astype(int)
@@ -81,3 +88,10 @@ for nm,pm in(('A',True),('B',False)):
     o=~inr&pm3;zb[o]=np.minimum(zb[o],z3[o]-8)
   f3,Rr,a3=flow(zb,3.);out['f'+nm],out['R'+nm],out['acc'+nm]=f3,Rr,a3;print(nm,'3m',round(time.time()-t0,1),flush=True)
 np.savez_compressed(S+'/data/v3_flow.npz',z=z3,sl=sl,pm=pm3,**out)
+# trace: hillside above the ditch between Mt Foraker and Mt Shasta, both variants
+for nm in'AB':
+  R=out['R'+nm]
+  for x,y in((537120,4209640),(537160,4209660),(537074,4209498)):
+    k=int((y1-y)/3)*W+int((x-x0)/3);p=[]
+    while k>=0 and len(p)<900:p.append((round(x0+(k%W)*3),round(y1-(k//W)*3)));k=R[k]
+    print(nm,(x,y),p[::12][:14],'acc at house' ,round(out['acc'+nm][int((y1-4209498)/3),int((537074-x0)/3)]/4046.86,2))
