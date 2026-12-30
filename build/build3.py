@@ -4,7 +4,7 @@ from scipy.spatial import cKDTree
 from pyproj import Transformer
 from PIL import Image,ImageDraw
 S,O=sys.argv[1:3];V=S+'/v2/';T=Transformer.from_crs(4326,26910,always_xy=True).transform
-g=np.load(S+'/data/v3_flow.npz');z,f,R,acc,sl,pm,fB,RB,accB=[g[k] for k in('z','fA','RA','accA','sl','pm','fB','RB','accB')];sys.path.insert(0,S+'/code');from ditches import DITCH
+g=np.load(S+'/data/v3_flow.npz');z,f,R,acc,sl,pm,fB,RB,accB=[g[k] for k in('z','fA','RA','accA','sl','pm','fB','RB','accB')];sys.path.insert(0,S+'/code');from ditches import DITCH,REPORTED
 c=3.;x0,y1=534201,4212100;H,W=z.shape;r0,nr=166,1066;OX,OY=537100,4209500;ac=c*c/4046.86;print('dem',z.shape)
 X=lambda q:x0+(q+.5)*c-OX
 Zz=lambda r:-(y1-(r+.5)*c-OY)
@@ -25,9 +25,9 @@ ws=mil.ravel().tolist()
 for k in reversed(o):
   if Rl[k]>=0 and ws[Rl[k]]:ws[k]=True
 ws=np.array(ws).reshape(H,W)
-_i=Image.new('1',(W,H));[ImageDraw.Draw(_i).line([px(*q) for q in p],fill=1,width=2) for _,p in DITCH];ditm=np.array(_i)
-hz=((st>=2)&(acc>4000)|ditm&(acc>=4000))&~mil&~pmd;dR=ni.distance_transform_edt(~hz)*c
-hzB=(stB>=2)&(accB>4000)&~mil;dB=ni.distance_transform_edt(~hzB)*c
+_i=Image.new('1',(W,H));[ImageDraw.Draw(_i).line([px(*q) for q in p],fill=1,width=2) for _,p in DITCH];ditm=np.array(_i);_i=Image.new('1',(W,H));[ImageDraw.Draw(_i).line([px(*q) for q in p],fill=1) for _,p in REPORTED];rep=np.array(_i)
+hz=((st>=2)&(acc>4000)|ditm&(acc>=4000))&~mil&~pmd|rep;dR=ni.distance_transform_edt(~hz)*c
+hzB=(stB>=2)&(accB>4000)&~mil|rep;dB=ni.distance_transform_edt(~hzB)*c
 h6=z[r0:r0+nr].reshape(nr//2,2,W//2,2).mean((1,3));hu=np.round(h6*50).astype('<u2')
 N=[(-1,0),(1,0),(0,-1),(0,1),(-1,-1),(-1,1),(1,-1),(1,1)];idx=np.arange(H*W);dr=R//W-idx//W;dc=R%W-idx%W;code=np.full(H*W,8,np.uint8)
 for i,(a,b) in enumerate(N):code[(R>=0)&(dr==a)&(dc==b)]=i
@@ -92,7 +92,7 @@ for e in W4:
     if l>lab.get(t['name'],(0,))[0] and (ws[int((y1-m[1])/c),int((m[0]-x0)/c)] or m[1]>4208900):lab[t['name']]=(l,round(m[0]-OX),round(OY-m[1]))
 sh=lambda n:re.sub(r'^Mount ','Mt ',n).replace(' Drive',' Dr').replace(' Court',' Ct').replace(' Road',' Rd').replace(' Lane',' Ln').replace(' Avenue',' Ave').replace(' Circle',' Cir')
 labs=[[sh(n),v[1],v[2]] for n,v in lab.items() if v[0]>45]
-labs.append(['Rubicon Creek',-515,-200])
+labs.append(['Rubicon Creek',-577,-265])
 P=lambda t,e,n:[t,e-OX,OY-n];places=[P('Big Rock Ridge',536920,4211090),P('2006 slide',537515,4209407),P('2019 slide',537754,4209260),P('Lucas Valley',537000,4209330),P('Marinwood',539500,4209150),P('Miller Creek',538350,4208720)]
 sat=Image.new('RGB',(4096,2048));[sat.paste(Image.open(f'{V}sat{i}.jpg').convert('RGB'),(2048*i,0)) for i in(0,1)];bio=io.BytesIO();sat.save(bio,'JPEG',quality=80)
 rnd=lambda p:[round(float(v),1) for a,b in p for v in(a-OX,OY-b)]
@@ -110,7 +110,7 @@ def tile(n,x,y,w,h):
 tile('s0',0,0,1024,1086);tile('s1n',1024,0,1024,1086);tile('s2',0,1086,1024,1086);tile('s3',1024,1086,1024,1086)
 for n,x,y in(('a',1024,0),('b',1536,0),('c',1024,543),('d',1536,543)):tile('s1'+n,x,y,512,543)
 cb=io.BytesIO();cs.save(cb,'JPEG',quality=74)
-data=dict(cx=dict(w=550,h=583,c=30,x0=528000-OX,z0=-(4218500-OY),H=b64(np.round(np.clip(cz,0,None)*10).astype('<u2').tobytes()),sat='data:image/jpeg;base64,'+b64(cb.getvalue())),pipes=PP,inlets=IN,dit=[[n,rnd(p)] for n,p in DITCH],w=W//2,h=nr//2,x0=x0-OX,z0=-(y1-r0*c-OY),home=[500,0],src='Marin County',H=b64(hu.tobytes()),D=b64(pk.tobytes()),ch=L,b=[[round(float(v),1) for a,b in p for v in(a-OX,OY-b)] for p in B],labs=labs,places=places,addr=adr,sat='data:image/jpeg;base64,'+b64(bio.getvalue()))
+data=dict(cx=dict(w=550,h=583,c=30,x0=528000-OX,z0=-(4218500-OY),H=b64(np.round(np.clip(cz,0,None)*10).astype('<u2').tobytes()),sat='data:image/jpeg;base64,'+b64(cb.getvalue())),pipes=PP,inlets=IN,dit=[[n,rnd(p)] for n,p in DITCH+REPORTED],w=W//2,h=nr//2,x0=x0-OX,z0=-(y1-r0*c-OY),home=[500,0],src='Marin County',H=b64(hu.tobytes()),D=b64(pk.tobytes()),ch=L,b=[[round(float(v),1) for a,b in p for v in(a-OX,OY-b)] for p in B],labs=labs,places=places,addr=adr,sat='data:image/jpeg;base64,'+b64(bio.getvalue()))
 js='window.MAP='+json.dumps(data,separators=(',',':'),default=float)+';';open(O+'/data.js','w').write(js);print('MB',len(js)/1e6,'addr',len(adr),'bld',len(B),'no bldg',sum(a[3]<0 for a in adr))
 lv=[a for a in adr if a[8]];print('LVHA-street addresses',len(lv),'<=60ft',sum(a[4]<=60 for a in lv),'<=250',sum(60<a[4]<=250 for a in lv))
 print('beside',sum(a[4]<=60 for a in lv),'overflow only',sum(a[4]>60 and a[7]<=60 for a in lv))
