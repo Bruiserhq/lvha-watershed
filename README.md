@@ -25,6 +25,10 @@ Anyone with the link can mark a ditch with the **Ditch** button and leave a shor
 
 Marks are kept in a Durable Object called `Marks`. To copy them out, open `/api/ditches` on the public address.
 
+## Orris Terrace
+
+A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it with the **Orris Terrace** button, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
+
 ## Update it
 
 You need Node.js.
