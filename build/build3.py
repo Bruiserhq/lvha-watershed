@@ -92,6 +92,7 @@ for e in W4:
     if l>lab.get(t['name'],(0,))[0] and (ws[int((y1-m[1])/c),int((m[0]-x0)/c)] or m[1]>4208900):lab[t['name']]=(l,round(m[0]-OX),round(OY-m[1]))
 sh=lambda n:re.sub(r'^Mount ','Mt ',n).replace(' Drive',' Dr').replace(' Court',' Ct').replace(' Road',' Rd').replace(' Lane',' Ln').replace(' Avenue',' Ave').replace(' Circle',' Cir')
 labs=[[sh(n),v[1],v[2]] for n,v in lab.items() if v[0]>45]
+labs.append(['Rubicon Creek',-515,-200])
 P=lambda t,e,n:[t,e-OX,OY-n];places=[P('Big Rock Ridge',536920,4211090),P('2006 slide',537515,4209407),P('2019 slide',537754,4209260),P('Lucas Valley',537000,4209330),P('Marinwood',539500,4209150),P('Miller Creek',538350,4208720)]
 sat=Image.new('RGB',(4096,2048));[sat.paste(Image.open(f'{V}sat{i}.jpg').convert('RGB'),(2048*i,0)) for i in(0,1)];bio=io.BytesIO();sat.save(bio,'JPEG',quality=80)
 rnd=lambda p:[round(float(v),1) for a,b in p for v in(a-OX,OY-b)]
