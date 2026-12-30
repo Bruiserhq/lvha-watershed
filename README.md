@@ -19,15 +19,15 @@ From there you can:
 - **Use your own address:** Settings > Domains & Routes > Add > Custom domain. The domain must be on the same Cloudflare account.
 - **See errors:** Logs.
 
-Anyone with the public address can open the map. Search engines are asked not to list it.
+Anyone with the public address can open the map. Search engines are asked not to list it. A notice opens first, once per browser tab, saying it is a volunteer project and to call 911 in an emergency. Its wording is in `public/index.html`, in the `dialog` element.
 
-Anyone with the link can mark a ditch with the **Ditch** button and leave a short note. Address results change only after the drainage is recalculated. People can delete only the marks they made on that device. The owner's browser can delete any mark.
+Anyone with the link can mark a ditch with the **Add ditch** button and leave a short note. Address results change only after the drainage is recalculated. People can delete only the marks they made on that device. The owner's browser can delete any mark.
 
 Marks are kept in a Durable Object called `Marks`. To copy them out, open `/api/ditches` on the public address.
 
 ## Orris Terrace
 
-A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it with the **Orris Terrace** button, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
+A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it from **Views > Orris Terrace**, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
 
 ## Update it
 
