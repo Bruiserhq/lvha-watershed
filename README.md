@@ -4,6 +4,8 @@ A 3D map of Lucas Valley for the LVHA Emergency Response Committee and Board. Se
 
 For information only. It is not an official warning or a geologist's assessment, and it cannot say whether a home is safe.
 
+**Public map:** https://lvha-watershed.nick-f82.workers.dev
+
 ## Get to it in Cloudflare
 
 1. Sign in at https://dash.cloudflare.com and pick the account it was deployed to.
