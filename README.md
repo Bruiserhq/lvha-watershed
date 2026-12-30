@@ -21,7 +21,7 @@ From there you can:
 
 Anyone with the public address can open the map. Search engines are asked not to list it.
 
-The public map opens the same way as the private one. Anyone with the link can mark a ditch with the **Ditch** button and leave a short note. Marks show on both maps right away, but address results change only after the drainage is recalculated. People can delete only the marks they made on that device. The private map can delete any mark.
+Anyone with the link can mark a ditch with the **Ditch** button and leave a short note. Address results change only after the drainage is recalculated. People can delete only the marks they made on that device. The owner's browser can delete any mark.
 
 Marks are kept in a Durable Object called `Marks`. To copy them out, open `/api/ditches` on the public address.
 
@@ -45,9 +45,12 @@ The first command prints a link and a code you can enter on any device. To try c
 |---|---|
 | `public/index.html` | The map page |
 | `public/data.js` | Terrain, imagery, buildings, addresses, ditches and pipes |
-| `src/worker.mjs` | Fetches live readings and caches them for 5 minutes. No keys or secrets. |
+| `src/worker.mjs` | Routes, plus the `Feeds` store that refreshes readings every 5 minutes |
+| `src/feeds.mjs` | Reads each station, creek gauge, alert and forecast source, with history |
+| `src/marks.mjs` | Ditch marks people add |
 | `build/ditches.py` | Ditches reported by neighbors. Edit this to correct a ditch line. |
 | `build/flow2.py`, `flow3.py`, `build3.py` | Work out where water runs and write `data.js` |
+| `build/expose.py`, `spread.py` | For each home, the hillside area whose water could reach it if ditches and pipes fail |
 | `build/inputs/` | Marin County storm pipes, catch basins, channels and structures |
 
 The build scripts also need terrain, imagery, building and address downloads that are too large to keep here, and they expect a specific folder layout. They will not run from this repo alone.
@@ -59,7 +62,7 @@ The build scripts also need terrain, imagery, building and address downloads tha
 - Addresses, storm pipes and catch basins: Marin County
 - Buildings, streets and the Miller Creek line: OpenStreetMap contributors
 - Hill sensors: USGS BALT2. Positions from USGS data release doi.org/10.5066/P13T8KQH
-- Weather stations: NOAA MADIS and Iowa Environmental Mesonet
+- Weather stations: National Weather Service, Iowa Environmental Mesonet, Marin County OneRain and Weather Underground (KCASANRA852)
 - Creek gauges: USGS and NOAA
 - Alerts and forecast: National Weather Service
 
@@ -68,5 +71,7 @@ The build scripts also need terrain, imagery, building and address downloads tha
 - Reported ditch lines were traced from terrain and descriptions and still need checking on the ground.
 - Some private pipes, debris racks and walls are missing.
 - "Beside" means within about 60 ft of a mapped ditch or channel. No geologist has reviewed that cutoff.
+- "If drains fail" uses ground slope alone, on a 6 m grid, with no ditches, pipes, curbs or gutters. Red is 20 or more hillside acres, orange is 5 to 20. Those cutoffs were checked only against Mt Palomar Ct and Mt Tenaya, and no geologist or engineer has reviewed them. Several homes on Mt Darwin Ct, damaged in 2006, score low.
 - Miller Creek has no live gauge.
+- KCASANRA852 history starts December 30, 2026, when this map began recording it.
 - The Big Rock station's published position is rounded and may be off.

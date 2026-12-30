@@ -10,8 +10,7 @@ DITCH=[
  ('Open space, Pikes Peak to Mt Tenaya',k2([(1645,1112),(1700,1095),(1800,1080),(1890,1108),(1940,1115)])),
 ]
 
-# Rubicon Creek as corrected by the neighborhood, canyon mouth to Miller Creek. Canyon water is routed down it.
-CREEK=[(536586, 4210056), (536575, 4210050), (536565, 4210022), (536566, 4209993), (536563, 4209960), (536553, 4209925), (536538.2, 4209905), (536539.1, 4209897), (536540.3, 4209889), (536541.1, 4209881), (536541.3, 4209873), (536540.8, 4209865), (536539.3, 4209857), (536537.1, 4209849), (536534.8, 4209841), (536532.5, 4209833), (536530.1, 4209825), (536527.7, 4209817), (536525.6, 4209809), (536523.7, 4209801), (536522.3, 4209793), (536521.7, 4209785), (536521.5, 4209777), (536521.3, 4209769), (536520.5, 4209761), (536518.6, 4209753), (536516.2, 4209745), (536514.0, 4209737), (536512.6, 4209729), (536512.4, 4209721), (536513.3, 4209713), (536514.9, 4209705), (536511, 4209690), (536500, 4209684), (536481, 4209672), (536463, 4209665), (536455, 4209655), (536443, 4209628), (536436, 4209608), (536423, 4209592)]
-# Channel between Mt Burney Ct and Oak Mountain Ct, removed at the neighborhood's request.
-# USGS NHD/3DHP and county pipe records do show it. UTM box: x0,x1,y0,y1
-REMOVED=(536572,536626,4209575,4210046)
+# Rubicon Creek runs between Mt Burney Ct and Oak Mountain Ct. Confirmed on foot 2026-12-30, and it matches
+# the 1 m terrain, USGS stream maps and county pipe records, so the terrain routes it with no hand-drawn line.
+# UTM box around it, used for homes on the bluff above: x0,x1,y0,y1
+RUBICON=(536555,536626,4209575,4209800)

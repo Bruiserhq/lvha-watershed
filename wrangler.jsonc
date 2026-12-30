@@ -16,6 +16,10 @@
       {
         "name": "MARKS",
         "class_name": "Marks"
+      },
+      {
+        "name": "FEEDS",
+        "class_name": "Feeds"
       }
     ]
   },
@@ -25,6 +29,20 @@
       "new_sqlite_classes": [
         "Marks"
       ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "Feeds"
+      ]
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  }
 }
