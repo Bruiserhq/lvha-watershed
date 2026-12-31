@@ -8,7 +8,7 @@
 4. National datasets
 5. What we computed from those
 
-A higher source wins a conflict. If a resident corrects the map and a dataset disagrees, draw what they said, label it as reported, and tell them about the disagreement.
+Keep conflicting observations separate. Mark resident corrections as reported until checked. A street-level report never proves damage to a particular home.
 
 ## National layers, good for all 50 states
 
@@ -55,7 +55,7 @@ Respect sign-ins and limits. Do not work around a login. Use a plain client name
 
 | Missing | The map does this |
 |---|---|
-| Storm pipes | Leaves the layer out and says "This county doesn't publish storm pipes" in Layers and About. Still shows the "if drains fail" result, which doesn't need them. |
+| Storm pipes | Leaves the layer out and says "Storm pipe records were unavailable for this map" in Layers and About. Still shows the "if drains fail" result, which doesn't need them. |
 | Ditches | Traces candidates from 1 m terrain only if they are clear. Labels them unconfirmed. Otherwise relies on people adding them. |
 | 1 m terrain | Uses the coarser grid, widens the "near a channel" distance, and says how coarse it is on the card. |
 | A nearby gauge | Says there isn't one. Does not stand in a distant one without its distance. |

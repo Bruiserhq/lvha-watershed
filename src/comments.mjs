@@ -10,7 +10,7 @@ const num=(v,m)=>typeof v=='number'&&Number.isFinite(v)&&Math.abs(v)<m;
 const risky=t=>/https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|ru|info|biz|xyz|shop|top)\b/i.test(t)||/[^\s@]+@[^\s@]+/.test(t)||/(\+?\d[\s().-]*){10,}/.test(t)||/(.)\1{9,}/.test(t);
 const rude=t=>/\b(f+u+c+k\w*|sh[i1]t\w*|bullshit|assholes?|bitch\w*|cunts?|dickheads?|bastards?|motherf\w*)\b/i.test(t);
 export class Comments{
- constructor(ctx,env){this.s=ctx.storage;this.env=env;this.hits=[]}
+ constructor(ctx,env){this.s=ctx.storage;this.env=env;this.hits=[];this.reqHits=[]}
  async list(own){return[...(await this.s.list({prefix:'c:'})).values()].filter(c=>own||c.state=='ok').sort((a,b)=>a.at<b.at?-1:1).map(({key,email,why,...c})=>own?{...c,email,why}:c)}
  async check(t){
   if(!t)return'';if(risky(t))return'link or contact details';if(rude(t))return'language';
@@ -22,6 +22,24 @@ export class Comments{
   catch(e){console.log('check failed',String(e).slice(0,200));return'check unavailable'}}
  async fetch(q){
   const own=!!this.env.ADMIN&&q.headers.get('x-admin')===this.env.ADMIN;
+  const path=new URL(q.url).pathname;
+  if(path=='/api/requests'){
+   if(q.method=='GET'){if(!own)return J({error:'owner only'},403);return J([...(await this.s.list({prefix:'r:'})).values()].sort((a,b)=>a.at<b.at?1:-1))}
+   if(!['POST','DELETE'].includes(q.method))return J({error:'method not allowed'},405);
+   if(!/^application\/json/.test(q.headers.get('content-type')||''))return J({error:'bad request'},400);
+   const b=await q.text();if(b.length>4e3)return J({error:'too large'},413);
+   let j;try{j=JSON.parse(b)}catch{return J({error:'bad json'},400)}if(!j||typeof j!='object')return J({error:'bad request'},400);
+   if(q.method=='DELETE'){if(!own)return J({error:'owner only'},403);if(typeof j.id!='string')return J({error:'bad request'},400);await this.s.delete('r:'+j.id);return J({ok:true})}
+   const area=line(j.area,160),email=line(j.email,200),notes=line(j.notes,1000);
+   const radiusMiles=j.radiusMiles;
+   if(!Number.isFinite(radiusMiles)||radiusMiles<0.1||radiusMiles>30)return J({error:'radius'},400);
+   if(area.length<2)return J({error:'area'},400);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return J({error:'email'},400);
+   const now=Date.now(),ip=q.headers.get('cf-connecting-ip')||'';this.reqHits=this.reqHits.filter(h=>now-h[0]<36e5);
+   if(this.reqHits.length>=60||this.reqHits.filter(h=>h[1]==ip).length>=5||(await this.s.list({prefix:'r:'})).size>=1000)return J({error:'full'},429);
+   this.reqHits.push([now,ip]);const id=crypto.randomUUID();
+   await this.s.put('r:'+id,{id,at:new Date().toISOString(),area,radiusMiles,email,notes});
+   return J({ok:true,id},201)}
   if(q.method=='GET')return J(await this.list(own));
   if(!['POST','PATCH','DELETE'].includes(q.method))return J({error:'method not allowed'},405);
   if(!/^application\/json/.test(q.headers.get('content-type')||''))return J({error:'bad request'},400);

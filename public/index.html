@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--bg:#0b1115;--p:#11181dea;--ink:#eef3f5;--mut:#a9b6bd;--ln:#ffffff1c;--hov:#ffffff12;--ac:#8ad0ff;--r:16px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink);overflow:hidden;height:100dvh;background:var(--bg);-webkit-font-smoothing:antialiased}
-#v{position:fixed;inset:0}canvas{display:block;touch-action:none}
+#v{position:fixed;inset:0}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}a{color:var(--ac);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .w{background:var(--p);border-radius:var(--r);box-shadow:0 0 0 1px var(--ln),0 10px 30px #0006;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
@@ -54,7 +54,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 :is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 :is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 :is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
-</style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
+</style><link href="table.css?v=orbit2" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
  <header>
@@ -79,13 +79,47 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
    <button id="ok">Explore map</button>
   </footer>
  </div>
+ </dialog>
+<dialog id="reqDlg" aria-labelledby="rqh">
+ <div class="reqHead">
+  <h1 id="rqh">Request a map for your area</h1>
+  <button id="closeReq" aria-label="Close request form"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ </div>
+ <div id="rqBody">
+  <p class="reqLead">Want a watershed map for another neighborhood or town in the US? Tell us where to look.</p>
+  <form id="rqForm">
+   <label>Center point, street, or town<input id="rqArea" required maxlength="160" placeholder="e.g. Mill Valley, CA 94941"></label>
+   <label>Radius from center (miles)<input id="rqRadius" type="number" min="0.1" max="30" step="any" required value="1"></label>
+   <label>Email (private, shared only with the map owner)<input id="rqEmail" type="email" autocomplete="email" required maxlength="200"></label>
+   <label>What water or drainage issue are you watching? (optional)<textarea id="rqNotes" maxlength="1000" placeholder="Creeks, hillside ditches, storm drains, past slides"></textarea></label>
+   <p id="rqStatus" role="status" hidden></p>
+   <button class="go" type="submit">Send request</button>
+  </form>
+  <p class="f">Your email stays private and is never shown on the map. <a href="/build">Make yours with your own AI</a></p>
+ </div>
+ <div id="rqDone" hidden>
+  <p class="reqLead">Thanks, we got your request. Your request is private.</p>
+  <button class="go" id="rqOk" type="button">Back to map</button>
+ </div>
 </dialog>
 <div id="mast">
  <button id="overview" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
  <a id="backValley" href="./" hidden><span aria-hidden="true">←</span> Return to Lucas Valley</a>
 </div>
+<aside id="birdRadio" class="w" hidden aria-label="Weather radio">
+ <div><strong>NOAA Weather Radio</strong><span id="radioState" role="status"></span></div>
+ <button id="radioStop" aria-label="Stop weather radio">Stop</button>
+</aside>
+<aside id="coach" hidden>
+ <span id="coachText" role="status"></span>
+ <button aria-label="Dismiss tips" title="Dismiss tips">×</button>
+</aside>
 <section id="pathDesk" aria-label="Follow the water">
- <span id="hint" aria-live="polite">Tap for raindrop. Hold for shower.</span>
+ <div id="waterKeys">
+  <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z"/><path d="M8 15q0 3 3 3"/></svg><kbd id="dropKey">Click</kbd> for a drop</span>
+  <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 0 1 1 6ZM8 17l-1 3m6-3-1 4m6-4-1 3"/></svg><kbd>Hold</kbd> for rain</span>
+ </div>
+ <span id="hint" aria-live="polite"></span>
  <div id="compare" class="w" hidden>
   <button aria-pressed="true">Drains working</button>
   <button aria-pressed="false">Drains blocked</button>
@@ -98,25 +132,52 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><button id="allData" class="sw" role="switch" aria-checked="false"><span>Show all data</span><b></b></button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
 <div id="tip" class="w" role="status" hidden></div><div id="hv" class="w" hidden></div>
 <section id="cb" class="w" aria-label="Comment" hidden></section>
-<div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Could drain to this address</div></div>
+<div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Steep slopes draining toward this address</div></div>
 <div id="bar" class="w" role="group" aria-label="Map tools"><button id="vb" aria-expanded="false" aria-controls="pv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Views</button><button id="dt" aria-pressed="false" aria-label="Mark a ditch on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/></svg>Add ditch</button><div id="pv" class="w" hidden></div><button id="an" class="sw" role="switch" aria-checked="true"><span>Animation</span><b></b></button></div>
-<div id="z" class="w"><button id="cm" title="Show and add comments" aria-pressed="false" aria-label="Show and add comments" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg></button><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+<div id="z" class="w"><button id="lightBtn" title="Turn map light on" aria-pressed="false" aria-label="Turn map light on" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><button id="cm" title="Show and add comments" aria-pressed="false" aria-label="Show and add comments" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg></button><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
 <button id="alerts" aria-controls="infoPanel" aria-expanded="false">
  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 14 4 15 3 17h18c-1-2-2.5-3-2.5-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1.5"/></svg>
  Local alerts<span id="alertCount" hidden></span>
 </button>
 <section id="infoPanel" class="w" aria-labelledby="infoTitle" hidden></section>
-<footer id="ft"><span class="o">Illustration only · Emergency 911</span><button id="limits">Map limits</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
+<div id="orbit">
+ <button id="menuHub" aria-label="Map tools" aria-expanded="false" aria-controls="fan">
+  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>
+ </button>
+ <button id="alertShortcut" hidden><span></span></button>
+ <div id="fan" role="group" aria-label="Map tools" inert></div>
+</div>
+<footer id="ft"><span class="o"><span class="of">Illustration only · </span>Emergency 911</span><button id="limits">Map limits</button><a href="/build">Make yours</a><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>if(!window.MAP.area)document.write('<script src="headwaters.js"><\/script>')</script>
+<script src="orris-zones.js"></script>
+<script src="ridge.js"></script>
 <script src="runoff.js"></script>
+<script src="sky.js"></script>
 <script>{
 const M=window.MAP,$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=()=>innerWidth<=760;
 const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const Hh=new Uint16Array(bin(M.H).buffer),D=bin(M.D),W=M.w,H=M.h,C=6,W3=W*2,H3=H*2;
+// Extend the display north and west. Keep the surveyed neighborhood grid and asset indices intact.
+const west=window.HEADWATERS,pad=west?.pad||0,photoOffset=pad/48;
+const W=M.w+pad,H=M.h+pad,C=6,W3=W*2,H3=H*2;
+const Hh=new Uint16Array(W*H),D=bin(M.D),surface=west&&bin(west.D);
+{
+ const original=new Uint16Array(bin(M.H).buffer);
+ for(let j=0;j<M.h;j++)Hh.set(original.subarray(j*M.w,(j+1)*M.w),(j+pad)*W+pad);
+ if(west){
+  const extra=new Uint16Array(bin(west.H).buffer);
+  Hh.set(extra.subarray(0,pad*W));
+  for(let j=0;j<M.h;j++)Hh.set(extra.subarray(pad*(W+j),pad*(W+j+1)),(pad+j)*W);
+  M.x0-=pad*C;M.z0-=pad*C;
+  M.ch.push(...west.lines);
+  M.places.push(['Big Rock',...west.rock],['Upper Miller Creek',-3370,-2380],['Loma Alta',-3088,911]);
+  M.labs.push(['Big Rock',...west.rock],['Miller Creek',-3370,-1810]);
+ }
+}
 const ht=(x,z)=>{let a=(x-M.x0)/C-.5,b=(z-M.z0)/C-.5;a=Math.max(0,Math.min(W-1.001,a));b=Math.max(0,Math.min(H-1.001,b));const i=a|0,j=b|0,u=a-i,v=b-j,k=j*W+i;return((Hh[k]*(1-u)+Hh[k+1]*u)*(1-v)+(Hh[k+W]*(1-u)+Hh[k+W+1]*u)*v)/50};
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('v').append(R.domElement);
-const sc=new THREE.Scene(),day=new THREE.Color(0xdfe8ec),night=new THREE.Color(0x050a12);sc.background=day;const cam=new THREE.PerspectiveCamera(45,1,3,34000);
-const ct=new THREE.MapControls(cam,R.domElement);ct.enableDamping=!calm;ct.dampingFactor=.1;ct.maxPolarAngle=1.42;ct.minDistance=70;ct.maxDistance=15000;ct.screenSpacePanning=false;
+const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(45,1,3,34000);
+const ct=new THREE.MapControls(cam,R.domElement);ct.enableDamping=!calm;ct.dampingFactor=.1;ct.maxPolarAngle=2.25;ct.minDistance=70;ct.maxDistance=15000;ct.screenSpacePanning=false;
 // terrain
 const pos=new Float32Array(W*H*3),uv=new Float32Array(W*H*2),ix=new Uint32Array((W-1)*(H-1)*6);
 for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k++){pos[k*3]=M.x0+(i+.5)*C;pos[k*3+1]=Hh[k]/50;pos[k*3+2]=M.z0+(j+.5)*C;uv[k*2]=(i+.5)/W;uv[k*2+1]=1-(j+.5)/H}
@@ -124,48 +185,193 @@ for(let j=0,n=0;j<H-1;j++)for(let i=0;i<W-1;i++){const a=j*W+i;ix.set([a,a+W,a+1
 const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(ix,1));tg.computeVertexNormals();
 const sat=new THREE.TextureLoader().load(M.sat);sat.anisotropy=8;
 const sel=new Uint8Array(W3*H3),st=new THREE.DataTexture(sel,W3,H3,THREE.LuminanceFormat);st.unpackAlignment=1;st.magFilter=st.minFilter=THREE.LinearFilter;st.needsUpdate=true;
-const TF=()=>({value:new THREE.Vector4(1,1,0,0)}),U={raining:{value:0},tf:TF(),sat:{value:sat},sel:{value:st},s:{value:1},md:{value:1},sh:{value:1}};
+const TF=()=>({value:new THREE.Vector4(1,1,0,0)}),U={raining:{value:0},tf:TF(),sat:{value:sat},sel:{value:st},s:{value:1},md:{value:1},sh:{value:1},sunDir:{value:new THREE.Vector3(-0.55,0.6,-0.55).normalize()},daylight:{value:1},twilight:{value:0},fogColor:{value:new THREE.Color(0xdfe8ec)}};
+if(west){
+ U.outer={value:new THREE.TextureLoader().load('headwaters.webp')};
+ U.coreUV={value:new THREE.Vector3(W/M.w,H/M.h,pad/M.w)};
+}
 const mesh=new THREE.Mesh(tg,new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2,
 vertexShader:`varying vec3 p,n;varying vec2 u;varying float d;void main(){p=position;n=normal;u=uv;vec4 m=modelViewMatrix*vec4(position,1.);d=-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`uniform sampler2D sat,sel;uniform vec4 tf;uniform float s,md,sh,raining;varying vec3 p,n;varying vec2 u;varying float d;
+fragmentShader:`
+#ifdef HEADWATERS
+uniform sampler2D outer;
+uniform vec3 coreUV;
+#endif
+uniform sampler2D sat,sel;uniform vec4 tf;uniform float s,md,sh,raining,daylight,twilight;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
 float ln(float v,float w){float f=abs(fract(v-.5)-.5)/max(fwidth(v),1e-5);return 1.-min(f/w,1.);}
-void main(){vec3 m=normalize(n);float l=mix(.61,clamp(dot(m,normalize(vec3(-.55,.6,-.55))),0.,1.),sh);
-vec3 a=texture2D(sat,u*tf.xy+tf.zw).rgb*(.72+.5*l),c=mix(vec3(.012,.07,.07),vec3(.05,.27,.25),l*1.1);c=mix(c,vec3(.55,.2,.06)*(.45+l),smoothstep(.87,.78,m.y)*.45);
+void main(){vec3 m=normalize(n);vec3 sd=normalize(sunDir);float l=mix(.61,clamp(dot(m,sd),0.,1.),sh);
+vec3 warm=vec3(1.06,.95,.84),cool=vec3(.78,.86,.98);
+vec3 sunTint=mix(mix(cool,vec3(1.),daylight),warm,twilight*.48);
+float amb=mix(.52,1.,daylight);
+#ifdef HEADWATERS
+vec2 local=u*coreUV.xy-vec2(coreUV.z,0.);
+float inside=smoothstep(0.,.004,min(local.x,1.-local.y));
+vec3 photo=mix(texture2D(outer,u).rgb,texture2D(sat,local).rgb,inside);
+#else
+vec3 photo=texture2D(sat,u*tf.xy+tf.zw).rgb;
+#endif
+vec3 a=photo*(.72+.5*l),c=mix(vec3(.012,.07,.07),vec3(.05,.27,.25),l*1.1);c=mix(c,vec3(.55,.2,.06)*(.45+l),smoothstep(.87,.78,m.y)*.45);
 float far=1.-smoothstep(2500.,6500.,d),near=1.-smoothstep(500.,1500.,d);
 c+=vec3(.2,.85,.75)*(max(ln(p.x/20.,1.),ln(p.z/20.,1.))*.16*near+max(ln(p.x/100.,1.2),ln(p.z/100.,1.2))*.34*far)+vec3(.45,1.,.88)*(ln(p.y/12.192,1.)*.2*far+ln(p.y/60.96,1.3)*.28);
 vec3 gr=vec3(.13,.83,.93)*(max(ln(p.x/20.,1.),ln(p.z/20.,1.))*.17*near+max(ln(p.x/100.,1.1),ln(p.z/100.,1.1))*.26*far);
 float dg=degrees(acos(clamp(m.y,0.,1.)));vec3 w=mix(vec3(.36,.6,.36),vec3(.9,.78,.29),smoothstep(8.,20.,dg));w=mix(w,vec3(.91,.52,.17),smoothstep(20.,28.,dg));w=mix(w,vec3(.78,.16,.16),smoothstep(28.,34.,dg));
 if(md>3.5){
- float shade=mix(.55,smoothstep(-.24,.72,dot(m,normalize(vec3(-.9,.34,.32)))),sh);
+ float shade=mix(.55,smoothstep(-.24,.72,dot(m,sd)),sh);
  float tone=dot(a,vec3(.26,.6,.14));
  vec3 grass=mix(vec3(.29,.42,.33),vec3(.78,.75,.51),smoothstep(.09,.76,tone));
  grass=mix(grass,vec3(.79,.75,.57),.26*smoothstep(90.,370.,p.y));
- c=mix(vec3(.085,.19,.18),grass,shade*.88+.12);
+ vec3 lit=mix(vec3(.085,.19,.18),grass,shade*.88+.12);
+ c=lit*mix(vec3(1.),sunTint,.85)*amb;
+ c+=vec3(.18,.09,.03)*twilight*shade*.38;
  c+=.054*ln(p.y/18.,.98)*smoothstep(.04,.27,length(m.xz));
- c=mix(c,a*.7+vec3(.19,.18,.13),near*.27);
- }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a;float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),q*.68);
-else c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),smoothstep(.3,.7,q)*.52);
-gl_FragColor=vec4(mix(c,mix(vec3(.02,.039,.071),vec3(.875,.91,.925),s),smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
+ c=mix(c,a*.7*amb+vec3(.19,.18,.13)*amb,near*.27);
+ }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a*mix(vec3(1.),sunTint,.75)*mix(.54,1.,daylight);float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),q*.68);
+else c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),q*.76);
+gl_FragColor=vec4(mix(c,fogColor,smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
 // surrounding hills, coarser, so the ridge stations sit on real ground
 const X=M.cx,Xh=new Uint16Array(bin(X.H).buffer),inC=(x,z,m)=>x>M.x0+m&&z>M.z0+m&&x<M.x0+W*C-m&&z<M.z0+H*C-m;
 const gh=(x,z)=>{if(inC(x,z,0))return ht(x,z);const i=Math.max(0,Math.min(X.w-1,Math.floor((x-X.x0)/X.c))),j=Math.max(0,Math.min(X.h-1,Math.floor((z-X.z0)/X.c)));return Xh[j*X.w+i]/10};
 let backdrop;{const w=X.w,h=X.h,p=new Float32Array(w*h*3),u=new Float32Array(w*h*2),id=new Uint32Array((w-1)*(h-1)*6);for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k++){const x=X.x0+(i+.5)*X.c,z=X.z0+(j+.5)*X.c;p[k*3]=x;p[k*3+1]=Xh[k]/10-(inC(x,z,45)?60:0);p[k*3+2]=z;u[k*2]=(i+.5)/w;u[k*2+1]=1-(j+.5)/h}
 for(let j=0,n=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;id.set([a,a+w,a+1,a+1,a+w,a+w+1],n);n+=6}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(id,1));g.computeVertexNormals();
-const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={raining:U.raining,tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
+const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={raining:U.raining,tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh,sunDir:U.sunDir,daylight:U.daylight,twilight:U.twilight,fogColor:U.fogColor};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
+// Enable only on the overview mesh, never the backdrop or sharp photo overlays.
+if(west)mesh.material.defines={HEADWATERS:1};
 // sharp photos: 288 m tiles that load near the camera and draw over the same ground (build/photos.py)
 const PT=48*C,PX=Math.ceil((W-1)/48),PY=Math.ceil((H-1)/48),tiles=new Map(),TL=new THREE.TextureLoader();let tq=0,tb=0,PH=null;fetch('photo/tiles.json').then(r=>r.ok?r.json():null).then(j=>{if(j)PH=new Set(j[M.area?'orris':'lv'])}).catch(()=>{});
 const tileMesh=(i,j,tex)=>{const w=Math.min(48,W-1-i*48),h=Math.min(48,H-1-j*48),q=new Uint32Array(w*h*6);for(let b=0,n=0;b<h;b++)for(let a=0;a<w;a++){const k=(j*48+b)*W+i*48+a;q.set([k,k+W,k+1,k+1,k+W,k+W+1],n);n+=6}
  const g=new THREE.BufferGeometry();for(const k of['position','uv','normal'])g.setAttribute(k,tg.attributes[k]);g.setIndex(new THREE.BufferAttribute(q,1));const x=M.x0+(i+.5)*PT,z=M.z0+(j+.5)*PT;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x,ht(x,z),z),PT);
- const m=mesh.material.clone(),kx=W*C/PT,ky=H*C/PT;m.uniforms={...U,sat:{value:tex},tf:{value:new THREE.Vector4(kx,ky,-C/2/PT-i,1-ky+C/2/PT+j)}};const o=new THREE.Mesh(g,m);o.renderOrder=.1;return o};
+ const m=mesh.material.clone(),kx=W*C/PT,ky=H*C/PT;m.defines={};m.uniforms={...U,sat:{value:tex},tf:{value:new THREE.Vector4(kx,ky,-C/2/PT-i,1-ky+C/2/PT+j)}};const o=new THREE.Mesh(g,m);o.renderOrder=.1;return o};
 const drop=(k,t)=>{if(t.o){sc.remove(t.o);t.o.geometry.dispose();t.o.material.dispose();t.x.dispose()}tiles.delete(k)};
 const sharp=now=>{if(now-tq<250)return;tq=now;if(!PH||U.md.value<.5)return;const p=cam.position,L=[],cap=innerWidth<=760?14:32;
- for(let j=0;j<PY;j++)for(let i=0;i<PX;i++){if(!PH.has(i+'_'+j))continue;const x=M.x0+(i+.5)*PT,z=M.z0+(j+.5)*PT,dx=Math.max(0,Math.abs(p.x-x)-PT/2),dz=Math.max(0,Math.abs(p.z-z)-PT/2),d=Math.hypot(dx,dz,p.y-ht(x,z));if(d<1500){V4.set(x,ht(x,z),z).project(cam);L.push([d+(V4.z<1&&Math.abs(V4.x)<1.6&&Math.abs(V4.y)<1.8||d<250?0:4e3),i,j])}}
+ for(let j=0;j<PY;j++)for(let i=0;i<PX;i++){if(!PH.has((i-photoOffset)+'_'+(j-photoOffset)))continue;const x=M.x0+(i+.5)*PT,z=M.z0+(j+.5)*PT,dx=Math.max(0,Math.abs(p.x-x)-PT/2),dz=Math.max(0,Math.abs(p.z-z)-PT/2),d=Math.hypot(dx,dz,p.y-ht(x,z));if(d<1500){V4.set(x,ht(x,z),z).project(cam);L.push([d+(V4.z<1&&Math.abs(V4.x)<1.6&&Math.abs(V4.y)<1.8||d<250?0:4e3),i,j])}}
  L.sort((a,b)=>a[0]-b[0]);const want=new Set(L.slice(0,cap).map(q=>q[1]+'_'+q[2]));for(const[k,t]of tiles)if(!want.has(k)&&(tiles.size>cap||t.bad&&now-t.bad>2e4)&&!t.busy)drop(k,t);
- for(const[d,i,j]of L.slice(0,cap)){const k=i+'_'+j;if(tb>=4)break;if(d>=4e3||tiles.has(k)&&!(tiles.get(k).bad&&now-tiles.get(k).bad>2e4))continue;const t={busy:1};tiles.set(k,t);tb++;TL.load(`photo/${M.area?'orris':'lv'}/${k}.webp`,x=>{tb--;t.busy=0;x.anisotropy=8;t.x=x;t.o=tileMesh(i,j,x);sc.add(t.o)},undefined,()=>{tb--;t.busy=0;t.bad=performance.now()})}};const V4=new THREE.Vector3();
+ for(const[d,i,j]of L.slice(0,cap)){const k=i+'_'+j;if(tb>=4)break;if(d>=4e3||tiles.has(k)&&!(tiles.get(k).bad&&now-tiles.get(k).bad>2e4))continue;const t={busy:1};tiles.set(k,t);tb++;TL.load(`photo/${M.area?'orris':'lv'}/${i-photoOffset}_${j-photoOffset}.webp`,x=>{tb--;t.busy=0;x.anisotropy=8;t.x=x;t.o=tileMesh(i,j,x);sc.add(t.o)},undefined,()=>{tb--;t.busy=0;t.bad=performance.now()})}};const V4=new THREE.Vector3();
 // map position to latitude and longitude (UTM zone 10N, GRS80)
 const geo=(x,z)=>{const E=(x+537100-5e5)/.9996,N=(4209500-z)/.9996,a=6378137,f=1/298.257222101,e=f*(2-f),ep=e/(1-e),e1=(1-Math.sqrt(1-e))/(1+Math.sqrt(1-e)),mu=N/(a*(1-e/4-3*e*e/64-5*e**3/256)),p=mu+(1.5*e1-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+151*e1**3/96*Math.sin(6*mu),s=Math.sin(p),c=Math.cos(p),t=(s/c)**2,k=ep*c*c,n=a/Math.sqrt(1-e*s*s),R=a*(1-e)/(1-e*s*s)**1.5,d=E/n;
  return[(p-n*s/c/R*(d*d/2-(5+3*t+10*k-4*k*k-9*ep)*d**4/24))*180/Math.PI,-123+(d-(1+2*t+k)*d**3/6+(5-2*k+28*t-3*k*k+8*ep+24*t*t)*d**5/120)/c*180/Math.PI]};
+// Real-time sky dome, bright stars (BSC5), and sun position computed once at load (rounded to 15 min).
+const [obsLat,obsLon]=geo(M.home[0],M.home[1]);
+const skyGroup=new THREE.Group();sc.add(skyGroup);
+const skyMat=new THREE.ShaderMaterial({
+ uniforms:{uSunDir:{value:new THREE.Vector3(0,-1,0)},uDaylight:{value:1},uTwilight:{value:0},uZenith:{value:new THREE.Color(0x3d6c88)},uHorizon:{value:new THREE.Color(0xb8ccd0)},uNadir:{value:new THREE.Color(0x112124)},uGlowColor:{value:new THREE.Color(0xffb478)}},
+ side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false,
+ vertexShader:`varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 uSunDir,uZenith,uHorizon,uNadir,uGlowColor;uniform float uDaylight,uTwilight;varying vec3 vDir;
+ void main(){vec3 d=normalize(vDir);float y=d.y;vec3 col;
+ if(y>=0.){col=mix(uHorizon,uZenith,pow(clamp(y,0.,1.),.58));}
+ else{col=mix(uHorizon,uNadir,smoothstep(0.,-.28,y));}
+ float sunDot=max(0.,dot(d,normalize(uSunDir)));
+ float band=exp(-abs(y)*6.2)*smoothstep(-.35,.95,dot(normalize(vec3(d.x,0.,d.z)+vec3(1e-5,0.,0.)),normalize(vec3(uSunDir.x,0.,uSunDir.z)+vec3(1e-5,0.,0.))));
+ col+=uGlowColor*uTwilight*band*.55;
+ float mie=pow(sunDot,14.)*uDaylight*.22+pow(sunDot,6.)*uTwilight*.28;
+ col+=mix(vec3(1.,.96,.88),uGlowColor,uTwilight*.75)*mie*smoothstep(-.08,.12,y);
+ col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+ gl_FragColor=vec4(col,1.);}`
+});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(26000,32,24),skyMat);skyDome.renderOrder=-10;skyDome.frustumCulled=false;skyGroup.add(skyDome);
+const starGeo=new THREE.BufferGeometry();
+const starMat=new THREE.ShaderMaterial({
+ uniforms:{uOpacity:{value:0},uTime:{value:0},uAnim:{value:1},uPixelRatio:{value:Math.min(devicePixelRatio,2)}},
+ transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,
+ vertexShader:`attribute vec3 aColor;attribute float aSize,aPhase;uniform float uTime,uAnim,uPixelRatio;varying vec3 vColor;varying float vAlpha;
+ void main(){vec3 d=normalize(position);float h=smoothstep(-.005,.12,d.y);
+ float tw=uAnim>.5?(sin(uTime*1.3+aPhase)*.6+sin(uTime*2.1+aPhase*1.7)*.4):0.;
+ vColor=aColor;vAlpha=h*(.88+.12*tw);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ gl_PointSize=aSize*uPixelRatio*(1.+.12*tw)*step(.001,h);}`,
+ fragmentShader:`uniform float uOpacity;varying vec3 vColor;varying float vAlpha;
+ void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;if(r>1.)discard;
+ float core=smoothstep(.58,0.,r)*.95+exp(-r*r*4.2)*.65;
+ float halo=exp(-r*r*1.8)*.32;
+ gl_FragColor=vec4(vColor*1.35,min(1.,(core+halo)*vAlpha*uOpacity));}`
+});
+const starPoints=new THREE.Points(starGeo,starMat);starPoints.renderOrder=-9;starPoints.frustumCulled=false;skyGroup.add(starPoints);
+const sunSprite=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ const gr=g.createRadialGradient(64,64,0,64,64,64);
+ gr.addColorStop(0,'rgba(255,254,245,1)');gr.addColorStop(.14,'rgba(255,244,210,.96)');
+ gr.addColorStop(.32,'rgba(255,212,150,.48)');gr.addColorStop(.62,'rgba(255,178,108,.14)');
+ gr.addColorStop(1,'rgba(255,160,90,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,fog:false}));
+ sp.scale.set(2900,2900,1);sp.renderOrder=-8;sp.frustumCulled=false;return sp;
+})();
+skyGroup.add(sunSprite);
+let skyNow=null,mapLight=false;
+const _cA=new THREE.Color(),_cB=new THREE.Color(),_moonDir=new THREE.Vector3(-.45,.58,.68).normalize(),_lampDir=new THREE.Vector3(-.65,.62,.44).normalize(),_sunV=new THREE.Vector3();
+const syncTerrainLight=()=>{
+ if(!skyNow)return;
+ const isNight=skyNow.daylight<.7,btn=$('lightBtn');
+ btn.hidden=!isNight;
+ const lit=isNight&&mapLight;
+ btn.setAttribute('aria-pressed',lit);
+ const label=lit?'Return to night lighting':'Turn map light on';
+ btn.setAttribute('aria-label',label);btn.title=label;
+ if(lit){
+  U.sunDir.value.copy(_lampDir);
+  U.daylight.value=1;
+  U.twilight.value=0;
+ }else{
+  _sunV.set(skyNow.sunDir[0],Math.max(skyNow.sunDir[1],.16),skyNow.sunDir[2]).normalize();
+  const sunBlend=Math.max(0,Math.min(1,(skyNow.sunAltDeg+6)/10));
+  U.sunDir.value.copy(_moonDir).lerp(_sunV,sunBlend).normalize();
+  U.daylight.value=skyNow.daylight;
+  U.twilight.value=skyNow.twilight;
+ }
+};
+$('lightBtn').onclick=()=>{mapLight=!mapLight;syncTerrainLight()};
+const mixCol=(out,c1,c2,t)=>{_cA.setHex(c1);_cB.setHex(c2);return out.copy(_cA).lerp(_cB,t);};
+const syncSkyPalette=()=>{
+ if(!skyNow)return;
+ const v=typeof view3!='undefined'?view3:'table',dk=v=='neon'||v=='mesh',dl=skyNow.daylight,tw=skyNow.twilight;
+ skyMat.uniforms.uSunDir.value.set(...skyNow.sunDir);
+ skyMat.uniforms.uDaylight.value=dk?.12:dl;
+ skyMat.uniforms.uTwilight.value=dk?0:tw;
+ if(dk){
+  skyMat.uniforms.uZenith.value.setHex(0x040914);
+  skyMat.uniforms.uHorizon.value.setHex(0x0b1828);
+  skyMat.uniforms.uNadir.value.setHex(0x040810);
+  skyMat.uniforms.uGlowColor.value.setHex(0x3a6e8c);
+  U.fogColor.value.setHex(0x091321);
+ }else if(v=='table'){
+  mixCol(skyMat.uniforms.uZenith.value,0x061019,0x3d6c88,dl);
+  mixCol(skyMat.uniforms.uHorizon.value,0x122631,0xb8ccd0,dl);
+  _cA.setHex(0x17253e);skyMat.uniforms.uZenith.value.lerp(_cA,tw*.55);
+  _cA.setHex(0x8c6858);skyMat.uniforms.uHorizon.value.lerp(_cA,tw*.62);
+  mixCol(skyMat.uniforms.uNadir.value,0x0d1b1e,0x112124,dl);
+  skyMat.uniforms.uGlowColor.value.setHex(0xf2a879);
+  U.fogColor.value.copy(skyMat.uniforms.uHorizon.value);
+ }else{
+  mixCol(skyMat.uniforms.uZenith.value,0x050b16,0x2d6496,dl);
+  mixCol(skyMat.uniforms.uHorizon.value,0x101f30,0xd4e2ea,dl);
+  _cA.setHex(0x1d2d4e);skyMat.uniforms.uZenith.value.lerp(_cA,tw*.5);
+  _cA.setHex(0xc9895b);skyMat.uniforms.uHorizon.value.lerp(_cA,tw*.72);
+  skyMat.uniforms.uNadir.value.copy(skyMat.uniforms.uHorizon.value).multiplyScalar(.55);
+  skyMat.uniforms.uGlowColor.value.setHex(0xffb275);
+  U.fogColor.value.copy(skyMat.uniforms.uHorizon.value);
+ }
+ starMat.uniforms.uOpacity.value=dk?Math.max(skyNow.starAlpha,.65):skyNow.starAlpha;
+ const sv=Math.max(0,Math.min(1,(skyNow.sunAltDeg+2.5)/3.5));
+ sunSprite.visible=sv>.01;
+ if(sunSprite.visible){
+  sunSprite.position.set(skyNow.sunDir[0]*24600,skyNow.sunDir[1]*24600,skyNow.sunDir[2]*24600);
+  const low=Math.max(0,Math.min(1,1-skyNow.sunAltDeg/10));
+  mixCol(sunSprite.material.color,0xfff7e6,0xffb36b,low);
+  sunSprite.material.opacity=sv*(dk?.35:.95);
+ }
+};
+const applySky=date=>{
+ skyNow=window.SKY.skyState(date,obsLat,obsLon);
+ const R=25200,src=skyNow.stars.positions,scaled=new Float32Array(src.length);
+ for(let i=0;i<src.length;i++)scaled[i]=src[i]*R;
+ starGeo.setAttribute('position',new THREE.BufferAttribute(scaled,3));
+ starGeo.setAttribute('aColor',new THREE.BufferAttribute(skyNow.stars.colors,3));
+ starGeo.setAttribute('aSize',new THREE.BufferAttribute(skyNow.stars.sizes,1));
+ starGeo.setAttribute('aPhase',new THREE.BufferAttribute(skyNow.stars.phases,1));
+ syncTerrainLight();
+ syncSkyPalette();
+ return skyNow;
+};
 // drainage lines
 let anim=!calm;try{const v=localStorage.getItem('anim');if(v)anim=v=='1'}catch(e){}const T={value:0},GL={value:0},AN={value:anim?1:0},rib=(P,w,col,lift)=>{const n=P.length/2,v=[],q=[],id=[];let len=0;for(let i=0;i<n;i++){if(i)len+=Math.hypot(P[i*2]-P[i*2-2],P[i*2+1]-P[i*2-1]);const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let dx=P[b*2]-P[a*2],dz=P[b*2+1]-P[a*2+1],m=Math.hypot(dx,dz)||1;dx/=m;dz/=m;for(const e of[-1,1]){const x=P[i*2]-dz*e*w,z=P[i*2+1]+dx*e*w;v.push(x,Math.max(ht(x,z),ht(P[i*2],P[i*2+1]))+lift,z);q.push(len)}if(i)id.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}return{v,q,id,col}};
 const overlayFade={value:1};
@@ -193,21 +399,40 @@ M.labs.forEach(l=>put(l[0],l[1],l[2],14,near));M.places.filter(l=>!l[0].includes
 const AB={mt:'mount',dr:'drive',ct:'court',rd:'road',ln:'lane',cir:'circle',ter:'terrace',wy:'way',ave:'avenue',av:'avenue',st:'street',pl:'place'},norm=s=>s.toLowerCase().replace(/,.*$/,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>AB[w]||w);
 const A=M.addr.map((a,i)=>({i,t:a[0],k:norm(a[0]),x:a[1],z:a[2],b:a[3],r:a[4],m:a[5],e:a[6],g:a[7],lv:a[8],up:a[9]||0,x10:a[10]||0,slug:norm(a[0]).join('-')}));
 const find=q=>{const w=norm(q);if(!w.length)return[];return A.filter(a=>w.every((t,i)=>/^\d/.test(t)&&i==0?(w.length>1?a.k[0]==t:a.k[0].startsWith(t)):a.k.slice(1).some(k=>k.startsWith(t)))).sort((a,b)=>b.lv-a.lv||a.k.slice(1).join().localeCompare(b.k.slice(1).join())||parseInt(a.k[0])-parseInt(b.k[0])).slice(0,8)};
-const ST=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]],code=k=>k&1?D[k>>1]>>4:D[k>>1]&15;
+const ST=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]],code=k=>{
+ const local=((k/W3|0)-pad*2)*M.w*2+k%W3-pad*2;
+ return local&1?D[local>>1]>>4:D[local>>1]&15;
+};
 // Overwhelmed case: no ditches, pipes, curbs or gutters. Water spreads to every lower neighbor on the 6 m ground surface.
 // build/expose.py runs the same steps for the acreage and colors.
 let FX=null;const DI=[-1,1,0,0,-1,-1,1,1],DJ=[0,0,-1,1,-1,1,-1,1];
 const failed=()=>{if(FX)return FX;const n=W*H,f=new Float64Array(n),done=new Uint8Array(n),order=new Int32Array(n),hk=new Float64Array(n+5),hv=new Int32Array(n+5);let sz=0,m=0;for(let k=0;k<n;k++)f[k]=Hh[k]/50;
  const push=(k)=>{let c=sz++;while(c>0){const p=(c-1)>>1;if(hk[p]<=f[k])break;hk[c]=hk[p];hv[c]=hv[p];c=p}hk[c]=f[k];hv[c]=k};
- for(let i=0;i<H;i++)for(let j=0;j<W;j++)if(!i||!j||i==H-1||j==W-1){done[i*W+j]=1;push(i*W+j)}
- while(sz>0){const k=hv[0];sz--;const lk=hk[sz],lv=hv[sz];let c=0;for(;;){let q=2*c+1;if(q>=sz)break;if(q+1<sz&&hk[q+1]<hk[q])q++;if(hk[q]>=lk)break;hk[c]=hk[q];hv[c]=hv[q];c=q}hk[c]=lk;hv[c]=lv;order[m++]=k;const i=k/W|0,j=k%W;for(let d=0;d<8;d++){const a=i+DI[d],b=j+DJ[d];if(a<0||b<0||a>=H||b>=W)continue;const u=a*W+b;if(done[u])continue;done[u]=1;f[u]=Math.max(f[u],f[k]+1e-3);push(u)}}
- const pos=new Int32Array(n);for(let q=0;q<n;q++)pos[order[q]]=q;return FX={f,order,pos,o:new Float32Array(n)}};
+ for(let i=pad;i<H;i++)for(let j=pad;j<W;j++)if(i===pad||j===pad||i==H-1||j==W-1){done[i*W+j]=1;push(i*W+j)}
+ while(sz>0){const k=hv[0];sz--;const lk=hk[sz],lv=hv[sz];let c=0;for(;;){let q=2*c+1;if(q>=sz)break;if(q+1<sz&&hk[q+1]<hk[q])q++;if(hk[q]>=lk)break;hk[c]=hk[q];hv[c]=hv[q];c=q}hk[c]=lk;hv[c]=lv;order[m++]=k;const i=k/W|0,j=k%W;for(let d=0;d<8;d++){const a=i+DI[d],b=j+DJ[d];if(a<pad||b<pad||a>=H||b>=W)continue;const u=a*W+b;if(done[u])continue;done[u]=1;f[u]=Math.max(f[u],f[k]+1e-3);push(u)}}
+ const pos=new Int32Array(n);for(let q=0;q<m;q++)pos[order[q]]=q;return FX={f,order:order.subarray(0,m),pos,o:new Float32Array(n)}};
 const yard=a=>{let P=[];if(a.b>=0){const b=M.b[a.b];for(let i=0;i<b.length;i+=2)P.push([b[i],b[i+1]])}else P=[[a.x-6,a.z-6],[a.x+6,a.z-6],[a.x+6,a.z+6],[a.x-6,a.z+6]];const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),R=9.2,g=Hh[Math.floor((a.z-M.z0)/C)*W+Math.floor((a.x-M.x0)/C)]/50-1,o=[],n=P.length;
- for(let i=Math.max(0,Math.floor((Math.min(...zs)-R-M.z0)/C));i<=Math.min(H-1,Math.floor((Math.max(...zs)+R-M.z0)/C));i++)for(let j=Math.max(0,Math.floor((Math.min(...xs)-R-M.x0)/C));j<=Math.min(W-1,Math.floor((Math.max(...xs)+R-M.x0)/C));j++){const x=M.x0+(j+.5)*C,z=M.z0+(i+.5)*C;let d=1e9,ins=false;for(let q=0;q<n;q++){const p=P[q],e=P[(q+1)%n],ex=e[0]-p[0],ez=e[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*ex+(z-p[1])*ez)/Math.max(1e-9,ex*ex+ez*ez)));d=Math.min(d,Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t));if((p[1]>z)!=(e[1]>z)&&x<ex*(z-p[1])/ez+p[0])ins=!ins}if((d<=R||ins)&&Hh[i*W+j]/50>=g)o.push(i*W+j)}
+ for(let i=Math.max(pad,Math.floor((Math.min(...zs)-R-M.z0)/C));i<=Math.min(H-1,Math.floor((Math.max(...zs)+R-M.z0)/C));i++)for(let j=Math.max(pad,Math.floor((Math.min(...xs)-R-M.x0)/C));j<=Math.min(W-1,Math.floor((Math.max(...xs)+R-M.x0)/C));j++){const x=M.x0+(j+.5)*C,z=M.z0+(i+.5)*C;let d=1e9,ins=false;for(let q=0;q<n;q++){const p=P[q],e=P[(q+1)%n],ex=e[0]-p[0],ez=e[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*ex+(z-p[1])*ez)/Math.max(1e-9,ex*ex+ez*ez)));d=Math.min(d,Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t));if((p[1]>z)!=(e[1]>z)&&x<ex*(z-p[1])/ez+p[0])ins=!ins}if((d<=R||ins)&&Hh[i*W+j]/50>=g)o.push(i*W+j)}
  return o.length?o:[Math.floor((a.z-M.z0)/C)*W+Math.floor((a.x-M.x0)/C)]};
-const upslope=a=>{const{f,order,pos,o}=failed(),n=W*H;o.fill(0);sel.fill(0);let q0=n;for(const k of yard(a)){o[k]=2;q0=Math.min(q0,pos[k])}
- for(let q=q0;q<n;q++){const k=order[q],i=k/W|0,j=k%W;if(o[k]!=2&&i&&j&&i<H-1&&j<W-1){let t=0,s=0;for(let d=0;d<8;d++){const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?1.41421356:1);if(g>0){const w=g**1.1*(d>3?.354:.5);t+=w;s+=w*Math.min(1,o[u])}}if(t>0)o[k]=s/t}
-  const v=Math.min(1,o[k]);if(v>.08){const c=Math.round(90+165*Math.min(1,v*1.6)),b=i*2*W3+j*2;sel[b]=sel[b+1]=sel[b+W3]=sel[b+W3+1]=c}}
+// Match the unfilled 6 m terrain gradient in build/expose.py, including one-sided edges.
+function steepCell(k){
+ const i=k/W|0,j=k%W;
+ const left=j===pad?k:k-1,right=j===W-1?k:k+1;
+ const top=i===pad?k:k-W,bottom=i===H-1?k:k+W;
+ const dx=(Hh[right]-Hh[left])/(50*C*(right-left));
+ const dz=(Hh[bottom]-Hh[top])/(50*C*((bottom-top)/W));
+ return Math.hypot(dx,dz)>.30;
+}
+const upslope=a=>{const{f,order,pos,o}=failed(),n=W*H;o.fill(0);sel.fill(0);let q0=n,remainder=0;for(const k of yard(a)){o[k]=2;q0=Math.min(q0,pos[k])}
+ for(let q=q0;q<order.length;q++){const k=order[q],i=k/W|0,j=k%W;if(o[k]!=2&&i>pad&&j>pad&&i<H-1&&j<W-1){let t=0,s=0;for(let d=0;d<8;d++){const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?1.41421356:1);if(g>0){const w=g**1.1*(d>3?.354:.5);t+=w;s+=w*Math.min(1,o[u])}}if(t>0)o[k]=s/t}
+  const v=Math.min(1,o[k]);
+  if(v>0&&steepCell(k)){
+   // Carry sub-byte shares forward so the texture preserves the weighted total.
+   const level=255*v+remainder,c=Math.round(level),b=i*2*W3+j*2;
+   remainder=level-c;
+   sel[b]=sel[b+1]=sel[b+W3]=sel[b+W3+1]=c;
+  }
+ }
  st.needsUpdate=true;return a.x10};
 const HX={'mount tenaya court':'Mud damaged homes on this street in January 2006.','mount darwin court':'Mud damaged homes on this street in January 2006.','idylberry road':'In January 2006, mud covered Idylberry between Mt Tenaya Dr and the east side of Mt Lassen Dr. Homes on the south side were damaged.','mount dana court':'In February 2019, a slide overwhelmed the debris rack here.','mount palomar court':'In February 2019, blocked drains flooded homes here.'};
 const past=a=>a.k[1]=='idylberry'&&(a.x<330||a.x>850)?'':HX[a.k.slice(1).join(' ')]||'';
@@ -300,17 +525,24 @@ const cite=(a,h)=>{const[la,lo]=geo(a.x,a.z).map(v=>v.toFixed(6)),A1=(u,t)=>`<a 
  L.push(['Nearest ditch or channel',rep?M.area?`<b>Our measurement</b> to a ditch in city records. ${A1(HUB+'3abfefa82cdb464385cc36c8d4803f66/'+at,'channel records here')}`:`<b>Our measurement</b> to a ditch neighbors reported (${esc(near[1])}). We traced it from USGS terrain, and nobody has confirmed the line. ${A1(REPO+'build/ditches.py','the traced line')}`:`<b>Our measurement</b> to a channel we inferred from USGS terrain and ${M.area?'city':'county'} pipes. ${spot} · ${pipe}`]);
  if(a.up)L.push(['Height above Rubicon Creek',`<b>Our measurement</b>, from USGS terrain. ${spot}`]);
  L.push([M.creek||'Miller Creek',`<b>Our measurement</b> to the creek line on OpenStreetMap. ${A1(M.area?`https://www.openstreetmap.org/#map=17/${la}/${lo}`:`https://www.openstreetmap.org/way/${a.x<-1700?1249173757:1083068639}#map=16/${la}/${lo}`,'creek on OpenStreetMap')}`]);
- if(M.area)L.push(['FEMA flood rating',`FEMA flood map. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
+ if(M.area)L.push(['FEMA flood zone',`Building outline compared with the ${A1('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28','National Flood Hazard Layer')}. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
  L.push(['Address',`${A1(CTY+new URLSearchParams({where:`Formatted LIKE '${a.t.toUpperCase().replace(/'/g,"''")}%'`,outFields:'Formatted,Parcel,Lat_Y,Long_X,UpdateDate',returnGeometry:'false',f:'html'}),'Marin County address record')}`]);
  return`<details class="so"><summary>Sources</summary><ul>${L.map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`};
-const pick=(a,jump)=>{if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
+const pick=(a,jump)=>{if(phone()){document.body.classList.remove('finding');updateHub()}if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
  pin=lb(a.t,17,1);pin.position.set(a.x,ht(a.x,a.z)+6,a.z);pin.renderOrder=9;sc.add(pin);if(a.b>=0)lift(a)
  const ac=upslope(a),h=past(a),near=!a.up&&a.r<=60,by=!a.up&&!near&&a.r<=150,acs=ac<1?'less than 1 acre':(ac<10?ac.toFixed(1).replace(/\.0$/,''):Math.round(ac))+(ac.toFixed(1)=='1.0'?' acre':' acres');
  const head=ac>=20?'Most exposed if drains fail':ac>=5?'Exposed if drains fail':near?'Beside a ditch or hillside channel':a.up?'On higher ground above Rubicon Creek':by?'Near a ditch or hillside channel':h?'Past mud or flooding on this street':ac>=1?'Some hillside water if drains fail':'Little hillside water reaches here';
  const why=ac>=5?'If ditches and pipes clog or overflow, water from the purple area can reach this home or its yard.':near?'Hill water runs right by this address. If the channel overflows, water and mud can reach it.':by?'A ditch or hillside channel runs close by. If it overflows or changes course, water and mud could reach this address.':h?'The ground slopes most hill water elsewhere, but this street has been hit before.':ac>=1?'If ditches and pipes clog or overflow, some water from the purple area can reach this address.':'Even with ditches and pipes blocked, the ground carries most hill water elsewhere. Street flooding can still happen.';
  const tank=!M.area&&a.slug==='999-old-lucas-valley-road';
+ const zoneText={
+  minimal:'FEMA Zone X · Minimal flood hazard at the mapped building.',
+  shaded:'FEMA Zone X · The building lies in the mapped 0.2% annual chance flood area.',
+  split:'FEMA Zone X · The 0.2% annual chance flood boundary crosses the building footprint.'
+ };
+ const floodZone=M.area?'<p class="zoneNote">'+(zoneText[window.ORRIS_ZONES?.[a.t]]||'Check the FEMA map in Sources for this building.')+'</p>':'';
+ $('kp').hidden=ac===0;
  const passage=tank?'<a class="passage" href="?area=orris">Go to Orris Terrace <span aria-hidden="true">→</span></a>':'';
- card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach ${tank?'the water tank':'this home or yard'}.</p><button class="go" id="showSlope">Show me how</button>${passage}<details><summary>More about this ${tank?'site':'home'}</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
+ card(`<h1>${esc(a.t)}</h1>${floodZone}<p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of steep hillside could reach ${tank?'the water tank':'this home or yard'}.</p>${ac>0?'<p class="slopeNote">Purple marks uphill sources of runoff. It does not show a flood zone.</p><button class="go" id="showSlope">Show me how</button>':''}${passage}<details><summary>More about this ${tank?'site':'home'}</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div></dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;if($('showSlope'))$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
  try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
 const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
 // stations and sensors
@@ -411,6 +643,9 @@ const weather=()=>{
  button.dataset.active=String(!!first);
  $('alertCount').hidden=!first;
  $('alertCount').textContent=first?alerts.length:'';
+ $('alertShortcut').hidden=!first;
+ $('alertShortcut').setAttribute('aria-label','Local alerts, '+(alerts?.length||0)+' active');
+ $('alertShortcut').querySelector('span').textContent=first?alerts.length:'';
  button.title=first?.event||(!alerts&&!checking?'Check official alerts':'Weather and alerts');
  button.setAttribute('aria-label','Local alerts · '+(first?alerts.length+' active · ':'')+button.title);
  const panel=$('weather');
@@ -430,7 +665,7 @@ function closeInfo(focus=false){
  const trigger=$(infoPanel.dataset.trigger);
  trigger.setAttribute('aria-expanded',false);
  infoPanel.hidden=true;
- if(focus)trigger.focus({preventScroll:true});
+ if(focus)(phone()?$('menuHub'):trigger).focus({preventScroll:true});
 }
 function toggleInfo(id,title,content){
  const same=!infoPanel.hidden&&infoPanel.dataset.trigger===id;
@@ -461,6 +696,7 @@ $('ab').onclick=()=>{
  <details class="so"><summary>Sources and how the colors work</summary>
  <p>Amber starts at 5 acres of steep hillside draining toward a home. Coral starts at 20. Lavender marks past street damage and turquoise marks homes near a ditch or channel. These estimates don’t predict floods or slides.</p>
  <p>A tap traces one path. Hold to grow a cloud and drag to paint rain. Rain tapers from the center of each stroke. Wider lines show more accumulated runoff. With drains blocked, each patch follows downhill terrain alone. These are relative amounts, not flood depths. The home estimate allows water to spread. Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
++(west?I('Upper Miller Creek',`Surface paths only. No local drain or home estimates in the extension. ${X('https://registry.opendata.aws/terrain-tiles/','Mapzen elevation')} (${X('https://github.com/tilezen/joerd/blob/master/docs/attribution.md','credits')}) · ${X('https://www.openstreetmap.org/way/1083068639','Miller Creek')} · ${X('https://www.openstreetmap.org/way/891794867','Big Rock')} · ${X('https://www.streetstocreeks.org/miller-creek-watershed','Headwaters')}`):'')
 +I('Terrain and slope',X('https://www.usgs.gov/3d-elevation-program','USGS 3D Elevation Program'))
 +I('Drainage and home colors',`Our rough calculation from USGS terrain (${X(B+'expose.py','exposure calculation')}, ${X(B+'flow3.py','flow routing')}), unverified`)
 +I('Ditches',M.area?`${X(C+'3abfefa82cdb464385cc36c8d4803f66/explore','City of San Rafael channels via Marin County')}, plus live neighbor marks`:`Neighbor reports traced from terrain, unconfirmed (${X(B+'ditches.py','traced lines')}), plus live neighbor marks`)
@@ -473,6 +709,7 @@ $('ab').onclick=()=>{
 +(M.area?I('Flood zones',X('https://msc.fema.gov/portal/home','FEMA Flood Map Service Center')):I('Past street damage',`${X('https://www.lvha.org/emergency-response/','LVHA landslide guide, Dec 2021')} (member sign-in, street-level only, not individual homes)`))
 +I('Live weather, sensors, and gauges',[['https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael-0','USGS Big Rock Ridge sensors'],['https://forecast.weather.gov/MapClick.php?lat=38.032&lon=-122.577','National Weather Service'],['https://marin.onerain.com/','Marin County OneRain'],['https://waterdata.usgs.gov/','USGS Water Data'],['https://water.noaa.gov/','NOAA Water Prediction'],['https://mesonet.agron.iastate.edu/','Iowa Mesonet'],['https://www.wunderground.com/dashboard/pws/KCASANRA852','Weather Underground KCASANRA852']].map(q=>X(...q)).join(', '))
 +(M.area?'':I('Slide locations',X(B+'build3.py#L92','2006 and 2019 (approximate)')))
++I('Sky',`Sun and star positions computed at load from the clock using the ${X('https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html','Yale Bright Star Catalog')}`)
 +I('Full code and method',X('https://github.com/Bruiserhq/lvha-watershed','GitHub repository'))+'</ul></details>');
 };
 const pull=async()=>{
@@ -502,11 +739,11 @@ const wetSet=o=>{
 $('an').setAttribute('aria-checked',anim);$('an').onclick=()=>{anim=!anim;AN.value=anim?1:0;$('an').setAttribute('aria-checked',anim);if(dots)dots.visible=anim&&(view3=='neon'||view3=='mesh');try{localStorage.setItem('anim',anim?'1':'0')}catch(e){}};
 const dg=new THREE.Group();sc.add(dg);
 const field=rainField(W3,H3,M.x0,M.z0);
-let blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false;
+let terrainOnly=false,blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false;
 const canvas=R.domElement,compare=$('compare');
 function downstream(k){
  const cols=blocked?W:W3,rows=blocked?H:H3,i=Math.floor(k/cols),j=k%cols;
- if(!i||!j||i===rows-1||j===cols-1)return -1;
+ if(i<=(blocked?pad:2*pad)||j<=(blocked?pad:2*pad)||i===rows-1||j===cols-1)return -1;
  if(!blocked){
   const q=code(k);
   return q>7?-1:k+ST[q][0]*cols+ST[q][1];
@@ -541,9 +778,18 @@ const waterMaterial=new THREE.ShaderMaterial({
   gl_FragColor=vec4(mix(tint,vec3(1.),pulse*.82),alpha*(1.-smoothstep(front,front+55.,path)));
  }`
 });
+function surfaceNext(k){
+ const q=k&1?surface[k>>1]>>4:surface[k>>1]&15;
+ return q>7?-1:k+DI[q]*W+DJ[q];
+}
 function drawRunoff(){
+ if(west&&!terrainOnly)for(const k of field.cells.keys()){
+  if(k%W3<pad*2||k<pad*2*W3){terrainOnly=true;blocked=false;break}
+ }
+ compare.children[0].hidden=compare.children[1].hidden=terrainOnly;
+ const coarse=terrainOnly||blocked;
  if(blocked)failed();
- const nodes=field.route(blocked,downstream),step=blocked?6:3,cols=blocked?W:W3;
+ const nodes=field.route(coarse,terrainOnly?surfaceNext:downstream),step=coarse?6:3,cols=coarse?W:W3;
  let count=0;
  for(const n of nodes.values())if(n.dest>=0&&n.q>=.25)count++;
  const coords=new Float32Array(count*12),edges=new Float32Array(count*12);
@@ -573,7 +819,7 @@ function drawRunoff(){
  waterMaterial.uniforms.tint.value.setHex(blocked?0xff9035:0x10d5ff);
  for(const [k,q] of field.cells)sel[k]=Math.round(255*(1-Math.exp(-q)));
  st.needsUpdate=true;dirty=false;lastBuild=performance.now();
- $('hint').textContent=!count?'Try a point farther uphill.':spray?'Wider streams carry more runoff.':'Hold the hillside to build a rain cloud.';
+ $('hint').textContent=!count?'Try a point farther uphill.':terrainOnly?'Terrain only · Drains aren’t modeled here.':spray?'Wider streams carry more runoff.':'Hold the hillside to build a rain cloud.';
 }
 // Fine rain falls over the brush only. Its footprint remains on the ground.
 const mist=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({
@@ -624,6 +870,7 @@ function dab(x,z,r,weight,now,strength){
  field.stamp(x,z,r,weight);spray={x,z,r,now,strength};dirty=true;
 }
 function pour(x,z,hold=false){
+ remember(hold?3:1);if(!hold)nudge(2);
  const mode=blocked;
  clearDrops();wet=true;blocked=mode;
  paintTime=performance.now();
@@ -683,14 +930,14 @@ function paintFrame(now){
 const go=(p,t,ms)=>{const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
 const all=ms=>{
  const scale=M.area?1:phone()?1.24:Math.max(.98,Math.min(1.33,1.94*innerHeight/innerWidth));
- const p=M.area?[3140,phone()?700:590,phone()?3240:3090]:[340+1090*scale,90+2550*scale,-300+3680*scale];
- go(p,M.area?[2860,33,2210]:[340,90,-300],ms)
+ const p=M.area?[3140,phone()?700:590,phone()?3240:3090]:[-530+1320*scale,135+3400*scale,-1180+4730*scale];
+ go(p,M.area?[2860,33,2210]:[-530,135,-1180],ms)
 };
 const zoom=f=>{const v=cam.position.clone().sub(ct.target).multiplyScalar(f),l=v.length();if(l<ct.minDistance||l>ct.maxDistance)return;go(ct.target.clone().add(v).toArray(),ct.target.toArray(),350)};$('zi').onclick=()=>zoom(.6);$('zo').onclick=()=>zoom(1.65);
 const orb=(az,po)=>{const l=cam.position.distanceTo(ct.target),t=ct.target;go([t.x+l*Math.sin(po)*Math.sin(az),t.y+l*Math.cos(po),t.z+l*Math.sin(po)*Math.cos(az)],t.toArray(),600)};
 $('n').onclick=()=>orb(0,ct.getPolarAngle());$('d').onclick=()=>orb(ct.getAzimuthalAngle(),ct.getPolarAngle()>.15?.01:1.0);
 const VW=[['table','Relief',4],['sat','Satellite',1],['neon','Neon',2],['mesh','Mesh',0],['slope','Steepness',3]];
-const look=v=>{view3=v;const m=VW.find(q=>q[0]==v),dk=v=='neon'||v=='mesh';U.md.value=m[2];U.s.value=dk?0:1;GL.value=dk?1:0;base.visible=v=='table';backdrop.visible=!base.visible;sc.background=base.visible?null:dk?night:day;$('ks').hidden=v!='slope';if(dots)dots.visible=dk&&anim;[...$('ms').children].forEach((b,i)=>b.setAttribute('aria-pressed',VW[i][0]==v));paint()};
+const look=v=>{view3=v;const m=VW.find(q=>q[0]==v),dk=v=='neon'||v=='mesh';U.md.value=m[2];U.s.value=dk?0:1;GL.value=dk?1:0;base.visible=v=='table';backdrop.visible=!base.visible;sc.background=null;$('ks').hidden=v!='slope';if(dots)dots.visible=dk&&anim;[...$('ms').children].forEach((b,i)=>b.setAttribute('aria-pressed',VW[i][0]==v));syncSkyPalette();paint()};
 // Close the four cut edges of the height field. The ground itself stays at surveyed elevations.
 const base=new THREE.Group();sc.add(base);
 {
@@ -711,7 +958,9 @@ const base=new THREE.Group();sc.add(base);
  const board=new THREE.Mesh(new THREE.BoxGeometry((W-1)*C,Math.abs(floor)*.21,(H-1)*C),new THREE.MeshBasicMaterial({color:0x182c2c}));
  board.position.set(M.x0+W*3,floor*1.1,M.z0+H*3);base.add(board);
 }
-const initialHint=$('hint').textContent;
+const touchInput=matchMedia('(pointer: coarse)');
+function waterKeys(){$('dropKey').textContent=touchInput.matches||phone()?'Tap':'Click'}
+waterKeys();touchInput.addEventListener('change',waterKeys);addEventListener('resize',waterKeys);
 $('endTrace').onclick=()=>wetSet(false);
 function clearDrops(){
  for(const m of drops){m.parent.remove(m);m.material.map.dispose();m.material.dispose()}
@@ -720,13 +969,13 @@ function clearDrops(){
   sc.remove(flow);flow.geometry.dispose();flow=null;field.cells.clear();
   sel.fill(0);st.needsUpdate=true;U.raining.value=0;
  }
- cloud.visible=mist.visible=false;spray=null;dirty=false;blocked=false;
- compare.hidden=true;$('hint').textContent=initialHint;
+ cloud.visible=mist.visible=false;spray=null;dirty=false;blocked=false;terrainOnly=false;
+ compare.hidden=true;$('hint').textContent='';
 }
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
-$('lx').onclick=()=>{lmo(false);$('ly').focus()};
-addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(!infoPanel.hidden)closeInfo(true);else if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
+$('lx').onclick=()=>{lmo(false);$(phone()?'menuHub':'ly').focus()};
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open||$('reqDlg').open)return;if(!infoPanel.hidden)closeInfo(true);else if(cb){cbShut();$(phone()?'menuHub':'cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});applySky(window.SKY.parseSkyTime(location.search));look(view3);
 // Short camera moves, anchored to named features in the model.
 function resetView(){
  wetSet(false);if(dig)digOff();if(cmOn)cmMode(false);cbShut();clear();say('');lmo(false);pvo(false);
@@ -734,26 +983,51 @@ function resetView(){
 function showSlope(a){
  const o=failed().o;
  let radius=100,x=a.x,z=a.z;
- for(let k=0;k<o.length;k++)if(o[k]>.08){
+ for(let k=0;k<o.length;k++)if(o[k]>.02&&steepCell(k)){
   const dx=M.x0+(k%W+.5)*6-a.x,dz=M.z0+((k/W|0)+.5)*6-a.z;
   if(Math.hypot(dx,dz)>radius){radius=Math.hypot(dx,dz);x=a.x+dx/2;z=a.z+dz/2}
  }
  const span=Math.max(330,radius*1.24)*(phone()?1.9:1);
  go([x,ht(x,z)+span,z+span*.65],[x,ht(x,z),z]);
- say('Purple shows where water could start if drains fail.');$('tip').querySelector('button').onclick=()=>{say('');pick(a)};
+ say('Purple marks steep slopes. Stronger color means a larger share of runoff could reach this yard.');$('tip').querySelector('button').onclick=()=>{say('');pick(a)};
 }
 function scene(x,z,y,back,caption){
  go([x+back*.23,ht(x,z)+y,z+back],[x,ht(x,z),z]);
  say(caption);
 }
+function lookSky(){
+ const timeLabel=skyNow.date.toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'});
+ const place=M.area?'Orris Terrace':'Lucas Valley';
+ if(skyNow.sunAltDeg>1){
+  const ex=M.area?2900:340,ez=M.area?2480:40,ey=ht(ex,ez)+(M.area?28:55);
+  const hLen=Math.hypot(skyNow.sunDir[0],skyNow.sunDir[2])||1;
+  const sx=skyNow.sunDir[0]/hLen,sz=skyNow.sunDir[2]/hLen,sy=Math.max(.24,Math.min(.58,skyNow.sunDir[1]*.85));
+  go([ex,ey,ez],[ex+sx*2000,ey+sy*2000,ez+sz*2000]);
+  say(`The sun over ${place} at ${timeLabel}. Drag to look around the sky.`);
+ }else{
+  const eye=M.area?[2900,ht(2900,2480)+28,2480]:[340,ht(340,420)+45,420];
+  const tgt=M.area?[2840,ht(2840,1920)+240,1920]:[520,ht(520,-1350)+620,-1350];
+  go(eye,tgt);
+  say(`Real stars over ${place} at ${timeLabel}. Drag to look around the sky.`);
+ }
+}
+function headwaters(){
+ history.replaceState(null,'','#big-rock');
+ const x=phone()?-3640:-3430,scale=phone()?1.65:1.08;
+ go([x+420*scale,230+1500*scale,-2100+1750*scale],[x,230,-2100]);
+ say('Big Rock sits beside Lucas Valley Road. Miller Creek starts higher up, below Big Rock Trail.');
+}
 const views=M.area?[
  ['The whole hillside',()=>all()],
  ['From the hill',()=>scene(2860,2340,220,-420,'Look downhill toward Gallinas Creek.')],
- ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')]
+ ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')],
+ ['Sky over the hillside',()=>lookSky()]
 ]:[
  ['The whole valley',()=>all()],
+ ['Big Rock & the headwaters',headwaters],
  ['From Big Rock Ridge',()=>{go([-180,gh(-180,-1590)+190,-1590],[330,60,-30]);say('Look south, from the ridge toward the homes.')}],
  ['Along Miller Creek',()=>scene(1250,750,430,525,'The main creek runs along the valley floor. Hold and drag on a hillside to paint rain.')],
+ ['Sky over the valley',()=>lookSky()],
  ...M.places.filter(p=>p[0].includes('slide')).map(([name,x,z])=>[name,()=>{
    scene(x,z,240,300,name+' · Approximate location. The records describe streets, not individual homes.');
    const marker=lb(name,15,true);marker.position.set(x,ht(x,z)+5,z);dg.add(marker);drops.push(marker);
@@ -764,7 +1038,7 @@ function groupTitle(text){
 }
 views.forEach(([name,action],i)=>{
  if(!i)groupTitle('Views');
- if(!M.area&&i===3)groupTitle('Past slides');
+ if(!M.area&&name==='2006 slide')groupTitle('Past slides');
  const b=document.createElement('button');
  b.textContent=name;
  b.onclick=()=>{resetView();action()};$('pv').append(b);
@@ -816,8 +1090,11 @@ $('cm').onclick=()=>{
 };
 {fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
 const cmAt=e=>!wet&&!dig&&cg.visible&&cg.children.map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect();return{o,z:v.z,d:Math.hypot(e.clientX-b.left-(v.x+1)/2*b.width,e.clientY-b.top-(1-v.y)/2*b.height+17)}}).filter(q=>q.d<18&&q.z<1).sort((a,b)=>a.d-b.d)[0];
-R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY,stAt(e)]});
+R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;const station=stAt(e);
+ dn=[e.clientX,e.clientY,station,e.pointerType==="mouse"&&e.shiftKey,!station&&!cmAt(e)&&(birdAt(e)||ridgeAt(e))]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
+const ridge=west?ridgeAntennas(sc,cam,ht,hit):null;
+const ridgeAt=e=>!!ridge&&showB&&!dig&&!cmOn&&!cb&&ridge.at(e);
 // Use the last rendered label bounds, even while a runoff path is showing.
 function stAt(e){
  if(dig||cmOn||!stg.visible)return;
@@ -836,8 +1113,25 @@ function stAt(e){
  }
  return best;
 }
-let ht0=0;R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||performance.now()-ht0<40)return;ht0=performance.now();if(cmOn){if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}return}const co=!e.buttons&&cmAt(e);if(co){hv();R.domElement.style.cursor='pointer';return}const o=!e.buttons&&stAt(e);hv(o?o.o.userData.s:null,e.clientX,e.clientY);R.domElement.style.cursor=o?'pointer':''});R.domElement.addEventListener('pointerleave',()=>hv());
+let ht0=0;
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||performance.now()-ht0<40)return;
+ ht0=performance.now();
+ if(cmOn){
+  ridge?.highlight(false);
+  if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}
+  return;
+ }
+ const comment=!e.buttons&&cmAt(e),station=!e.buttons&&!comment&&stAt(e);
+ const tower=!e.buttons&&!comment&&!station&&ridgeAt(e);
+ ridge?.highlight(tower);
+ hv(station?station.o.userData.s:null,e.clientX,e.clientY);
+ canvas.style.cursor=comment||station||tower||(!e.buttons&&birdAt(e))?'pointer':'';
+});
+canvas.addEventListener('pointerleave',()=>{hv();ridge?.highlight(false)});
 // A quick drag still pans. A stationary press starts an airbrush stroke.
+// Allow a thumb to settle before handing a drag to the camera.
+const touchSlop=12,dragThreshold=e=>e.pointerType==='touch'?touchSlop:6;
 function paintTo(now){
  const s=stroke;
  if(!s?.painting)return;
@@ -855,12 +1149,12 @@ function paintTo(now){
 function finishStroke(){
  if(!stroke)return;
  clearTimeout(stroke.timer);
- if(stroke.painting){paintTo(performance.now());dn=null;if(dirty)drawRunoff()}
+ if(stroke.painting){paintTo(performance.now());nudge(4);dn=null;if(dirty)drawRunoff()}
  stroke=null;
 }
 canvas.addEventListener('pointerdown',e=>{
  finishStroke();
- if(e.button||!e.isPrimary||dig||cmOn||cb||dn?.[2]||cmAt(e))return;
+ if(e.button||!e.isPrimary||dn?.[3]||dn?.[4]||dig||cmOn||cb||dn?.[2]||cmAt(e))return;
  const s=stroke={id:e.pointerId,x:e.clientX,y:e.clientY,painting:false};
  s.timer=setTimeout(()=>{
   if(!dn||many||stroke!==s)return;
@@ -868,19 +1162,23 @@ canvas.addEventListener('pointerdown',e=>{
   if(!h)return;
   if(cur||!$('c').hidden)clear();
   wetSet(true);pour(...h,true);
-  canvas.setPointerCapture(s.id);
+  if(!canvas.hasPointerCapture(s.id))canvas.setPointerCapture(s.id);
  },270);
 });
 canvas.addEventListener('pointermove',e=>{
  if(stroke?.id!==e.pointerId)return;
  if(!stroke.painting){
-  if(Math.hypot(e.clientX-stroke.x,e.clientY-stroke.y)>6)finishStroke();
+  if(Math.hypot(e.clientX-stroke.x,e.clientY-stroke.y)>dragThreshold(e))finishStroke();
   return;
  }
  stroke.x=e.clientX;stroke.y=e.clientY;e.stopImmediatePropagation();
 },true);
 canvas.addEventListener('touchmove',e=>{
- if(stroke?.painting){e.preventDefault();e.stopImmediatePropagation()}
+ if(!stroke||e.touches.length!==1)return;
+ const t=e.touches[0];
+ if(stroke.painting||Math.hypot(t.clientX-stroke.x,t.clientY-stroke.y)<=touchSlop){
+  e.preventDefault();e.stopImmediatePropagation();
+ }
 },{capture:true,passive:false});
 for(const type of ['pointerup','pointercancel','lostpointercapture']){
  canvas.addEventListener(type,e=>{
@@ -889,7 +1187,16 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 window.addEventListener('blur',finishStroke);
 canvas.addEventListener('contextmenu',e=>{if(stroke)e.preventDefault()});
-R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
+R.domElement.addEventListener('pointerup',e=>{
+ if(!dn||many||e.button)return;
+ const dragged=Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>dragThreshold(e);
+ if(dn[3]){if(dragged)remember(8);return}
+ if(dragged){
+  if(!phone()&&e.pointerType==='mouse'&&!dig&&!cmOn)nudge(8);
+  return;
+ }
+ if(dn[4]){dn=null;toggleRadio();return}
+ const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
@@ -929,25 +1236,147 @@ $('tl').append($('vb'),$('ly'));
 $('an').querySelector('span').textContent='Animate water';
 $('fs').append($('an'));
 let vultures=true;
-chip('fs','Turkey vultures','#b5bfa9',true,on=>{vultures=on},false).id='vultures';
+chip('fs','Turkey vultures','#b5bfa9',true,on=>{vultures=on;if(!on)stopRadio()},false).id='vultures';
 $('an').insertAdjacentHTML('afterbegin','<i style="--c:#85d9ec"></i>');
 groupTitle('Community');
 $('pv').append($('dt'));
 $('dt').addEventListener('click',()=>pvo(false));
+function openReq(){
+ $('rqBody').hidden=false;$('rqDone').hidden=true;$('rqStatus').hidden=true;
+ const btn=$('rqForm').querySelector('button[type=submit]');btn.disabled=false;btn.textContent='Send request';
+ $('reqDlg').showModal();$('reqDlg').scrollTop=0;
+ if(!phone())$('rqArea').focus();
+}
+$('closeReq').onclick=$('rqOk').onclick=()=>$('reqDlg').close();
+$('reqDlg').onclick=e=>{
+ if(e.target!==$('reqDlg'))return;
+ const r=$('reqDlg').getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('reqDlg').close();
+};
+$('rqForm').onsubmit=async e=>{
+ e.preventDefault();
+ const btn=e.target.querySelector('button[type=submit]'),s=$('rqStatus');
+ btn.disabled=true;btn.textContent='Sending';s.hidden=true;
+ const d={radiusMiles:$('rqRadius').valueAsNumber,area:$('rqArea').value.trim(),email:$('rqEmail').value.trim(),notes:$('rqNotes').value.trim()};
+ try{
+  const r=await fetch('api/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(j.error||r.status);
+  $('rqRadius').value='1';$('rqArea').value='';$('rqEmail').value='';$('rqNotes').value='';
+  $('rqBody').hidden=true;$('rqDone').hidden=false;$('rqOk').focus();
+ }catch(err){
+  btn.disabled=false;btn.textContent='Send request';s.hidden=false;s.className='er';
+  s.textContent={radius:'Choose a radius between 0.1 and 30 miles.',area:'Please enter a location.',email:'Please enter an email address.',full:'Too many requests right now. Please try again later.'}[err.message]||'Could not send right now. Please try again.';
+ }
+};
+const buildBtn=document.createElement('button');
+buildBtn.textContent='Make yours';
+buildBtn.onclick=()=>location.assign('/build');
+$('pv').append(buildBtn);
+const reqBtn=document.createElement('button');
+reqBtn.id='reqMenu';reqBtn.textContent='Request a map for your area';
+reqBtn.onclick=()=>{pvo(false);openReq()};
+$('pv').append(reqBtn);
 $('vb').onclick=()=>{lmo(false);list([]);pvo($('pv').hidden)};
 $('ly').onclick=()=>{pvo(false);list([]);lmo($('lm').hidden)};
 $('q').addEventListener('focus',()=>{pvo(false);lmo(false);wetSet(false)});
 document.addEventListener('pointerdown',e=>{
  const inside=id=>$(id).contains(e.target);
- if(!infoPanel.hidden&&!inside('infoPanel')&&!inside('alerts')&&!inside('ab')){
+ if(!infoPanel.hidden&&!inside('infoPanel')&&!inside('menuHub')&&!inside('alerts')&&!inside('ab')){
   closeInfo();
   if(e.target===canvas){dn=null;e.stopPropagation();return}
  }
- if(!inside('pv')&&!inside('vb'))pvo(false);
- if(!inside('lm')&&!inside('ly'))lmo(false);
+ if(!inside('pv')&&!inside('vb')&&!inside('menuHub'))pvo(false);
+ if(!inside('lm')&&!inside('ly')&&!inside('menuHub'))lmo(false);
  if(!inside('s')&&!inside('l'))list([]);
  if(fl?.intro&&!$('nt').open)fl=null;
 },true);
+// The mobile fan reuses the map actions and the live camera controls.
+const compact=matchMedia('(max-width:760px)'),hub=$('menuHub'),fan=$('fan');
+const fanOpen=()=>!fan.inert;
+function updateHub(){
+ hub.setAttribute('aria-label',fanOpen()||panelOpen()?'Close map tools':'Map tools');
+}
+new MutationObserver(updateHub).observe(infoPanel,{attributes:true,attributeFilter:['hidden']});
+for(const id of ['pv','lm'])new MutationObserver(updateHub).observe($(id),{attributes:true,attributeFilter:['hidden']});
+function spread(open){
+ fan.inert=!open;
+ hub.setAttribute('aria-expanded',open);
+ document.body.classList.toggle('spread',open);
+ updateHub();
+}
+function dismissTools(){
+ spread(false);pvo(false);lmo(false);closeInfo();list([]);
+ document.body.classList.remove('finding');
+ updateHub();
+ $('q').blur();
+}
+function panelOpen(){
+ return !$('pv').hidden||!$('lm').hidden||!infoPanel.hidden||document.body.classList.contains('finding');
+}
+hub.onclick=()=>{
+ if(fanOpen()||panelOpen())dismissTools();
+ else spread(true);
+};
+function chooseTool(id){
+ dismissTools();
+ if(id==='q'){
+  document.body.classList.add('finding');
+  updateHub();
+  $('q').focus();
+ }else{
+  $(id).click();
+  if(id==='vb'||id==='ly'){
+   const panel=$(id==='vb'?'pv':'lm');
+   panel.scrollTop=0;
+   panel.querySelector('button:not([hidden])').focus({preventScroll:true});
+  }else if(id==='cm')hub.focus({preventScroll:true});
+ }
+}
+const toolsMenu=[['q','Search'],['vb','Explore'],['ly','Layers'],['cm','Comments'],['alerts','Alerts']];
+toolsMenu.forEach(([id,label],i)=>{
+ const b=document.createElement('button'),text=document.createElement('span');
+ b.dataset.action=id;
+ b.style.setProperty('--angle',(i-2)*35+'deg');
+ b.style.setProperty('--i',i);
+ b.append($(id==='q'?'s':id).querySelector('svg').cloneNode(true));
+ text.textContent=label;b.append(text);
+ b.onclick=()=>chooseTool(id);fan.append(b);
+});
+$('alertShortcut').prepend($('alerts').querySelector('svg').cloneNode(true));
+$('alertShortcut').onclick=()=>chooseTool('alerts');
+function syncTools(){
+ const comment=fan.querySelector('[data-action=cm]');
+ comment.disabled=$('cm').hidden;
+ comment.setAttribute('aria-pressed',$('cm').getAttribute('aria-pressed'));
+}
+new MutationObserver(syncTools).observe($('cm'),{attributes:true,attributeFilter:['hidden','aria-pressed']});
+syncTools();
+const aboutTool=document.createElement('button');
+aboutTool.textContent='About this map';aboutTool.onclick=()=>chooseTool('ab');
+function layoutTools(){
+ dismissTools();
+ if(compact.matches){
+  document.body.append($('lightBtn'));$('pv').prepend($('z'));$('pv').append(aboutTool);
+ }else{
+  aboutTool.remove();$('z').prepend($('lightBtn'));document.body.append($('z'));
+ }
+}
+compact.addEventListener('change',layoutTools);
+layoutTools();
+document.addEventListener('pointerdown',e=>{
+ if(!phone()||$('orbit').contains(e.target))return;
+ if(fanOpen()||(document.body.classList.contains('finding')&&!$('left').contains(e.target))){
+  dismissTools();
+  if(e.target===canvas){dn=null;e.stopPropagation()}
+ }
+},true);
+document.addEventListener('keydown',e=>{
+ if(phone()&&e.key==='Escape'&&(fanOpen()||panelOpen())){
+  e.preventDefault();e.stopPropagation();dismissTools();hub.focus();
+ }
+},true);
+
 // Keep suggestions above the keyboard when the visual viewport shrinks.
 function fitSearch(){
  const v=window.visualViewport;
@@ -962,6 +1391,52 @@ const smallSearch=matchMedia('(max-width:500px)');
 const fullLabel=$('q').placeholder;
 function labelSearch(){$('q').placeholder=smallSearch.matches?'Find a home':fullLabel}
 smallSearch.addEventListener('change',labelSearch);labelSearch();
+// Teach actions in context. A returning visitor never has to wait through a tour.
+const coach=$('coach'),tipKey='watershed-tips-v1';
+let tips=0,coachTimer,hideTimer;
+try{tips=Number(localStorage.getItem(tipKey))||0}catch{}
+function remember(bit){
+ tips|=bit;
+ try{localStorage.setItem(tipKey,String(tips))}catch{}
+}
+function hideCoach(){
+ clearTimeout(coachTimer);clearTimeout(hideTimer);coach.hidden=true;
+}
+function nudge(step){
+ hideCoach();
+ if(tips&step||tips===7)return;
+ coachTimer=setTimeout(()=>{
+  if(tips&step||!radioPanel.hidden||document.hidden||document.querySelector('dialog[open],body.card,.spread,.finding,#tip:not([hidden]),#cb:not([hidden]),#l:not([hidden])')||panelOpen()||stroke?.painting)return;
+  const text=$('coachText');
+  text.replaceChildren();
+  function hint(action,message){
+   const key=document.createElement('b'),label=document.createElement('span');
+   key.textContent=action;label.textContent=message;
+   text.append(key,label);
+  }
+  if(step===1){
+   if(phone())hint('Drag','to pan. Use two fingers to turn.');
+   else hint('Drag','to pan.');
+  }
+  if(step===2)hint('Hold and drag','to paint a shower.');
+  if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.');
+  if(step===8||(step===1&&!phone()&&!(tips&8))){
+   hint('Shift + drag','to rotate and tilt.');
+   remember(8);
+  }
+  coach.hidden=false;remember(step);
+  hideTimer=setTimeout(hideCoach,6500);
+ },step===1?350:900);
+}
+coach.querySelector('button').onclick=()=>{remember(15);hideCoach()};
+document.addEventListener('pointerdown',e=>{
+ if(!coach.contains(e.target))hideCoach();
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!coach.hidden){hideCoach();e.stopPropagation()}
+},true);
+hub.addEventListener('click',()=>remember(4));
+$('ly').addEventListener('click',()=>remember(4));
 // Only preview overlays on the overview. Address links go straight to the home.
 let previewStart=null;
 function fadeLayers(alpha){
@@ -984,7 +1459,7 @@ function previewLayers(now){
  if(previewStart===null||$('nt').open)return;
  if(previewStart<0)previewStart=now;
  const elapsed=now-previewStart;
- if(elapsed>=4500){finishPreview();return}
+ if(elapsed>=4500){finishPreview();nudge(1);return}
  if(elapsed>=1900&&!calm&&anim)$('ly').classList.add('invite');
  if(elapsed>=3500&&!calm&&anim)fadeLayers(1-THREE.MathUtils.smoothstep(elapsed,3500,4500));
 }
@@ -998,7 +1473,16 @@ document.addEventListener('pointerdown',e=>{
 $('ly').addEventListener('click',()=>finishPreview(true),true);
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')finishPreview(e.target===$('ly'))},true);
 canvas.addEventListener('wheel',()=>finishPreview(),{passive:true});
-const route=()=>{finishPreview();const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
+const route=()=>{finishPreview();
+ if(west&&location.hash==='#big-rock-ridge'){
+  resetView();
+  const y=ht(-2381,-2956),scale=Math.max(1,innerHeight/innerWidth);
+  go([-2448+74*scale,y+66*scale,-2975+184*scale],[-2448,y+13,-2975],1);
+  history.replaceState(null,'','#big-rock-ridge');
+  return true;
+ }
+ if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
+ const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
  toggleData(true);previewStart=-1;
  all(1);
  ct.target.copy(fl.d);
@@ -1012,6 +1496,62 @@ const route=()=>{finishPreview();const a=A.find(a=>a.slug==location.hash.slice(1
  }else fl=null;
 }
 showLimits();
+// User-initiated direct listening only. The volunteer relay can lag or go offline.
+const radioPanel=$('birdRadio'),radioState=$('radioState'),birds=[];
+let player=null,radioTimeout;
+function stopRadio(){
+ clearTimeout(radioTimeout);
+ const audio=player;player=null;
+ if(audio){audio.pause();audio.removeAttribute('src');audio.load()}
+ radioPanel.hidden=true;
+}
+function toggleRadio(){
+ if(player){stopRadio();return}
+ const audio=player=new Audio();
+ radioPanel.hidden=false;
+ $('radioStop').textContent='Stop';
+ $('radioStop').setAttribute('aria-label','Stop weather radio');
+ const failed=()=>{
+  if(player!==audio)return;
+  stopRadio();radioPanel.hidden=false;
+  radioState.textContent='Stream unavailable';
+  $('radioStop').textContent='Close';
+  $('radioStop').setAttribute('aria-label','Close weather radio');
+ };
+ function tuning(){
+  if(player!==audio)return;
+  radioState.textContent='Tuning in · SF Bay marine';
+  clearTimeout(radioTimeout);radioTimeout=setTimeout(failed,20000);
+ }
+ audio.onplaying=()=>{
+  if(player!==audio)return;
+  clearTimeout(radioTimeout);
+  radioState.textContent='WWF64 · SF / Monterey Bay marine';
+ };
+ audio.onwaiting=tuning;audio.onerror=audio.onended=failed;
+ tuning();
+ audio.src='https://wxradio.org/CA-MontereyMarine-WWF64';
+ audio.play().catch(failed);
+}
+$('radioStop').onclick=stopRadio;
+addEventListener('pagehide',stopRadio);
+// Use the bird's position at press time so a moving wing stays easy to tap.
+const birdPoint=new THREE.Vector3();
+function birdAt(e){
+ if(!vultures||dig||cmOn||cb||view3!=='table')return false;
+ const radius=e.pointerType==='touch'?23:14;
+ for(const bird of birds){
+  if(!bird.visible||bird.material.opacity<.22)continue;
+  const p=birdPoint.copy(bird.position).project(cam);
+  if(Math.abs(p.z)>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
+  const x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2;
+  if(Math.hypot(x-e.clientX,y-e.clientY)>radius)continue;
+  // Ignore birds on the far side of the ridge.
+  const ground=hit(x,y);
+  if(!ground||cam.position.distanceTo(bird.position)<cam.position.distanceTo(p.set(ground[0],ht(...ground),ground[1])))return true;
+ }
+ return false;
+}
 // A small group of turkey vultures riding a shared thermal. Model coordinates face down -Z.
 const glide=(()=>{
  const points=[],indices=[];
@@ -1034,13 +1574,13 @@ const glide=(()=>{
   const bird=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
    color:0x241f1b,side:THREE.DoubleSide,transparent:true,depthWrite:false
   }));
-  bird.name='Turkey vulture';bird.visible=false;sc.add(bird);
-  return {bird,angle:i*1.58,delay:i*1.65,radius:[1,.64,1.28,.87][i],pace:[1,.88,1.1,.95][i]};
+  bird.name='Turkey vulture';bird.visible=false;sc.add(bird);birds.push(bird);
+  return {bird,angle:i*1.58,delay:i*1.1,radius:[1,.64,1.28,.87][i],pace:[1,.88,1.1,.95][i]};
  });
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const random=(a,b)=>a+Math.random()*(b-a);
  const turn=2*Math.PI;
- let start=0,span=0,x,z,r,y,phase,side,period,count;
+ let start=0,span=0,x,z,r,y,phase,side,period,count,upper=false;
  let swooper,begin,duration,drop;
  // Plan one low pass per visit. Sample the route once so the bird clears
  // the whole ridge without bobbing up and down over every contour.
@@ -1061,8 +1601,8 @@ const glide=(()=>{
   drop=Math.max(0,drop);
  }
  function thermal(){
-  x=M.area?random(2780,2930):random(-360,840);
-  z=M.area?random(1970,2100):random(-1380,-920);
+  x=M.area?random(2780,2930):upper?random(-3700,-3360):random(-360,660);
+  z=M.area?random(1970,2100):upper?random(-2430,-2000):random(-1380,-920);
   r=M.area?random(45,78):random(175,265);
   y=0;
   for(let i=0;i<48;i++){
@@ -1072,17 +1612,19 @@ const glide=(()=>{
   y+=M.area?38:95;
   count=Math.random()<.5?3:4;
   phase=random(0,turn);side=Math.random()<.5?-1:1;
-  period=random(34,46);span=period*random(.85,1.35);
+  period=random(34,46);span=period*random(1,1.48);
   planPass();
  }
  return now=>{
   for(const b of flock)b.bird.visible=false;
   if(!vultures||motion.matches||$('nt').open||view3!=='table'||document.hidden){start=span=0;return}
-  if(!start)start=now+random(5500,11500);
+  const atHeadwaters=!!west&&ct.target.x < -2700;
+  if(upper!==atHeadwaters){upper=atHeadwaters;start=span=0}
+  if(!start)start=now+random(1200,2400);
   const t=(now-start)/1000;
   if(t<0)return;
   if(!span)thermal();
-  if(t>=span){span=0;start=now+random(50000,105000);return}
+  if(t>=span){span=0;start=now+random(38000,76000);return}
   for(let i=0;i<count;i++){
   const {bird,angle,delay,radius,pace}=flock[i],age=t-delay;
   if(age<0)continue;
@@ -1097,8 +1639,8 @@ const glide=(()=>{
   // Keep the silhouette tiny even when the camera moves close to the ridge.
   const distance=cam.position.distanceTo(bird.position);
   const unitsPerPixel=distance*Math.tan(cam.fov*Math.PI/360)*2/innerHeight;
-  bird.scale.setScalar(Math.min(M.area?11:53,unitsPerPixel*8));
-  bird.material.opacity=.78*THREE.MathUtils.smoothstep(Math.min(age,span-t-i*.9),0,3.5)
+  bird.scale.setScalar(Math.min(M.area?15:76,unitsPerPixel*11));
+  bird.material.opacity=.92*THREE.MathUtils.smoothstep(Math.min(age,span-t-i*.9),0,1.8)
    *THREE.MathUtils.smoothstep(distance,90,320);
   bird.visible=bird.material.opacity>0;
   }
@@ -1112,7 +1654,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   cam.position.copy(fl.offset).multiplyScalar(1+.19*left).applyAxisAngle(fl.axis,-.21*left).add(fl.d);
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
- ct.update();previewLayers(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ ct.update();previewLayers(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=(view3==='table'&&!inC(cam.position.x,cam.position.z,0))?-95:gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;skyGroup.position.copy(cam.position);starMat.uniforms.uTime.value=T.value;starMat.uniforms.uAnim.value=AN.value;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;
  inletDots.material.size=5+6*(1-THREE.MathUtils.smoothstep(dist,350,2400));
  // Only the full landscape styles draw the terrain around the relief model.
@@ -1121,7 +1663,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   o.visible=(view3!=='table'||inC(q.x,q.z,C/2))&&(q.sub?c<420:q.far?c>=420:true);
  }
  const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
- const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-414,w,hh-174],[0,0,w,135]]:[[w-96,hh-286,w,hh],[w-3*w/100-246,20,w,86]],stationBoxes=[];
+ const w=innerWidth,hh=innerHeight,zTop=$('lightBtn').hidden?(phone()?414:286):(phone()?462:336),bx=phone()?[[w-66,hh-zTop,w,hh-174],[0,0,w,135]]:[[w-96,hh-zTop,w,hh],[w-3*w/100-246,20,w,86]],stationBoxes=[];
  for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){
   const lab=s.parent===near||s.parent===far;
   if(lab)s.visible=true;else if(!s.visible)continue;
@@ -1140,5 +1682,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
+ ridge?.update(showB);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
 }</script></body></html>

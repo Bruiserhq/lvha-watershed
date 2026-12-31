@@ -1,0 +1,4 @@
+interface:
+  display_name: "Watershed Map"
+  short_description: "Trace hillside water around a point and radius"
+  default_prompt: "Use $watershed-map to build a private 3D terrain map within one mile of my chosen center. Verify the water paths and list missing data."

@@ -36,14 +36,26 @@ An interactive 3D relief map for exploring where hillside water could travel in 
 - **Building outlines:** [Marin County building footprints](https://gisopendata.marincounty.gov/datasets/5d3f9cc7541d4a539a53cf43484dd19a/explore), with gaps filled from [OpenStreetMap](https://www.openstreetmap.org/copyright)
 - **Roof shapes and heights:** [Marin County lidar survey](https://gis.marinpublic.com/arcgis/rest/services/LIDAR/DSM_Harn/ImageServer)
 - **Streets and creek lines:** [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
-- **Flood zones (Orris Terrace):** [FEMA National Flood Hazard Layer](https://msc.fema.gov/portal/home)
+- **Orris Terrace flood zones** come from the [FEMA National Flood Hazard Layer](https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28). Run `python3 build/orris_zones.py` with Shapely 2 and curl after updating the building outlines. The cards use the building footprint and report when a zone boundary crosses it. Purple shading shows modeled steep hillside contributions, separate from FEMA flood zones. Run `node tests/orris.cjs` to check the shading against the stored acreage.
 - **Past street damage (Lucas Valley):** [LVHA Emergency Response guide](https://www.lvha.org/emergency-response/) (member sign-in, street-level reports only, not individual homes)
 - **Hill sensors:** [USGS BALT2](https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael) (sensor positions from [USGS data release doi.org/10.5066/P13T8KQH](https://doi.org/10.5066/P13T8KQH))
 - **Weather, creek gauges, alerts, and forecast:** [National Weather Service](https://forecast.weather.gov/MapClick.php?lat=38.032&lon=-122.577), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/), [Marin County OneRain](https://marin.onerain.com/), [USGS Water Data](https://waterdata.usgs.gov/), [NOAA National Water Prediction Service](https://water.noaa.gov/), and [Weather Underground KCASANRA852](https://www.wunderground.com/dashboard/pws/KCASANRA852)
 
+## Upper Miller Creek
+
+Choose **Explore → Big Rock & the headwaters** or open `/#big-rock`. The relief extends 1,728 metres west and north beyond the original home grid. The extension uses [Mapzen terrain](https://registry.opendata.aws/terrain-tiles/), USGS National Map imagery and OpenStreetMap's [Big Rock](https://www.openstreetmap.org/way/891794867) and [Miller Creek](https://www.openstreetmap.org/way/1083068639). See the [watershed description](https://www.streetstocreeks.org/miller-creek-watershed).
+
+Rain touching the extension uses a six-metre surface model for the entire stroke. The drain comparison and home calculations retain the original coverage. The rectangular display includes neighboring slopes outside the watershed. It does not delineate a surveyed watershed boundary.
+
+Rebuild the additional assets with `python3 build/headwaters.py /path/to/cache` using NumPy, SciPy, Pillow, pyproj and curl. Run `node tests/headwaters.cjs` to check grid alignment and downstream continuity.
+
 ## Make one for another place
 
-`skill/watershed-map/` holds instructions an AI coding agent can follow to build this kind of map for another area in the United States: how to find and check local data, what to show when it is missing, and how the page should work. It has not been tried on a second place yet.
+Choose **Make yours** in the map footer or Explore. Download the [skill ZIP](public/watershed-map.zip), attach it to an AI coding assistant with Python and internet access, then paste the prompt from the guide. The assistant asks for a center and radius and builds the map in its own workspace. No location or email is needed to copy the prompt or download the skill.
+
+After editing the skill, run `python3 build/package_skill.py` to refresh the download and `python3 build/package_skill.py --check` to verify it.
+
+The [watershed-map skill](skill/watershed-map/SKILL.md) generates a circular 3D terrain map from a center and radius. Tap to trace water or hold to spread rain. The generator was tested in Berkeley. Address cards, infrastructure, gauges and historical reports require separate local records and checks.
 
 ## What is here
 
