@@ -29,7 +29,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 /* bottom */
 #bar{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:flex;padding:5px;z-index:2}#bar>button{height:46px;padding:0 16px;border-radius:12px;font-weight:600;display:flex;align-items:center;gap:9px;white-space:nowrap}#bar>button[aria-pressed=true]{background:var(--ac)!important;color:#07202f}
 #pv{position:absolute;left:0;bottom:66px;padding:6px;display:grid;width:210px}#pv button{height:44px;padding:0 12px;border-radius:10px;text-align:left}
-:root{--pin:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%20viewBox=%270%200%2032%2032%27%3E%3Cpath%20d=%27M16%2030C16%2030%206%2018.500%206%2012a10%2010%200%200%201%2020%200c0%206.500-10%2018-10%2018z%27%20fill=%27%238fd0ff%27%20stroke=%27%2307202f%27%20stroke-width=%272%27/%3E%3Ccircle%20cx=%2716%27%20cy=%2712%27%20r=%273.500%27%20fill=%27%2307202f%27/%3E%3C/svg%3E") 16 30, crosshair}#wm{position:absolute;bottom:66px;padding:6px;width:216px;display:grid}#wm button{padding:0 12px;border-radius:10px;min-height:46px;text-align:left}#wm #rp{padding:9px 12px;display:flex;align-items:center;gap:10px;white-space:normal}#wm #rp,canvas.pin{cursor:var(--pin)!important}#rp span,#rp small{display:block}#rp small{font-size:12.5px;color:var(--mut)}#rp[aria-pressed=true]{background:var(--ac)!important;color:#07202f}#rp[aria-pressed=true] small{color:#07202f}#bar>#wa.on{background:var(--ac)!important;color:#07202f}#tip button{margin-left:14px;min-height:32px;color:var(--ac);font-weight:600}
+:root{--pin:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%20viewBox=%270%200%2032%2032%27%3E%3Cpath%20d=%27M16%2030C16%2030%206%2018.500%206%2012a10%2010%200%200%201%2020%200c0%206.500-10%2018-10%2018z%27%20fill=%27%238fd0ff%27%20stroke=%27%2307202f%27%20stroke-width=%272%27/%3E%3Ccircle%20cx=%2716%27%20cy=%2712%27%20r=%273.500%27%20fill=%27%2307202f%27/%3E%3C/svg%3E") 16 30, crosshair}#tip button{margin-left:14px;min-height:32px;color:var(--ac);font-weight:600}
 #k{position:fixed;left:16px;bottom:44px;padding:11px 15px;font-size:13px;z-index:2;display:grid;gap:5px}#k:not(:has(>div:not([hidden]))){display:none}#k div{display:flex;align-items:center;gap:8px}#k i{width:10px;height:10px;border-radius:3px;flex:none}#k span+i{margin-left:8px}
 #ft{position:fixed;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:12.5px;color:#d5dde1;background:linear-gradient(#0000,#000a);z-index:1;white-space:nowrap}#ft a,#ft button{color:#fff;text-decoration:underline;text-underline-offset:3px;padding:8px 2px}
 #z{position:fixed;right:16px;bottom:44px;display:grid;overflow:hidden;z-index:2}#z button{width:46px;height:46px;display:grid;place-items:center;font-size:13px;font-weight:650}#z button+button{border-top:1px solid var(--ln)}#z button:focus-visible{outline-offset:-3px}
@@ -59,27 +59,32 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
 #c .so summary:before{content:'▸'}#c .so[open] summary:before{content:'▾'}
 #cond{max-width:min(36vw,340px);line-height:1.15;overflow:auto}
 @media(max-width:760px){#cond{max-width:calc(100% - 118px)}}
-</style></head><body>
+</style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh"><h1 id="nh">Assume this map is wrong.</h1><p>This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p><p>Colors estimate where water could go if drains fail. They can’t predict floods or slides. Never use this map to decide whether to stay or leave.</p><div class="em"><b>In an emergency, call <a href="tel:911">911</a>.</b>If you see or hear a slide, or officials tell you to leave, go right away. <a href="https://emergency.marincounty.gov/see-latest-alerts" target="_blank" rel="noopener">Check Marin County alerts</a> or <a href="https://emergency.marincounty.gov/pages/alertmarin" target="_blank" rel="noopener">sign up for AlertMarin</a>.</div><button class="go" id="ok" autofocus>OK, I understand</button><p class="f"><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">See how it was made on GitHub</a></p></dialog>
-<script>{const n=document.getElementById('nt');let s=0;try{s=sessionStorage.getItem('ok')}catch(e){}n.onclose=()=>{try{sessionStorage.setItem('ok',1)}catch(e){}};document.getElementById('ok').onclick=()=>n.close();if(!s)n.showModal()}</script>
+<button id="mast" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
+<section id="weatherDesk" aria-label="Illustrative rain">
+ <span id="hint" aria-live="polite">Tap a hillside or make it rain</span>
+ <div id="compare" class="w" hidden><button aria-pressed="true">Drains working</button><button aria-pressed="false">Drains blocked</button></div>
+ <div id="rain" class="w" role="group" aria-label="Simulated rain"></div>
+</section>
 <div id="left"><div id="tl"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s" class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
 <ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
 <div id="tr"><button id="cond" class="w" aria-live="polite">Weather &amp; alerts</button><button id="ly" class="w" aria-expanded="false" aria-controls="lm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>Layers</button></div>
-<section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><div id="ms" role="group" aria-label="Map style"></div><h3>Homes</h3><div id="fh"></div><h3>On the map</h3><div id="fs"></div><h3>Lines</h3><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#f26a1b"></i>Ditch or hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></section>
+<section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><div id="ms" role="group" aria-label="Map style"></div><h3>Homes</h3><div id="fh"></div><h3>On the map</h3><div id="fs"></div><h3>Lines</h3><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></section>
 <div id="tip" class="w" role="status" hidden></div><div id="hv" class="w" hidden></div>
 <section id="cb" class="w" aria-label="Comment" hidden></section>
 <div id="k" class="w"><div id="kh"><span>If drains fail:</span><i style="background:#d93025"></i>most exposed<i style="background:#f29900;margin-left:8px"></i>exposed</div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Could drain to this address</div></div>
-<div id="bar" class="w" role="group" aria-label="Map tools"><button id="vb" aria-expanded="false" aria-controls="pv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Views</button><button id="wa" aria-expanded="false" aria-controls="wm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.4 6 10.7a6 6 0 0 1-12 0C6 9.900 12 3.500 12 3.500z"/></svg>Water</button><button id="dt" aria-pressed="false" aria-label="Mark a ditch on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/></svg>Add ditch</button><button id="cm" aria-pressed="false" aria-label="Comment on a spot on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg>Comment</button><div id="pv" class="w" hidden></div><div id="wm" class="w" role="group" aria-label="Water" hidden><button id="an" class="sw" role="switch" aria-checked="true"><span>Animation</span><b></b></button><button id="rp" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500s-7-7.700-7-12.200a7 7 0 0 1 14 0c0 4.500-7 12.200-7 12.200z"/><circle cx="12" cy="9.300" r="2.300"/></svg><span>Flow path<small>See where water goes</small></span></button></div></div>
+<div id="bar" class="w" role="group" aria-label="Map tools"><button id="vb" aria-expanded="false" aria-controls="pv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Views</button><button id="dt" aria-pressed="false" aria-label="Mark a ditch on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/></svg>Add ditch</button><button id="cm" aria-pressed="false" aria-label="Comment on a spot on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg>Comment</button><div id="pv" class="w" hidden></div><button id="an" class="sw" role="switch" aria-checked="true"><span>Animation</span><b></b></button></div>
 <div id="z" class="w"><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
-<footer id="ft"><span class="o">Volunteer project. Not an official warning. In an emergency, call 911.</span><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
+<footer id="ft"><span class="o">Illustration only · Emergency 911</span><button id="limits">Map limits</button><button id="alerts">Local alerts</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>{
 const M=window.MAP,$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=()=>innerWidth<=760;
 const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const Hh=new Uint16Array(bin(M.H).buffer),D=bin(M.D),W=M.w,H=M.h,C=6,W3=W*2,H3=H*2;
 const ht=(x,z)=>{let a=(x-M.x0)/C-.5,b=(z-M.z0)/C-.5;a=Math.max(0,Math.min(W-1.001,a));b=Math.max(0,Math.min(H-1.001,b));const i=a|0,j=b|0,u=a-i,v=b-j,k=j*W+i;return((Hh[k]*(1-u)+Hh[k+1]*u)*(1-v)+(Hh[k+W]*(1-u)+Hh[k+W+1]*u)*v)/50};
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('v').append(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('v').append(R.domElement);
 const sc=new THREE.Scene(),day=new THREE.Color(0xdfe8ec),night=new THREE.Color(0x050a12);sc.background=day;const cam=new THREE.PerspectiveCamera(45,1,3,34000);
 const ct=new THREE.MapControls(cam,R.domElement);ct.enableDamping=!calm;ct.dampingFactor=.1;ct.maxPolarAngle=1.42;ct.minDistance=70;ct.maxDistance=15000;ct.screenSpacePanning=false;
 // terrain
@@ -100,15 +105,23 @@ float far=1.-smoothstep(2500.,6500.,d),near=1.-smoothstep(500.,1500.,d);
 c+=vec3(.2,.85,.75)*(max(ln(p.x/20.,1.),ln(p.z/20.,1.))*.16*near+max(ln(p.x/100.,1.2),ln(p.z/100.,1.2))*.34*far)+vec3(.45,1.,.88)*(ln(p.y/12.192,1.)*.2*far+ln(p.y/60.96,1.3)*.28);
 vec3 gr=vec3(.13,.83,.93)*(max(ln(p.x/20.,1.),ln(p.z/20.,1.))*.17*near+max(ln(p.x/100.,1.1),ln(p.z/100.,1.1))*.26*far);
 float dg=degrees(acos(clamp(m.y,0.,1.)));vec3 w=mix(vec3(.36,.6,.36),vec3(.9,.78,.29),smoothstep(8.,20.,dg));w=mix(w,vec3(.91,.52,.17),smoothstep(20.,28.,dg));w=mix(w,vec3(.78,.16,.16),smoothstep(28.,34.,dg));
-if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a;float q=texture2D(sel,vec2(u.x,1.-u.y)).r;c=mix(c,vec3(.55,.25,.94)*(.6+.6*l),smoothstep(.3,.7,q)*.52);
+if(md>3.5){
+ float shade=mix(.55,smoothstep(-.24,.72,dot(m,normalize(vec3(-.9,.34,.32)))),sh);
+ float tone=dot(a,vec3(.26,.6,.14));
+ vec3 grass=mix(vec3(.29,.42,.33),vec3(.78,.75,.51),smoothstep(.09,.76,tone));
+ grass=mix(grass,vec3(.79,.75,.57),.26*smoothstep(90.,370.,p.y));
+ c=mix(vec3(.085,.19,.18),grass,shade*.88+.12);
+ c+=.054*ln(p.y/18.,.98)*smoothstep(.04,.27,length(m.xz));
+ c=mix(c,a*.7+vec3(.19,.18,.13),near*.27);
+ }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a;float q=texture2D(sel,vec2(u.x,1.-u.y)).r;c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),smoothstep(.3,.7,q)*.52);
 gl_FragColor=vec4(mix(c,mix(vec3(.02,.039,.071),vec3(.875,.91,.925),s),smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
 // surrounding hills, coarser, so the ridge stations sit on real ground
 const X=M.cx,Xh=new Uint16Array(bin(X.H).buffer),inC=(x,z,m)=>x>M.x0+m&&z>M.z0+m&&x<M.x0+W*C-m&&z<M.z0+H*C-m;
 const gh=(x,z)=>{if(inC(x,z,0))return ht(x,z);const i=Math.max(0,Math.min(X.w-1,Math.floor((x-X.x0)/X.c))),j=Math.max(0,Math.min(X.h-1,Math.floor((z-X.z0)/X.c)));return Xh[j*X.w+i]/10};
-{const w=X.w,h=X.h,p=new Float32Array(w*h*3),u=new Float32Array(w*h*2),id=new Uint32Array((w-1)*(h-1)*6);for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k++){const x=X.x0+(i+.5)*X.c,z=X.z0+(j+.5)*X.c;p[k*3]=x;p[k*3+1]=Xh[k]/10-(inC(x,z,45)?60:0);p[k*3+2]=z;u[k*2]=(i+.5)/w;u[k*2+1]=1-(j+.5)/h}
+let backdrop;{const w=X.w,h=X.h,p=new Float32Array(w*h*3),u=new Float32Array(w*h*2),id=new Uint32Array((w-1)*(h-1)*6);for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k++){const x=X.x0+(i+.5)*X.c,z=X.z0+(j+.5)*X.c;p[k*3]=x;p[k*3+1]=Xh[k]/10-(inC(x,z,45)?60:0);p[k*3+2]=z;u[k*2]=(i+.5)/w;u[k*2+1]=1-(j+.5)/h}
 for(let j=0,n=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;id.set([a,a+w,a+1,a+1,a+w,a+w+1],n);n+=6}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(id,1));g.computeVertexNormals();
-const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;sc.add(new THREE.Mesh(g,m))}
+const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
 // sharp photos: 288 m tiles that load near the camera and draw over the same ground (build/photos.py)
 const PT=48*C,PX=Math.ceil((W-1)/48),PY=Math.ceil((H-1)/48),tiles=new Map(),TL=new THREE.TextureLoader();let tq=0,tb=0,PH=null;fetch('photo/tiles.json').then(r=>r.ok?r.json():null).then(j=>{if(j)PH=new Set(j[M.area?'orris':'lv'])}).catch(()=>{});
 const tileMesh=(i,j,tex)=>{const w=Math.min(48,W-1-i*48),h=Math.min(48,H-1-j*48),q=new Uint32Array(w*h*6);for(let b=0,n=0;b<h;b++)for(let a=0;a<w;a++){const k=(j*48+b)*W+i*48+a;q.set([k,k+W,k+1,k+1,k+W,k+W+1],n);n+=6}
@@ -125,7 +138,8 @@ const geo=(x,z)=>{const E=(x+537100-5e5)/.9996,N=(4209500-z)/.9996,a=6378137,f=1
 // drainage lines
 let anim=!calm;try{const v=localStorage.getItem('anim');if(v)anim=v=='1'}catch(e){}const T={value:0},GL={value:0},AN={value:anim?1:0},rib=(P,w,col,lift)=>{const n=P.length/2,v=[],q=[],id=[];let len=0;for(let i=0;i<n;i++){if(i)len+=Math.hypot(P[i*2]-P[i*2-2],P[i*2+1]-P[i*2-1]);const a=Math.max(0,i-1),b=Math.min(n-1,i+1);let dx=P[b*2]-P[a*2],dz=P[b*2+1]-P[a*2+1],m=Math.hypot(dx,dz)||1;dx/=m;dz/=m;for(const e of[-1,1]){const x=P[i*2]-dz*e*w,z=P[i*2+1]+dx*e*w;v.push(x,Math.max(ht(x,z),ht(P[i*2],P[i*2+1]))+lift,z);q.push(len)}if(i)id.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}return{v,q,id,col}};
 const ribs=L=>{const v=[],q=[],c=[],id=[];for(const r of L){const o=v.length/3;for(const k of r.v)v.push(k);r.q.forEach(k=>{q.push(k);c.push(...r.col)});r.id.forEach(k=>id.push(k+o))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('q',new THREE.Float32BufferAttribute(q,1));g.setAttribute('c',new THREE.Float32BufferAttribute(c,3));g.setIndex(id);return new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{t:T,g:GL,an:AN},transparent:true,depthWrite:false,side:2,vertexShader:`attribute float q;attribute vec3 c;varying float k;varying vec3 h;void main(){k=q;h=c;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float t,g,an;varying float k;varying vec3 h;void main(){float r=fract(k/110.-t*.22),f=an*smoothstep(.2,.7,r)*(1.-smoothstep(.7,1.,r));gl_FragColor=vec4(mix(h*(1.+.2*g),vec3(1.),f*.26),.84+.1*f);}`}))};
-sc.add(ribs(M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>rib(c.p,Math.min(8,1+Math.log2(1+c.a)*.62),c.m||c.s<2||c.a>=100?[.1,.55,1]:[.95,.41,.1],1.7))));
+const streams=ribs(M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>rib(c.p,Math.min(8,1+Math.log2(1+c.a)*.62),c.m?[.20,.77,.99]:[.32,.74,.91],1.7)));
+sc.add(streams);
 const drains=new THREE.Group();sc.add(drains);{const m=ribs(M.pipes.map(p=>rib(p,1.3,[.42,.46,.5],2.2)));m.renderOrder=1;drains.add(m);const d=ribs(M.dit.map(p=>rib(p[1],1.2,[1,.86,.2],2.6)));d.renderOrder=2;drains.add(d);
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.inlets.flatMap(i=>[i[0],ht(i[0],i[1])+5,i[1]]),3));const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d');q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#fff';q.fill();q.lineWidth=6;q.strokeStyle='#202124';q.stroke();const n=new THREE.Points(g,new THREE.PointsMaterial({size:13*Math.min(devicePixelRatio,2),sizeAttenuation:false,map:new THREE.CanvasTexture(k),transparent:true,alphaTest:.3}));n.renderOrder=3;drains.add(n)}
 // moving water, shown in the neon view
@@ -137,10 +151,10 @@ const K=c=>new THREE.MeshBasicMaterial({vertexColors:true,side:2,transparent:tru
 const solid=(L,o)=>{const v=[],c=[];for(const[a,b]of L){for(const k of a)v.push(k);for(const k of b)c.push(k)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return new THREE.Mesh(g,K(o))};
 let homes;
 // labels
-const lb=(t,px,pin)=>{const k=document.createElement('canvas'),g=k.getContext('2d'),F='600 38px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';g.font=F;const w=Math.ceil(g.measureText(t).width)+24;k.width=Math.max(w,60);k.height=pin?136:56;g.font=F;g.textAlign='center';g.lineJoin='round';g.lineWidth=8;g.strokeStyle='rgba(6,12,16,.82)';g.fillStyle='#fff';const m=k.width/2;g.strokeText(t,m,40);g.fillText(t,m,40);if(pin){g.fillStyle='#d93025';g.beginPath();g.arc(m,82,23,Math.PI*.85,Math.PI*2.15);g.lineTo(m,134);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(m,82,9,0,7);g.fill()}const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),sizeAttenuation:false,depthTest:false,transparent:true}));s.material.map.minFilter=THREE.LinearFilter;s.userData={a:k.width/k.height,px:px*k.height/40};s.center.set(.5,0);return s};
+const lb=(t,px,pin)=>{const k=document.createElement('canvas'),g=k.getContext('2d'),F='600 38px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';g.font=F;const w=Math.ceil(g.measureText(t).width)+24;k.width=Math.max(w,60);k.height=pin?136:56;g.font=F;g.textAlign='center';g.lineJoin='round';g.lineWidth=8;g.strokeStyle='rgba(6,12,16,.82)';g.fillStyle='#fff';const m=k.width/2;g.strokeText(t,m,40);g.fillText(t,m,40);if(pin){g.fillStyle='#137a91';g.beginPath();g.arc(m,82,23,Math.PI*.85,Math.PI*2.15);g.lineTo(m,134);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(m,82,9,0,7);g.fill()}const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),sizeAttenuation:false,depthTest:false,transparent:true}));s.material.map.minFilter=THREE.LinearFilter;s.userData={a:k.width/k.height,px:px*k.height/40};s.center.set(.5,0);return s};
 const near=new THREE.Group(),far=new THREE.Group();sc.add(near,far);const put=(t,x,z,px,g,up)=>{const s=lb(t,px);s.position.set(x,ht(x,z)+(up||10),z);s.renderOrder=5;g.add(s)};
 if(M.area){$('dk1').textContent='Ditch, city records';$('q').placeholder='Search Orris Terrace';$('kh').hidden=!M.addr.some(a=>a[10]>=5);document.title='Orris Terrace drainage'}
-M.labs.forEach(l=>put(l[0],l[1],l[2],14,near));M.places.forEach(l=>put(l[0],l[1],l[2],16,far,30));
+M.labs.forEach(l=>put(l[0],l[1],l[2],14,near));M.places.filter(l=>!l[0].includes('slide')).forEach(l=>put(l[0],l[1],l[2],14,far,30));
 // address lookup
 const AB={mt:'mount',dr:'drive',ct:'court',rd:'road',ln:'lane',cir:'circle',ter:'terrace',wy:'way',ave:'avenue',av:'avenue',st:'street',pl:'place'},norm=s=>s.toLowerCase().replace(/,.*$/,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>AB[w]||w);
 const A=M.addr.map((a,i)=>({i,t:a[0],k:norm(a[0]),x:a[1],z:a[2],b:a[3],r:a[4],m:a[5],e:a[6],g:a[7],lv:a[8],up:a[9]||0,x10:a[10]||0,slug:norm(a[0]).join('-')}));
@@ -166,8 +180,8 @@ const HX={'mount tenaya court':'Mud damaged homes on this street in January 2006
 const past=a=>a.k[1]=='idylberry'&&(a.x<330||a.x>850)?'':HX[a.k.slice(1).join(' ')]||'';
 // risk filters: a home takes the color of the first active filter it matches
 
-const FL=[['Most exposed if drains fail','#d93025',a=>a.x10>=20],['Exposed if drains fail','#f29900',a=>a.x10>=5&&a.x10<20],['Past mud or flooding','#b5179e',a=>!!past(a)],['Near a ditch or channel','#f7d64a',a=>!a.up&&a.r<=250]],act=[true,true,true,false];
-let view3='neon';const byB={};for(const a of A)if(a.b>=0)(byB[a.b]??=[]).push(a);const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const FL=[['Most exposed if drains fail','#d93025',a=>a.x10>=20],['Exposed if drains fail','#f29900',a=>a.x10>=5&&a.x10<20],['Past mud or flooding','#b5179e',a=>!!past(a)],['Near a ditch or channel','#f7d64a',a=>!a.up&&a.r<=250]],act=[false,false,false,false];
+let view3='table';const byB={};for(const a of A)if(a.b>=0)(byB[a.b]??=[]).push(a);const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 let showB=true,khOff=null;const bVis=()=>{if(homes)homes.visible=showB;if(hi)hi.visible=showB;if(khOff===null)khOff=$('kh').hidden;$('kh').hidden=khOff||!showB};// Building shapes: plain boxes first, then the measured roofs (roofs.bin, made by build/roofs.py) once they arrive.
 let shp=M.b.map(b=>block(b,[1,1,1],4)),hN=0;const roofs=async()=>{const r=await fetch(/orris/i.test(M.area||'')?'roofs-orris.bin':'roofs.bin');if(!r.ok)return;const d=new DataView(await r.arrayBuffer());let o=4;if(d.getUint32(0,true)!=M.b.length)return;
  const L=[.35,.86,.37],out=[];for(const b of M.b){const n=d.getUint16(o,true);if(!n){o+=2;out.push(null);continue}const ax=d.getUint8(o+2),F=k=>d.getFloat32(o+4+4*k,true),x0=F(0),z0=F(1),c=Math.cos(F(2)),s=Math.sin(F(2)),cu=F(3),cv=F(4),base=F(5);o+=28;
@@ -183,14 +197,14 @@ let shp=M.b.map(b=>block(b,[1,1,1],4)),hN=0;const roofs=async()=>{const r=await 
  shp=shp.map((q,i)=>out[i]||q);hN=0;paint();if(cur&&hi&&cur.b>=0)lift(cur)};
 const lift=a=>{if(hi){sc.remove(hi);hi.geometry.dispose()}const v=shp[a.b][0].slice(),b=M.b[a.b],n=b.length/2;let cx=0,cz=0;for(let i=0;i<b.length;i+=2){cx+=b[i]/n;cz+=b[i+1]/n}for(let i=0;i<v.length;i+=3){v[i]=cx+(v[i]-cx)*1.03;v[i+1]+=.35;v[i+2]=cz+(v[i+2]-cz)*1.03}const m=shp[a.b][1],N=v.length/3,k=m.length/N;hi=solid([[v,Array.from({length:N*3},(_,i)=>[.1,.45,.95][i%3]*m[k==1?i/3|0:i])]],1);hi.visible=showB;sc.add(hi)};
 const paint=()=>{const N=shp.reduce((a,q)=>a+q[0].length,0);if(hN!=N){if(homes){sc.remove(homes);homes.geometry.dispose()}const g=new THREE.BufferGeometry(),P=new Float32Array(N);let o=0;for(const q of shp){P.set(q[0],o);o+=q[0].length}g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N),3));homes=new THREE.Mesh(g,K(1));sc.add(homes);hN=N}
- const C=homes.geometry.attributes.color,Q=C.array;let o=0;shp.forEach((q,i)=>{const f=FL.find((f,n)=>act[n]&&(byB[i]||[]).some(f[2])),k=f?rgb(f[1]):view3=='neon'?[.5,.6,.72]:[.93,.93,.9],n=q[0].length,m=q[1],one=m.length*3==n;for(let j=0;j<n;j++)Q[o++]=k[j%3]*m[one?j/3|0:j]});C.needsUpdate=true;homes.material.opacity=view3=='mesh'?.72:.94;homes.visible=showB};paint();
+ const C=homes.geometry.attributes.color,Q=C.array;let o=0;shp.forEach((q,i)=>{const f=FL.find((f,n)=>act[n]&&(byB[i]||[]).some(f[2])),k=f?rgb(f[1]):view3=='neon'?[.5,.6,.72]:[1,.94,.79],n=q[0].length,m=q[1],one=m.length*3==n;for(let j=0;j<n;j++)Q[o++]=k[j%3]*m[one?j/3|0:j]});C.needsUpdate=true;homes.material.opacity=view3=='mesh'?.72:.94;homes.visible=showB};paint();
 const chip=(g,t,c,on,f)=>{const b=document.createElement('button');b.className='sw';b.setAttribute('role','switch');b.style.setProperty('--c',c);b.innerHTML=`<i></i><span>${t}</span><b></b>`;b.setAttribute('aria-checked',on);b.onclick=()=>{on=!on;b.setAttribute('aria-checked',on);f(on)};$(g).append(b)};
-chip('fs','Stations and sensors','#19b39b',true,v=>stg.visible=v);chip('fs','Storm drains and ditches','#8b959e',true,v=>drains.visible=v);chip('fs','3D buildings and home colors','#7f93ad',true,v=>{showB=v;bVis()});chip('fs','Hill shading','#5f7d6a',true,v=>{U.sh.value=v?1:0});
-FL.forEach((f,i)=>chip('fh',f[0],f[1],act[i],v=>{act[i]=v;paint()}));
+drains.visible=false;chip('fs','Stations and sensors','#19b39b',false,v=>stg.visible=v);chip('fs','Storm drains and ditches','#8b959e',false,v=>{drains.visible=v;mk.visible=v||!!dig});chip('fs','3D buildings and home colors','#7f93ad',true,v=>{showB=v;bVis()});chip('fs','Hill shading','#5f7d6a',true,v=>{U.sh.value=v?1:0});
+FL.forEach((f,i)=>chip('fh',f[0],f[1],act[i],v=>{act[i]=v;$('kh').hidden=!act[0]&&!act[1];paint()}));
 const ft=v=>v>=1000?(v/5280).toFixed(1)+' mi':v<30?'under 30 ft':'about '+Math.round(v/10)*10+' ft';
 let cur=null,pin=null,hi=null,fl=null;const card=h=>{stOn=false;if(phone())lmo(false);$('c').innerHTML=h+'<button id="cx" aria-label="Close">×</button>';$('c').hidden=false;document.body.classList.add('card');$('cx').onclick=shut;view()};
 const shut=()=>{stOn=false;$('c').hidden=true;document.body.classList.remove('card');view()};
-const clear=()=>{if(pin)sc.remove(pin);if(hi)sc.remove(hi);pin=hi=cur=null;sel.fill(0);st.needsUpdate=true;$('kp').hidden=true;$('x').hidden=true;$('q').value='';shut();list([]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
+const clear=()=>{if(hi)hi.geometry.dispose();if(pin)sc.remove(pin);if(hi)sc.remove(hi);pin=hi=cur=null;sel.fill(0);st.needsUpdate=true;$('kp').hidden=true;$('x').hidden=true;$('q').value='';shut();list([]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 // where each fact on a home's card comes from. "Our estimate" marks anything worked out here rather than looked up.
 const REPO='https://github.com/Bruiserhq/lvha-watershed/blob/main/',CTY='https://services6.arcgis.com/T8eS7sop5hLmgRRH/arcgis/rest/services/Situs_Address_Points/FeatureServer/0/query?',HUB='https://gisopendata.marincounty.gov/datasets/';
 const seg=(P,x,z)=>{let m=1e9;for(let i=2;i<P.length;i+=2){const ex=P[i]-P[i-2],ez=P[i+1]-P[i-1],t=Math.max(0,Math.min(1,((x-P[i-2])*ex+(z-P[i-1])*ez)/Math.max(1e-9,ex*ex+ez*ez)));m=Math.min(m,Math.hypot(x-P[i-2]-ex*t,z-P[i-1]-ez*t))}return m};
@@ -204,16 +218,16 @@ const cite=(a,h)=>{const[la,lo]=geo(a.x,a.z).map(v=>v.toFixed(6)),A1=(u,t)=>`<a 
  if(M.area)L.push(['FEMA flood rating',`FEMA flood map. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
  L.push(['Address',`${A1(CTY+new URLSearchParams({where:`Formatted LIKE '${a.t.toUpperCase().replace(/'/g,"''")}%'`,outFields:'Formatted,Parcel,Lat_Y,Long_X,UpdateDate',returnGeometry:'false',f:'html'}),'Marin County address record')}`]);
  return`<details class="so"><summary>Sources</summary><ul>${L.map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`};
-const pick=(a,jump)=>{if(a.go){location.href=location.pathname+a.go;return}if(pin)sc.remove(pin);if(hi)sc.remove(hi);hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
+const pick=(a,jump)=>{if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(a.go){location.href=location.pathname+a.go;return}if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
  pin=lb(a.t,17,1);pin.position.set(a.x,ht(a.x,a.z)+6,a.z);pin.renderOrder=9;sc.add(pin);if(a.b>=0)lift(a)
  const ac=upslope(a),h=past(a),near=!a.up&&a.r<=60,by=!a.up&&!near&&a.r<=150,acs=ac<1?'less than 1 acre':(ac<10?ac.toFixed(1).replace(/\.0$/,''):Math.round(ac))+(ac.toFixed(1)=='1.0'?' acre':' acres');
  const head=ac>=20?'Most exposed if drains fail':ac>=5?'Exposed if drains fail':near?'Beside a ditch or hillside channel':a.up?'On higher ground above Rubicon Creek':by?'Near a ditch or hillside channel':h?'Past mud or flooding on this street':ac>=1?'Some hillside water if drains fail':'Little hillside water reaches here';
  const why=ac>=5?'If ditches and pipes clog or overflow, water from the purple area can reach this home or its yard.':near?'Hill water runs right by this address. If the channel overflows, water and mud can reach it.':by?'A ditch or hillside channel runs close by. If it overflows or changes course, water and mud could reach this address.':h?'The ground slopes most hill water elsewhere, but this street has been hit before.':ac>=1?'If ditches and pipes clog or overflow, some water from the purple area can reach this address.':'Even with ditches and pipes blocked, the ground carries most hill water elsewhere. Street flooding can still happen.';
- card(`<h1>${esc(a.t)}</h1><h2><i style="background:${ac>=20?'#ff5a4d':ac>=5?'#f29900':h?'#e04fc8':near||by?'#f7d64a':'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
+ card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach this home or yard.</p><button class="go" id="showSlope">Show me how</button><details><summary>More about this home</summary><h2><i style="background:${ac>=20?'#ff5a4d':ac>=5?'#f29900':h?'#e04fc8':near||by?'#f7d64a':'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
  try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
 const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
 // stations and sensors
-const stg=new THREE.Group();sc.add(stg);let wx={};
+const stg=new THREE.Group();sc.add(stg);stg.visible=false;let wx={};
 const badge=(t,v,c,f)=>{f=f||.5;const k=document.createElement('canvas'),g=k.getContext('2d'),F='500 34px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';g.font=F;const s=v?t+'  '+v:t,w=Math.ceil(g.measureText(s).width)+76;k.width=w;k.height=86;g.font=F;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.roundRect(3,5,w-6,58,29);g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(2,2,w-4,58,29);g.fill();g.beginPath();g.moveTo(w*f-12,58);g.lineTo(w*f+12,58);g.lineTo(w*f,84);g.fill();g.fillStyle=c;g.beginPath();g.arc(32,31,13,0,7);g.fill();g.fillStyle='#202124';g.fillText(s,56,43);const o=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),sizeAttenuation:false,depthTest:false,transparent:true}));o.material.map.minFilter=THREE.LinearFilter;o.userData={a:w/86,px:31,f};o.center.set(f,0);return o};
 const SK={hill:'#c5221f',wx:'#00796b',creek:'#1a73e8'};
 const drawSt=()=>{while(stg.children.length){const o=stg.children[0];o.material.map.dispose();o.material.dispose();stg.remove(o)}for(const s of M_ST){const l=wx[s.id],o=badge(s.s,l&&l.v,SK[s.k],s.f);o.position.set(s.x,gh(s.x,s.z)+(s.up||6),s.z);o.renderOrder=6;o.userData.s=s;stg.add(o)}};
@@ -313,7 +327,7 @@ $('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();ret
  ${official}<p>${emergency}</p>
  <details class="so"><summary>Sources and how the colors work</summary>
  <p>Orange starts at 5 acres of steep hillside draining toward a home. Red starts at 20. These estimates don’t predict floods or slides.</p>
- <p>Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
+ <p>Rain shows a sample of routes, not measured rainfall or flood depth. Blocked drains show one possible downhill path from each point. The home estimate allows water to spread. Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
 +I('Terrain and slope',X('https://www.usgs.gov/3d-elevation-program','USGS 3D Elevation Program'))
 +I('Drainage and home colors',`Our rough calculation from USGS terrain (${X(B+'expose.py','exposure calculation')}, ${X(B+'flow3.py','flow routing')}), unverified`)
 +I('Ditches',M.area?`${X(C+'3abfefa82cdb464385cc36c8d4803f66/explore','City of San Rafael channels via Marin County')}, plus live neighbor marks`:`Neighbor reports traced from terrain, unconfirmed (${X(B+'ditches.py','traced lines')}), plus live neighbor marks`)
@@ -345,38 +359,178 @@ pull();setInterval(pull,3e5);
 setInterval(()=>{if(live&&!fresh())weather()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather();if(!fresh())pull()}});
 // release water
-let wet=false,drops=[],wmPin=false,wmT=0;const say=t=>{$('tip').textContent=t;$('tip').hidden=!t;if(t){const b=document.createElement('button');b.textContent='Done';b.onclick=()=>{if(cmOn)cmMode(false);else if(dig)digOff();else wetSet(false);say('')};$('tip').append(b)}};
-const wmo=(o,p)=>{clearTimeout(wmT);wmPin=!!(o&&p);$('wm').hidden=!o;$('wa').setAttribute('aria-expanded',!!o);if(o){pvo(false);$('wm').style.left=(phone()?0:$('wa').offsetLeft)+'px'}};
-const wetSet=o=>{if(o==wet)return;wet=o;$('rp').setAttribute('aria-pressed',wet);$('wa').classList.toggle('on',wet);R.domElement.classList.toggle('pin',wet);if(wet&&cmOn)cmMode(false);if(wet&&cb)cbShut();if(wet&&dig)digOff();else if(wet)shut();say(wet?'Drop a pin on the hill to see where water goes':'');if(!wet){drops.forEach(m=>{m.parent.remove(m);if(!m.isSprite)m.geometry.dispose()});drops=[]}};
-$('wa').onclick=()=>wmo(!wmPin,true);for(const e of[$('wa'),$('wm')]){e.onpointerenter=v=>{if(v.pointerType!='mouse')return;clearTimeout(wmT);if($('wm').hidden)wmo(true)};e.onpointerleave=v=>{if(v.pointerType=='mouse'&&!wmPin)wmT=setTimeout(()=>wmo(false),350)}}
-$('rp').onclick=()=>{wetSet(!wet);wmo(false)};
+let wet=false,drops=[];const say=t=>{$('tip').textContent=t;$('tip').hidden=!t;if(t){const b=document.createElement('button');b.textContent='Done';b.onclick=()=>{if(cmOn)cmMode(false);else if(dig)digOff();else wetSet(false);say('')};$('tip').append(b)}};
+const wetSet=o=>{
+ wet=o;
+ if(!o)clearDrops();
+ say('');
+};
 $('an').setAttribute('aria-checked',anim);$('an').onclick=()=>{anim=!anim;AN.value=anim?1:0;$('an').setAttribute('aria-checked',anim);if(dots)dots.visible=anim&&(view3=='neon'||view3=='mesh');try{localStorage.setItem('anim',anim?'1':'0')}catch(e){}};
 const dg=new THREE.Group();sc.add(dg);const pinM=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.scale(2,2);const q=new Path2D('M16 30C16 30 6 18.500 6 12a10 10 0 0 1 20 0c0 6.500-10 18-10 18z');g.fillStyle='#8fd0ff';g.fill(q);g.lineWidth=2;g.strokeStyle='#07202f';g.stroke(q);g.beginPath();g.arc(16,12,3.5,0,7);g.fillStyle='#07202f';g.fill();const t=new THREE.CanvasTexture(k);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,sizeAttenuation:false,depthTest:false,transparent:true})})();
-const pour=(x,z)=>{let c=Math.floor((x-M.x0)/3),r=Math.floor((z-M.z0)/3),d=0;const P=[];for(let n=0;n<5000&&r>0&&c>0&&r<H3-1&&c<W3-1;n++){if(n%3==0)P.push(M.x0+(c+.5)*3,M.z0+(r+.5)*3);const q=code(r*W3+c);if(q>7)break;d+=q>3?4.243:3;r+=ST[q][0];c+=ST[q][1]}if(P.length<6)return;const m=ribs([rib(P,3.4,[0,.78,.95],3.4)]);m.renderOrder=3;sc.add(m);drops.push(m);const{f}=failed(),V=[];let k=Math.floor((z-M.z0)/C)*W+Math.floor((x-M.x0)/C);for(let n=0;n<3000;n++){const i=k/W|0,j=k%W;V.push(M.x0+(j+.5)*C,M.z0+(i+.5)*C);if(!i||!j||i==H-1||j==W-1)break;let b=0,q=-1;for(let d=0;d<8;d++){const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?1.41421356:1);if(g>b){b=g;q=u}}if(q<0)break;k=q}if(V.length>6){const o=ribs([rib(V,2.6,[1,.55,.1],3)]);o.renderOrder=2;sc.add(o);drops.push(o)}const s=new THREE.Sprite(pinM);s.position.set(x,ht(x,z)+1,z);s.center.set(.5,.05);s.renderOrder=8;s.userData={a:1,px:32};dg.add(s);drops.push(s);while(drops.length>15){const m=drops.shift();m.parent.remove(m)}say(`Blue: ditches and pipes working, ${ft(d*3.28084).replace('about ','')}. Orange: if they fail.`)};
+const pour=(x,z)=>{clearDrops();let c=Math.floor((x-M.x0)/3),r=Math.floor((z-M.z0)/3),d=0;const P=[];for(let n=0;n<5000&&r>0&&c>0&&r<H3-1&&c<W3-1;n++){if(n%3==0)P.push(M.x0+(c+.5)*3,M.z0+(r+.5)*3);const q=code(r*W3+c);if(q>7)break;d+=q>3?4.243:3;r+=ST[q][0];c+=ST[q][1]}if(P.length<6){say('Try a point farther uphill.');return}const m=ribs([rib(P,M.area?2:6,[.04,.86,1],5)]);m.renderOrder=3;sc.add(m);drops.push(m);traceStart=performance.now();const{f}=failed(),V=[];let k=Math.floor((z-M.z0)/C)*W+Math.floor((x-M.x0)/C);for(let n=0;n<3000;n++){const i=k/W|0,j=k%W;V.push(M.x0+(j+.5)*C,M.z0+(i+.5)*C);if(!i||!j||i==H-1||j==W-1)break;let b=0,q=-1;for(let d=0;d<8;d++){const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?1.41421356:1);if(g>b){b=g;q=u}}if(q<0)break;k=q}if(V.length>6){const o=ribs([rib(V,M.area?1.6:4.5,[1,.52,.08],4)]);o.renderOrder=2;sc.add(o);drops.push(o)}const s=new THREE.Sprite(pinM);s.position.set(x,ht(x,z)+1,z);s.center.set(.5,.05);s.renderOrder=8;s.userData={a:1,px:32};dg.add(s);drops.push(s);say(`Blue: ditches and pipes working, ${ft(d*3.28084).replace('about ','')}. Orange: if they fail.`)};
 // camera
 const go=(p,t,ms)=>{const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
-const all=ms=>M.area?go([M.home[0]+60,phone()?620:430,M.home[1]+(phone()?760:560)],[M.home[0],30,M.home[1]-130],ms):phone()?go([M.home[0],2300,M.home[1]+3000],[M.home[0],100,M.home[1]-350],ms):go([M.home[0],1250,M.home[1]+2150],[M.home[0],90,M.home[1]-250],ms);
+const all=ms=>{
+ const scale=M.area?1:phone()?1.24:Math.max(.98,Math.min(1.33,1.94*innerHeight/innerWidth));
+ const p=M.area?[3140,phone()?700:590,phone()?3240:3090]:[340+1090*scale,90+2550*scale,-300+3680*scale];
+ go(p,M.area?[2860,33,2210]:[340,90,-300],ms)
+};
 const zoom=f=>{const v=cam.position.clone().sub(ct.target).multiplyScalar(f),l=v.length();if(l<ct.minDistance||l>ct.maxDistance)return;go(ct.target.clone().add(v).toArray(),ct.target.toArray(),350)};$('zi').onclick=()=>zoom(.6);$('zo').onclick=()=>zoom(1.65);
 const orb=(az,po)=>{const l=cam.position.distanceTo(ct.target),t=ct.target;go([t.x+l*Math.sin(po)*Math.sin(az),t.y+l*Math.cos(po),t.z+l*Math.sin(po)*Math.cos(az)],t.toArray(),600)};
 $('n').onclick=()=>orb(0,ct.getPolarAngle());$('d').onclick=()=>orb(ct.getAzimuthalAngle(),ct.getPolarAngle()>.15?.01:1.0);
-const VW=[['sat','Satellite',1],['neon','Neon',2],['mesh','Mesh',0],['slope','Steepness',3]];
-const look=v=>{view3=v;const m=VW.find(q=>q[0]==v),dk=v=='neon'||v=='mesh';U.md.value=m[2];U.s.value=dk?0:1;GL.value=dk?1:0;sc.background=dk?night:day;$('ks').hidden=v!='slope';if(dots)dots.visible=dk&&anim;[...$('ms').children].forEach((b,i)=>b.setAttribute('aria-pressed',VW[i][0]==v));paint()};
-const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});$('ly').onclick=()=>{const o=$('lm').hidden;if(o&&phone()&&!dig)shut();lmo(o)};$('lx').onclick=()=>{lmo(false);$('ly').focus()};$('vb').onclick=()=>{wmo(false);pvo($('pv').hidden)};
-addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(!$('wm').hidden){wmo(false);$('wa').focus()}else if(wet)wetSet(false);else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}});look(view3);
-(M.area?[['Overview',()=>all()],['From the hill',()=>go([M.home[0]-90,gh(M.home[0]-90,M.home[1]-560)+45,M.home[1]-560],[M.home[0],10,M.home[1]+30])],['Top down',()=>go([M.home[0],950,M.home[1]-120],[M.home[0],10,M.home[1]-121])],['Lucas Valley',()=>location.href=location.pathname]]:[['Overview',()=>all()],['From the ridge',()=>go([-60,gh(-60,-1500)+70,-1500],[330,60,-60])],['Hill sensors',()=>stCard(M_ST[0])],['Top down',()=>go([M.home[0]-300,2500,M.home[1]-200],[M.home[0]-300,60,M.home[1]-201])],...([['Orris Terrace',()=>location.href=location.pathname+'?area=orris']])]).forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{pvo(false);f()};$('pv').append(b)});
+const VW=[['table','Relief',4],['sat','Satellite',1],['neon','Neon',2],['mesh','Mesh',0],['slope','Steepness',3]];
+const look=v=>{view3=v;const m=VW.find(q=>q[0]==v),dk=v=='neon'||v=='mesh';U.md.value=m[2];U.s.value=dk?0:1;GL.value=dk?1:0;base.visible=v=='table';backdrop.visible=!base.visible;sc.background=base.visible?null:dk?night:day;$('ks').hidden=v!='slope';if(dots)dots.visible=(dk||rainLevel>0)&&anim&&!blocked;[...$('ms').children].forEach((b,i)=>b.setAttribute('aria-pressed',VW[i][0]==v));paint()};
+// Close the four cut edges of the height field. The ground itself stays at surveyed elevations.
+const base=new THREE.Group();sc.add(base);
+{
+ const edge=[],verts=[],cols=[],floor=M.area?-22:-112;
+ for(let x=0;x<W;x++)edge.push(x);
+ for(let z=1;z<H;z++)edge.push(z*W+W-1);
+ for(let x=W-2;x>=0;x--)edge.push((H-1)*W+x);
+ for(let z=H-2;z>0;z--)edge.push(z*W);
+ for(let i=0;i<edge.length;i++){
+  const a=edge[i],b=edge[(i+1)%edge.length],side=(a%W===b%W)?.78:1;
+  for(const k of [a,b,-a-1,-a-1,b,-b-1]){
+   const j=k<0?-k-1:k;
+   verts.push(pos[3*j],k<0?floor:pos[3*j+1],pos[3*j+2]);
+   const light=(k<0?.36:1)*side;cols.push(.38*light,.34*light,.25*light);
+  }
+ }
+ base.add(solid([[verts,cols]],1));
+ const board=new THREE.Mesh(new THREE.BoxGeometry((W-1)*C,Math.abs(floor)*.21,(H-1)*C),new THREE.MeshBasicMaterial({color:0x182c2c}));
+ board.position.set(M.x0+W*3,floor*1.1,M.z0+H*3);base.add(board);
+}
+let rainLevel=0,blocked=false,traceStart=0;
+function clearDrops(){
+ for(const m of drops){m.parent.remove(m);if(!m.isSprite){m.geometry.dispose();m.material.dispose()}else if(m.material!==pinM){m.material.map.dispose();m.material.dispose()}}
+ drops=[];
+}
+// Seed both scenarios at the same points. Follow the existing drainage raster or
+// the steepest descent of the filled terrain. These samples illustrate routes, not flow rates.
+const samples=new Map();
+function runoff(){
+ const key=rainLevel*2+Number(blocked);
+ if(samples.has(key))return samples.get(key);
+ const lines=[],step=blocked?6:3,width=blocked?W:W3,height=blocked?H:H3;
+ const surface=blocked?failed().f:null;
+ let seed=5721;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(let n=0;n<[0,45,150,370][rainLevel];n++){
+  let i=1+Math.floor(rand()*(height-2)),j=1+Math.floor(rand()*(width-2));
+  const path=[];
+  for(let t=0;t<1600&&i>0&&j>0&&i<height-1&&j<width-1;t++){
+   const k=i*width+j;
+   if(blocked||t%2===0)path.push(M.x0+(j+.5)*step,M.z0+(i+.5)*step);
+   if(blocked){
+    let best=0,next=-1;
+    for(let h=0;h<8;h++){
+     const g=(surface[k]-surface[k+DI[h]*width+DJ[h]])/(h>3?Math.SQRT2:1);
+     if(g>best){best=g;next=h}
+    }
+    if(next<0)break;
+    i+=DI[next];j+=DJ[next];
+   }else{
+    const dir=code(k);if(dir>7)break;
+    i+=ST[dir][0];j+=ST[dir][1];
+   }
+  }
+  if(path.length>6)lines.push(rib(path,(M.area ? 1.2 : 3.7)*(.7+.17*rainLevel),blocked?[1,.55,.12]:[.07,.79,1],4.5));
+ }
+ const m=ribs(lines);
+ m.material.fragmentShader=`uniform float t,an;varying float k;varying vec3 h;
+ void main(){
+   float pulse=an*pow(max(0.,cos(k*.03-t*3.)),5.);
+   gl_FragColor=vec4(mix(h,vec3(1.),pulse*.77),.88+pulse*.12);
+ }`;
+ m.renderOrder=2;m.frustumCulled=false;sc.add(m);samples.set(key,m);return m;
+}
+function updateRain(){
+ for(const m of samples.values())m.visible=false;
+ if(rainLevel)runoff().visible=true;
+ dots.visible=anim&&!blocked&&(rainLevel>0||['mesh','neon'].includes(view3));
+ streams.visible=!blocked;
+ $('compare').hidden=!rainLevel;
+ $('hint').textContent=rainLevel?'Sample paths · Tap a hill to compare':'Tap a hillside or make it rain';
+ [...$('rain').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===rainLevel));
+ [...$('compare').children].forEach((b,i)=>b.setAttribute('aria-pressed',!!i===blocked));
+}
+// A field of fine falling strokes, clipped by terrain and buildings.
+const shower=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xcaeeff,transparent:true,opacity:.32,depthWrite:false}));
+const rainLines=new THREE.BufferAttribute(new Float32Array(4500*6),3);
+shower.geometry.setAttribute('position',rainLines);shower.frustumCulled=false;sc.add(shower);
+function rainFrame(now){
+ shower.visible=!!rainLevel&&anim;
+ if(shower.visible){
+  const count=[0,650,1900,4500][rainLevel],a=rainLines.array;
+  const span=cam.position.distanceTo(ct.target)*1.35,top=span*.5;
+  for(let k=0;k<count;k++){
+   const x=ct.target.x+((k*.61803399)%1-.5)*span*1.65,z=ct.target.z+((k*.75487766)%1-.5)*span;
+   const y=ct.target.y+top*(1-((k*.41783+now*.00052)%1)*1.5);
+   const j=k*6;a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=x+span*.0005;a[j+4]=y-span*.004;a[j+5]=z;
+  }
+  rainLines.needsUpdate=true;shower.geometry.setDrawRange(0,count*2);
+ }
+ if(traceStart){
+  const f=anim?Math.min(1,(now-traceStart)/2400):1;
+  for(const m of drops)if(!m.isSprite)m.geometry.setDrawRange(0,6*Math.ceil(m.geometry.index.count*f/6));
+  if(f>=1)traceStart=0;
+ }
+}
+
+const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});$('ly').onclick=()=>{const o=$('lm').hidden;if(o&&phone()&&!dig)shut();lmo(o)};$('lx').onclick=()=>{lmo(false);$('vb').focus()};
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('vb').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click()});look(view3);
+// Short camera moves, anchored to named features in the model.
+function resetView(){
+ wetSet(false);if(dig)digOff();if(cmOn)cmMode(false);cbShut();clear();say('');lmo(false);pvo(false);
+}
+function showSlope(a){
+ const o=failed().o;
+ let radius=100,x=a.x,z=a.z;
+ for(let k=0;k<o.length;k++)if(o[k]>.08){
+  const dx=M.x0+(k%W+.5)*6-a.x,dz=M.z0+((k/W|0)+.5)*6-a.z;
+  if(Math.hypot(dx,dz)>radius){radius=Math.hypot(dx,dz);x=a.x+dx/2;z=a.z+dz/2}
+ }
+ const span=Math.max(330,radius*1.24)*(phone()?1.9:1);
+ go([x,ht(x,z)+span,z+span*.65],[x,ht(x,z),z]);
+ say('Purple shows where water could start if drains fail.');$('tip').querySelector('button').onclick=()=>{say('');pick(a)};
+}
+function scene(x,z,y,back,caption){
+ go([x+back*.23,ht(x,z)+y,z+back],[x,ht(x,z),z]);
+ say(caption);
+}
+const views=M.area?[
+ ['Orris Terrace',()=>all()],
+ ['From the hill',()=>scene(2860,2340,220,-420,'Look downhill toward Gallinas Creek.')],
+ ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')],
+ ['Lucas Valley',()=>location.href=location.pathname]
+]:[
+ ['The whole valley',()=>all()],
+ ['From Big Rock Ridge',()=>{go([-180,gh(-180,-1590)+190,-1590],[330,60,-30]);say('Look south, from the ridge toward the homes.')}],
+ ['Along Miller Creek',()=>scene(1250,750,430,525,'The main creek runs along the valley floor. Tap a hillside to trace a route.')],
+ ...M.places.filter(p=>p[0].includes('slide')).map(([name,x,z])=>[name,()=>{
+   scene(x,z,240,300,name+' · Approximate location. The records describe streets, not individual homes.');
+   const marker=lb(name,15,true);marker.position.set(x,ht(x,z)+5,z);dg.add(marker);drops.push(marker);
+ }]),
+ ['Orris Terrace',()=>location.href=location.pathname+'?area=orris']
+];
+views.forEach(([name,action],i)=>{
+ const b=document.createElement('button');b.innerHTML=`<span class="chapter">0${i+1}</span>${esc(name)}`;
+ b.onclick=()=>{resetView();clearDrops();action()};$('pv').append(b)
+});
+
 // ditch marking: both copies share one list on the public worker
-let dig=null,mine=[],keys={};try{keys=JSON.parse(localStorage.getItem('marks'))||{}}catch(e){}let OWN='';try{const m=/^#own=([0-9a-f]{64})$/.exec(location.hash);if(m){localStorage.setItem('own',m[1]);history.replaceState(null,'',location.pathname)}OWN=localStorage.getItem('own')||''}catch(e){}const ADM=!!OWN;const mk=new THREE.Group(),lots=new THREE.Group();sc.add(mk,lots);
+let dig=null,mine=[],keys={};try{keys=JSON.parse(localStorage.getItem('marks'))||{}}catch(e){}let OWN='';try{const m=/^#own=([0-9a-f]{64})$/.exec(location.hash);if(m){localStorage.setItem('own',m[1]);history.replaceState(null,'',location.pathname)}OWN=localStorage.getItem('own')||''}catch(e){}const ADM=!!OWN;const mk=new THREE.Group(),lots=new THREE.Group();sc.add(mk,lots);mk.visible=false;
 const drawM=()=>{while(mk.children.length){const o=mk.children[0];o.geometry.dispose();mk.remove(o)}const R=mine.map(d=>rib(d.p,1.3,[1,.86,.2],3));if(dig&&dig.length>2)R.push(rib(dig,1.6,[.3,1,.4],3.4));if(R.length){const m=ribs(R);m.renderOrder=4;mk.add(m)}if(dig&&dig.length){const v=[];for(let i=0;i<dig.length;i+=2)v.push(dig[i],ht(dig[i],dig[i+1])+5,dig[i+1]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const p=new THREE.Points(g,new THREE.PointsMaterial({size:9*Math.min(devicePixelRatio,2),sizeAttenuation:false,color:0x4dff66}));p.renderOrder=5;mk.add(p)}};
 const send=async(m,b)=>{const r=await fetch('api/ditches',{method:m,headers:{'content-type':'application/json',...(OWN?{'x-admin':OWN}:{})},body:JSON.stringify(b)});if(!r.ok)throw Error(r.status);const j=await r.json();mine=j.list;if(j.key){keys[j.id]=j.key;try{localStorage.setItem('marks',JSON.stringify(keys))}catch(e){}}};
 const digCard=(msg)=>{const v=$('dn')?$('dn').value:'';card(`<h1>Mark a ditch</h1><p>Tap along the ditch from its top to where it empties. Zoom in close first. ${M.area?'':'Thin lines are property lines.'}</p><input id="dn" aria-label="Name or note" placeholder="Name or note, optional" maxlength="120"><div class="bt"><button id="du" ${dig.length?'':'disabled'}>Undo tap</button><button id="ds" class="go" ${dig.length>2?'':'disabled'}>Save ditch</button></div>${msg?`<p role="status">${esc(msg)}</p>`:''}${mine.map(d=>`<div class="dl"><span>${esc(d.name||'Ditch')}</span>${ADM||keys[d.id]?`<button data-i="${esc(d.id)}">Delete</button>`:''}</div>`).join('')}<p class="f">Saved ditches show in yellow. Anyone with the map link can see them and their notes. Address results do not change until the drainage is recalculated.</p>`);$('dn').value=v;
  $('du').onclick=()=>{dig.splice(-2);drawM();digCard()};$('ds').onclick=async()=>{try{await send('POST',{name:$('dn').value.trim(),p:dig});dig=[];$('dn').value='';drawM();digCard('Saved')}catch(e){digCard('Could not save. Your taps are still here, so try again.')}};
  $('c').querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{try{await send('DELETE',{id:b.dataset.i,key:keys[b.dataset.i]});drawM();digCard('Deleted')}catch(e){digCard('Could not delete')}});$('cx').onclick=()=>digOff()};
-const digOff=()=>{dig=null;$('dt').setAttribute('aria-pressed',false);lots.visible=false;drawM();shut()};
-const digOn=async()=>{if(cmOn)cmMode(false);wetSet(false);wmo(false);dig=[];$('dt').setAttribute('aria-pressed',true);lots.visible=true;digCard();if(!lots.children.length){if(!M.area)try{const L=await(await fetch('lots.json')).json(),v=[];for(const p of L)for(let i=2;i<p.length;i+=2){const n=Math.max(1,Math.ceil(Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1])/6));for(let k=0;k<n;k++)for(const f of[k/n,(k+1)/n]){const x=p[i-2]+(p[i]-p[i-2])*f,z=p[i-1]+(p[i+1]-p[i-1])*f;v.push(x,ht(x,z)+1.6,z)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));lots.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})))}catch(e){}}};
+const digOff=()=>{dig=null;mk.visible=drains.visible;$('dt').setAttribute('aria-pressed',false);lots.visible=false;drawM();shut()};
+const digOn=async()=>{if(cmOn)cmMode(false);wetSet(false);dig=[];mk.visible=true;$('dt').setAttribute('aria-pressed',true);lots.visible=true;digCard();if(!lots.children.length){if(!M.area)try{const L=await(await fetch('lots.json')).json(),v=[];for(const p of L)for(let i=2;i<p.length;i+=2){const n=Math.max(1,Math.ceil(Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1])/6));for(let k=0;k<n;k++)for(const f of[k/n,(k+1)/n]){const x=p[i-2]+(p[i]-p[i-2])*f,z=p[i-1]+(p[i+1]-p[i-1])*f;v.push(x,ht(x,z)+1.6,z)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));lots.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})))}catch(e){}}};
 $('dt').onclick=()=>dig?digOff():digOn();fetch('api/ditches').then(r=>r.ok?r.json():null).then(j=>{if(j){mine=j;$('dt').hidden=false;drawM()}}).catch(()=>{});
 // comments: pinned to a point on the ground and shared by everyone with the link (src/comments.mjs)
 const KN={note:'A comment on this spot',closer:'The ditch or channel is closer than shown',farther:'The ditch or channel is farther than shown',missing:'A ditch, pipe or wall is missing',threat:'There is another threat here',high:'The rating looks too high',low:'The rating looks too low'},BARE=['closer','farther','high','low'];
-let cmt=[],cmOn=false,cb=null,cmk={};try{cmk=JSON.parse(localStorage.getItem('comments'))||{}}catch(e){}const cg=new THREE.Group();sc.add(cg);
+let cmt=[],cmOn=false,cb=null,cmk={};try{cmk=JSON.parse(localStorage.getItem('comments'))||{}}catch(e){}const cg=new THREE.Group();sc.add(cg);cg.visible=false;
 const dot=c=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.beginPath();g.moveTo(32,60);g.lineTo(23,44);g.lineTo(41,44);g.fillStyle=c;g.fill();g.beginPath();g.arc(32,27,20,0,7);g.fill();g.lineWidth=3;g.strokeStyle='#0b1216';g.stroke();g.fillStyle='#0b1216';for(const x of[23,32,41]){g.beginPath();g.arc(x,27,3,0,7);g.fill()}const t=new THREE.CanvasTexture(k);t.minFilter=THREE.LinearFilter;return t},DT=[dot('#fff'),dot('#ffc75a')];
 const drawC=()=>{cg.clear();for(const c of cmt){if(!inC(c.x,c.z,0))continue;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:DT[c.state=='held'?1:0],sizeAttenuation:false,depthTest:false,transparent:true}));s.position.set(c.x,ht(c.x,c.z)+1,c.z);s.center.set(.5,.06);s.renderOrder=8;s.userData={a:1,px:32,c};cg.add(s)}};
 // the ring that follows the pointer along the ground
@@ -384,7 +538,7 @@ const ring=new THREE.Group();{const m=o=>new THREE.MeshBasicMaterial({color:0xff
 const ringAt=(x,z)=>{const n=new THREE.Vector3(ht(x-4,z)-ht(x+4,z),8,ht(x,z-4)-ht(x,z+4)).normalize();ring.position.set(x,ht(x,z)+.6,z);ring.quaternion.setFromUnitVectors(RZ,n);ring.visible=true};
 const where=(x,z)=>{const g=geo(x,z);return`${g[0].toFixed(5)}, ${g[1].toFixed(5)} · ${Math.round(ht(x,z)*3.28084).toLocaleString()} ft`};
 const cmSend=async(m,b)=>{const q=await fetch('api/comments',{method:m,headers:{'content-type':'application/json',...(OWN?{'x-admin':OWN}:{})},body:JSON.stringify(b)}),j=await q.json().catch(()=>({}));if(!q.ok)throw Error(j.error||q.status);cmt=j.list;drawC();return j};
-const cbShut=()=>{cb=null;$('cb').hidden=true;if(!cmOn)ring.visible=false},cmMode=v=>{cmOn=v;$('cm').setAttribute('aria-pressed',v);if(v){wetSet(false);if(dig)digOff();if(phone())shut();cbShut();say('Tap a spot on the map to comment')}else{cbShut();ring.visible=false;say('')}R.domElement.style.cursor=v?'crosshair':''};
+const cbShut=()=>{cb=null;$('cb').hidden=true;if(!cmOn)ring.visible=false},cmMode=v=>{cmOn=v;$('cm').setAttribute('aria-pressed',v);if(v){if(!cg.visible)$('fs').lastElementChild.click();wetSet(false);if(dig)digOff();if(phone())shut();cbShut();say('Tap a spot on the map to comment')}else{cbShut();ring.visible=false;say('')}R.domElement.style.cursor=v?'crosshair':''};
 const cbOpen=(x,z,h)=>{hv();cb={x,z};$('cb').innerHTML=h+'<button class="bx" aria-label="Close comment">×</button>';$('cb').querySelector('.bx').onclick=cbShut;$('cb').hidden=false;$('cb').scrollTop=0;cbPlace()};
 const cbPlace=()=>{if(!cb||phone())return;V4.set(cb.x,ht(cb.x,cb.z),cb.z).project(cam);const e=$('cb'),w=e.offsetWidth,h=e.offsetHeight,x=(V4.x+1)/2*innerWidth,y=(1-V4.y)/2*innerHeight;e.style.left=Math.max(12,Math.min(innerWidth-w-12,x+w+36>innerWidth?x-w-24:x+24))+'px';e.style.top=Math.max(12,Math.min(innerHeight-h-12,y-60))+'px'};
 try{localStorage.removeItem('me')}catch{}
@@ -396,19 +550,50 @@ const cmNew=(x,z,a)=>{ringAt(x,z);say('');cbOpen(x,z,`<h1>${a?esc(a.t):'Add a co
 const cmShow=c=>{const L=cmt.filter(q=>inC(q.x,q.z,0)),i=L.findIndex(q=>q.id==c.id);ringAt(c.x,c.z);cbOpen(c.x,c.z,`<h1>${esc(c.home||KN[c.kind]||KN.note)}</h1><p class="f">${esc(c.name||'A neighbor')} · ${new Date(c.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</p>${c.home||c.kind!='note'?`<p style="margin:10px 0 0;font-weight:600">${c.home?KN[c.kind]||'':''}</p>`:''}<p class="tx" style="margin-top:8px">${esc(c.text)}</p><p class="f">${where(c.x,c.z)}</p>${ADM&&c.state=='held'?`<p class="f">Waiting for review: ${esc(c.why)}</p>`:''}<div class="nv"><button data-n="-1" aria-label="Previous comment">‹</button><span>${i+1} of ${L.length}</span><button data-n="1" aria-label="Next comment">›</button>${ADM&&c.state=='held'?'<button id="cok">Approve</button>':''}${ADM||cmk[c.id]?'<button id="cdl">Delete</button>':''}</div>`);
  $('cb').querySelectorAll('[data-n]').forEach(b=>{b.disabled=L.length<2;b.onclick=()=>{const q=L[(i+ +b.dataset.n+L.length)%L.length];cmShow(q);const o=cam.position.clone().sub(ct.target);go([q.x+o.x,ht(q.x,q.z)+o.y,q.z+o.z],[q.x,ht(q.x,q.z),q.z],700)}});
  const act2=async(b,m)=>{b.disabled=true;try{await cmSend(m,{id:c.id,key:cmk[c.id]});const q=cmt.find(q=>q.id==c.id);q?cmShow(q):cbShut()}catch(e){b.disabled=false;b.textContent='Try again'}};if($('cok'))$('cok').onclick=e=>act2(e.target,'PATCH');if($('cdl'))$('cdl').onclick=e=>act2(e.target,'DELETE')};
-$('cm').onclick=()=>cmMode(!cmOn);{chip('fs','Comments','#ffffff',true,v=>{cg.visible=v;if(!v)cbShut()});fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
+$('cm').onclick=()=>cmMode(!cmOn);{chip('fs','Comments','#ffffff',false,v=>{cg.visible=v;if(!v)cbShut()});fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
 const cmAt=e=>!wet&&!dig&&!cmOn&&cg.visible&&cg.children.map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect();return{o,z:v.z,d:Math.hypot(e.clientX-b.left-(v.x+1)/2*b.width,e.clientY-b.top-(1-v.y)/2*b.height+17)}}).filter(q=>q.d<18&&q.z<1).sort((a,b)=>a.d-b.d)[0];
-R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);wmo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY]});
+R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
 const stAt=e=>!wet&&!dig&&!cmOn&&stg.visible&&stg.children.filter(o=>o.visible).map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect(),x=(v.x+1)/2*b.width,y=(1-v.y)/2*b.height;return{o,z:v.z,in:Math.abs(e.clientX-b.left-x-(.5-o.userData.f)*o.userData.a*31)<o.userData.a*15.5&&e.clientY-b.top<y+4&&e.clientY-b.top>y-33}}).filter(q=>q.in&&q.z<1).sort((a,b)=>a.z-b.z)[0];let ht0=0;R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||performance.now()-ht0<40)return;ht0=performance.now();if(cmOn){if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}return}const co=!e.buttons&&cmAt(e);if(co){hv();R.domElement.style.cursor='pointer';return}const o=!e.buttons&&stAt(e);hv(o?o.o.userData.s:null,e.clientX,e.clientY);R.domElement.style.cursor=o?'pointer':''});R.domElement.addEventListener('pointerleave',()=>hv());
-R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}const co=cmAt(e);if(co){cmShow(co.o.userData.c);return}if(cb)cbShut();const sp=stAt(e);if(sp){stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}if(wet){pour(...h);return}let b=null,m=22;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b,false)});
+R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}const co=cmAt(e);if(co){cmShow(co.o.userData.c);return}if(cb)cbShut();const sp=stAt(e);if(sp){stCard(sp.o.userData.s);return}if(!h){if(dig)return;wetSet(false);say('Tap inside the relief map.');return}if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
-const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route())all();
+$('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
+$('mast').onclick=()=>{resetView();clearDrops();all()};
+$('limits').onclick=()=>$('nt').showModal();
+$('ok').onclick=()=>$('nt').close();
+$('alerts').onclick=()=>$('cond').click();
+$('kh').hidden=true;
+$('vb').lastChild.textContent='Explore';
+$('tl').append($('vb'));
+document.body.append($('pv'));
+const extras=document.createElement('div');extras.id='extras';$('pv').append(extras);
+for(const id of ['ly','cond','an','dt','cm']){
+ const b=$(id);extras.append(b);b.classList.remove('w');
+ b.addEventListener('click',()=>{if(id!='an')pvo(false);else updateRain()});
+}
+$('vb').onclick=()=>{lmo(false);pvo($('pv').hidden)};
+$('ab').addEventListener('click',()=>pvo(false));
+$('q').addEventListener('focus',()=>{pvo(false);lmo(false);wetSet(false)});
+document.addEventListener('pointerdown',e=>{
+ if(!$('pv').contains(e.target)&&!$('vb').contains(e.target))pvo(false);
+});
+const cloud='M5 15a4 4 0 0 1 0-8 6.1 6.1 0 0 1 11.8 1.1A3.5 3.5 0 1 1 18 15H5Z';
+['Clear','Drizzle','Rain','Downpour'].forEach((name,i)=>{
+ const b=document.createElement('button');
+ const shape=i?`<path d="${cloud} ${['','M9 18l-.5 1m6-1-.5 1','M8 18l-1 3m6-3-1 3m6-3-1 3','M5 18l-1 4m5-4-1 4m5-4-1 4m5-4-1 4m5-4-1 4'][i]}"/>`:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>';
+ b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${shape}</svg>${name}`;
+ b.onclick=()=>{if(cmOn)cmMode(false);wetSet(false);rainLevel=i;if(!i)blocked=false;updateRain()};
+ $('rain').append(b);
+});
+[...$('compare').children].forEach((b,i)=>b.onclick=()=>{wetSet(false);blocked=!!i;updateRain()});
+updateRain();
+
+const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route())all(1);
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimationFrame(loop);if(anim)T.value=now/1000;if(dots&&dots.visible)run(Math.min(.05,(now-(run.t||now))/1000));run.t=now;
  if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
- ct.update();sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ ct.update();rainFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
- const bx=[],w=innerWidth,hh=innerHeight;for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}
+ const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-370,w,hh-174],[0,0,w,135]]:[[w-96,hh-240,w,hh]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}
  R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
 }</script></body></html>
