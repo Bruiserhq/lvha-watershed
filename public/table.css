@@ -150,6 +150,10 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
 #kh span{display:flex;align-items:center;gap:9px}
 #kh span i{border-radius:50%}
 @media(prefers-reduced-motion:no-preference){
+ #lm:not([hidden]) #allData{animation:data-pulse 900ms ease-in-out 120ms 1}
+ @keyframes data-pulse{
+  45%{background-color:#a4e1ed24;box-shadow:0 0 0 3px #a4e1ed30;transform:scale(1.025)}
+ }
  #tl #ly.invite{animation:layer-pulse 1.15s ease-in-out 2}
  @keyframes layer-pulse{
   0%,100%{box-shadow:0 0 0 0 #a4e1ed00}
