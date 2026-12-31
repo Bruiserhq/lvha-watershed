@@ -609,6 +609,68 @@ const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);
   fl.axis=new THREE.Vector3(0,1,0);
  }else fl=null;
 }
+// One small turkey vulture riding a thermal. Model coordinates face down -Z.
+const glide=(()=>{
+ const points=[],indices=[];
+ function feather(outline,side){
+  const start=points.length;
+  for(const [x,z] of outline)points.push(new THREE.Vector3(side*x,.16*Math.abs(x),z));
+  const flat=outline.map(([x,z])=>new THREE.Vector2(x,z));
+  for(const triangle of THREE.ShapeUtils.triangulateShape(flat,[]))
+   indices.push(...triangle.map(i=>i+start));
+ }
+ for(const side of [-1,1]){
+  feather([[0,-.09],[.38,-.15],[.67,-.12],[.94,-.16],[.82,-.09],[1,-.08],
+   [.85,-.03],[1,.015],[.83,.035],[.97,.105],[.78,.09],[.88,.18],[.58,.12],
+   [.36,.14],[0,.085]],side);
+  feather([[0,-.23],[.037,-.21],[.068,-.05],[.041,.13],[.1,.31],[0,.34]],side);
+ }
+ const geometry=new THREE.BufferGeometry().setFromPoints(points);
+ geometry.setIndex(indices);
+ const bird=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+  color:0x241f1b,side:THREE.DoubleSide,transparent:true,depthWrite:false
+ }));
+ bird.name='Turkey vulture';
+ bird.visible=false;
+ sc.add(bird);
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const random=(a,b)=>a+Math.random()*(b-a);
+ const turn=2*Math.PI;
+ let start=0,span=0,x,z,r,y,phase,side,period;
+ function thermal(){
+  x=M.area?random(2780,2930):random(-360,840);
+  z=M.area?random(1970,2100):random(-1380,-920);
+  r=M.area?random(45,78):random(175,265);
+  y=0;
+  for(let i=0;i<48;i++){
+   const a=i*turn/48;
+   y=Math.max(y,ht(x+r*Math.cos(a),z+r*Math.sin(a)));
+  }
+  y+=M.area?38:95;
+  phase=random(0,turn);side=Math.random()<.5?-1:1;
+  period=random(34,46);span=period*random(.85,1.35);
+ }
+ return now=>{
+  bird.visible=false;
+  if(!anim||motion.matches||view3!=='table'||document.hidden){start=span=0;return}
+  if(!start)start=now+random(5500,11500);
+  const t=(now-start)/1000;
+  if(t<0)return;
+  if(!span)thermal();
+  if(t>=span){span=0;start=now+random(50000,105000);return}
+  const a=phase+side*t*turn/period;
+  bird.position.set(x+r*Math.cos(a),y+r*.12*t/period,z+r*Math.sin(a));
+  bird.rotation.set(.025*Math.sin(t*.8),(side+1)*Math.PI/2-a,
+   -side*.21+.09*Math.sin(t*1.4)+.05*Math.sin(t*2.1),'YXZ');
+  // Keep the silhouette tiny even when the camera moves close to the ridge.
+  const distance=cam.position.distanceTo(bird.position);
+  const unitsPerPixel=distance*Math.tan(cam.fov*Math.PI/360)*2/innerHeight;
+  bird.scale.setScalar(Math.min(M.area?11:53,unitsPerPixel*8));
+  bird.material.opacity=.78*THREE.MathUtils.smoothstep(Math.min(t,span-t),0,3.5)
+   *THREE.MathUtils.smoothstep(distance,90,320);
+  bird.visible=bird.material.opacity>0;
+ };
+})();
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimationFrame(loop);if(anim)T.value=now/1000;if(dots&&dots.visible)run(Math.min(.05,(now-(run.t||now))/1000));run.t=now;
  if(fl?.intro){
   // Render the first frame before timing the short arc into the overview.
@@ -620,5 +682,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
  ct.update();traceFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
  const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-370,w,hh-174],[0,0,w,135]]:[[w-96,hh-240,w,hh]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}
- R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
+ glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
 }</script></body></html>
