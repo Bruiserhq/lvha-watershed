@@ -87,7 +87,7 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  #pv,#lm{right:12px;width:calc(100% - 24px);max-height: min(65dvh,calc(100dvh - var(--popup) - 16px));border-radius:20px}
  #z{bottom:194px;right:14px}#z button{width:44px;height:44px}
  #pathDesk{width:calc(100% - 24px)}
- #ft{font-size:11px;gap:8px;bottom:env(safe-area-inset-bottom)}#ft .o{display:inline}#ft>a{display:none}
+ #ft{font-size:11px;gap:8px;bottom:env(safe-area-inset-bottom)}#ft .o{display:inline}
  #hint{font-size:13px}#tip{top:145px;width:calc(100% - 28px);padding:8px 14px}
  #k{bottom:184px;left:10px;max-width:calc(100vw - 80px)}#kh{flex-wrap:wrap}
  body:has(#pv:not([hidden]),#lm:not([hidden]),#cb:not([hidden])) #pathDesk{display:none}
@@ -207,7 +207,7 @@ body:has(#infoPanel:not([hidden])) #z{visibility:hidden}
 #pv #reqMenu{color:var(--ac)}
 @media(max-width:560px){
  #ft .of{display:none}
- #ft{gap:10px;font-size:11px;padding:0 8px}
+ #ft{gap:clamp(5px,2vw,10px);font-size:11px;padding:0 6px}
 }
 /* One thumb-sized origin for the mobile map tools. */
 #orbit{display:none}
@@ -278,5 +278,4 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
  body>#lightBtn{position:fixed;display:grid;place-items:center;top:16px;right:14px;width:46px;height:46px;background:var(--p);color:#ffd98a;border:1px solid var(--ln);border-radius:50%;z-index:3}
  body>#lightBtn[aria-pressed=true]{background:#f5df9e;color:#14272a}
  #coach{top:102px;left:14px;font-size:13px;max-width:calc(100vw - 28px)}
- #ft #reqMap{display:none}
 }
