@@ -22,8 +22,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:
 #l{position:absolute;bottom:calc(100% + 10px);left:0;width:360px;max-height:min(48dvh,calc(100dvh - var(--keyboard,0px) - 128px));overscroll-behavior:contain}
 #l li{min-height:44px}
 #c{position:fixed;top:140px;left:3vw;width:355px;max-height:calc(100dvh - 265px);border-radius:18px;padding:22px}
-#c h1,#lm h2{font:normal 27px/1.15 Georgia,serif}
-#c summary{cursor:pointer}#c .intro{font-size:17px;line-height:1.45}
+:is(#c,#infoPanel) h1,#lm h2{font:normal 27px/1.15 Georgia,serif}
+:is(#c,#infoPanel) summary{cursor:pointer}#c .intro{font-size:17px;line-height:1.45}
 #pv,#lm{position:fixed;top:auto;bottom:var(--popup);right:calc(50% - 300px);left:auto;width:320px;overflow:auto;overscroll-behavior:contain;min-height:0;max-height:calc(100dvh - var(--popup) - 20px);z-index:6;background:#142829fa}
 #lm{width:352px;padding:20px}#lm h2{margin-bottom:10px}
 #lm .sw{padding:0 6px;border-radius:8px}
@@ -84,7 +84,7 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  body:has(#pv:not([hidden]),#lm:not([hidden]),#cb:not([hidden])) #pathDesk{display:none}
 }
 @media(max-height:550px){:root{--dock:10px}#mast small,#hint,#ft{display:none}#c{max-height:66dvh;top:auto;bottom:0}#z{bottom:86px}}
-#c summary{padding-block:10px}
+:is(#c,#infoPanel) summary{padding-block:10px}
 #c .intro{margin-top:12px}
 #pv button:focus-visible{outline-offset:-2px}
 @media(max-width:365px){#mast strong{font-size:27px}#tl #vb,#tl #ly{padding:0 5px;min-width:53px}#tl #s svg{display:none}}
@@ -92,10 +92,6 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
 #hint{max-width:calc(100vw - 44px);margin:0 auto 10px;text-wrap:balance}
 @media(max-width:500px){#compare{gap:2px}#compare button{padding:0 10px;font-size:13px}}
 @media(max-width:350px){#compare button{padding:0 6px;font-size:12px}}
-@media(min-width:1100px){
- #lm{right:3vw;bottom:var(--popup);max-height:calc(100dvh - var(--popup) - 92px)}
- body:has(#lm:not([hidden])) #z{visibility:hidden}
-}
 @media(max-width:760px){
  #lm{max-height:min(52dvh,calc(100dvh - var(--popup) - 20px))}
  #lm h2{font-size:22px;margin-bottom:4px}
@@ -162,5 +158,16 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
 }
 
 @media(max-width:460px){#mast strong{font-size:clamp(23px,calc(10vw - 8px),33px)}}
-#c p.reading{margin:6px 0 10px;color:#d4e1dc;font-size:14px;line-height:1.45}
-#c .reading b{color:var(--ink);font-weight:600}
+:is(#c,#infoPanel) p.reading{margin:6px 0 10px;color:#d4e1dc;font-size:14px;line-height:1.45}
+:is(#c,#infoPanel) .reading b{color:var(--ink);font-weight:600}
+
+#infoPanel{--panel-top:86px;--panel-bottom:18px;position:fixed;z-index:7;top:var(--panel-top);right:3vw;width:370px;max-height:calc(100dvh - var(--panel-top) - var(--panel-bottom));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:22px;border-radius:18px}
+#alerts[aria-expanded=true]{box-shadow:0 0 0 3px #faf6e950}
+body:has(#infoPanel:not([hidden])) #z{visibility:hidden}
+@media(max-width:1460px){
+ #infoPanel{--panel-bottom:var(--popup)}
+ body:has(#infoPanel:not([hidden])) #pathDesk{visibility:hidden}
+}
+@media(max-width:760px){
+ #infoPanel{--panel-top:72px;right:14px;width:min(370px,100vw - 28px);padding:18px}
+}

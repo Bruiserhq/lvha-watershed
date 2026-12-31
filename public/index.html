@@ -13,10 +13,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #s{display:flex;align-items:center;padding-left:16px;color:var(--mut)}#q{flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;height:52px;padding:0 0 0 12px;color:var(--ink)}#q::placeholder{color:var(--mut)}#s:focus-within{box-shadow:0 0 0 2px var(--ac),0 10px 30px #0006}
 #x{width:48px;height:48px;font-size:22px}
 #l{margin:0;padding:6px;list-style:none;max-height:50dvh;overflow:auto}#l li{padding:11px 12px;border-radius:10px;cursor:pointer}#l li:hover,#l li[aria-selected=true]{background:var(--hov)}
-#c{padding:20px;position:relative;overflow:auto;max-height:calc(100dvh - 210px);scrollbar-width:thin}#c h1{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 36px 6px 0;font-weight:650;text-wrap:balance}#c h2{font-size:15px;margin:0 0 10px;font-weight:600;display:flex;gap:9px;align-items:center}#c h2 i{width:10px;height:10px;border-radius:50%;flex:none}#c p{margin:0 0 12px}
-#cx,#lx{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:22px;color:var(--mut)}
+#c{padding:20px;position:relative;overflow:auto;max-height:calc(100dvh - 210px);scrollbar-width:thin}:is(#c,#infoPanel) h1{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 36px 6px 0;font-weight:650;text-wrap:balance}#c h2{font-size:15px;margin:0 0 10px;font-weight:600;display:flex;gap:9px;align-items:center}#c h2 i{width:10px;height:10px;border-radius:50%;flex:none}:is(#c,#infoPanel) p{margin:0 0 12px}
+#cx,#lx,#infoClose{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--ln)}dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.f{font-size:13px;color:var(--mut);margin:0!important}#c img{width:100%;display:block;margin:6px 0 12px;border-radius:8px}#c h3{font-size:14px;font-weight:600;margin:14px 0 0}
+.f{font-size:13px;color:var(--mut);margin:0!important}:is(#c,#infoPanel) img{width:100%;display:block;margin:6px 0 12px;border-radius:8px}:is(#c,#infoPanel) h3{font-size:14px;font-weight:600;margin:14px 0 0}
 #c input{width:100%;font:inherit;font-size:16px;height:44px;border:1px solid #ffffff40;border-radius:10px;padding:0 12px;background:none;color:inherit}.bt{display:flex;gap:8px;margin:12px 0}.bt button,.go{flex:1;min-height:44px;border-radius:12px;font-weight:600;background:var(--hov)}.bt .go,.go{background:var(--ac);color:#07202f}.bt button:disabled{opacity:.45;cursor:default}#c .dl{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ln);min-height:44px}#c .dl button{min-height:44px;padding:0 4px 0 12px;color:var(--ac)}
 /* conditions and layers */
 #tr{position:fixed;right:16px;top:16px;display:flex;gap:10px;z-index:3}#tr button{height:52px;padding:0 18px;font-weight:600;display:flex;align-items:center;gap:10px}#tr .w:hover,#z button:hover,#bar button:hover{background-color:#222c33}
@@ -38,7 +38,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 /* charts */
 .rg{display:flex;gap:4px;margin:16px 0 6px;background:var(--hov);border-radius:12px;padding:4px}.rg button{flex:1;min-height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut)}.rg button[aria-pressed=true]{background:#ffffff26;color:var(--ink)}
 .ct{margin:14px 0 0}.ct h3{margin:0!important;display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ct h3 span{font-weight:400;font-size:13px;color:var(--mut);text-align:right}.ct svg{display:block;width:100%;height:auto;touch-action:pan-y;--rain:#338ced;--level:#338ced;--flow:#9887ef;--gust:#0aac23;--temp:#e76624;--hum:#9887ef;--bar:#a9b8ca}.ct svg text{font-size:11px;fill:var(--mut)}.ct .g{stroke:#ffffff22;stroke-width:1}.ct .th{stroke:#eb6263;stroke-width:1.5;stroke-dasharray:5 4}.ct .cx{stroke:#e2e8f0;stroke-width:1}
-#c details{margin:14px 0 8px}#c summary{cursor:pointer;min-height:40px;line-height:40px;font-weight:600}#c table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#c th{font-weight:600;color:var(--mut)}#c th,#c td{text-align:right;padding:6px 0 6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}#c th:first-child,#c td:first-child{text-align:left;padding-left:0}#c .tw{overflow-x:auto}
+:is(#c,#infoPanel) details{margin:14px 0 8px}:is(#c,#infoPanel) summary{cursor:pointer;min-height:40px;line-height:40px;font-weight:600}#c table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#c th{font-weight:600;color:var(--mut)}#c th,#c td{text-align:right;padding:6px 0 6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}#c th:first-child,#c td:first-child{text-align:left;padding-left:0}#c .tw{overflow-x:auto}
 /* comments and sources */
 #cb{position:fixed;z-index:5;width:320px;padding:18px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}#cb h1{font-size:17px;margin:0 40px 2px 0;font-weight:650;line-height:1.3}#cb p{margin:0 0 12px}#cb .tx{white-space:pre-wrap;overflow-wrap:anywhere}#cb .bx{position:absolute;right:6px;top:6px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 #cb label{display:block;font-size:13px;color:var(--mut);margin:0 0 10px}#cb input,#cb select,#cb textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:#0d1317;border:1px solid #ffffff40;border-radius:10px;padding:0 12px;height:44px}#cb textarea{height:88px;padding:10px 12px;resize:vertical}#cb .go{width:100%}#cb .go:disabled{opacity:.5}#cb .er{color:#ffb4a9}#cb .nv{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);margin-top:12px;padding-top:4px;font-size:13px;color:var(--mut)}#cb .nv button{min-width:44px;min-height:44px;color:var(--ac)}
@@ -49,11 +49,11 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 @media(max-width:760px){#bar>button{flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:12px;height:54px;padding:0 13px}#k,#z{bottom:114px}#cb{left:0!important;right:0;top:auto!important;bottom:0;width:auto;border-radius:22px 22px 0 0;z-index:7;max-height:80dvh}}
 @media(max-width:370px){#bar>button{padding:0 9px;font-size:11.5px}#bar svg{width:17px;height:17px}#k{right:70px}#kh{flex-wrap:wrap}#tr button{padding:0 11px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#c .src{list-style:none;margin:10px 0 0;padding:0}#c .src li{padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.45}#c .src b{display:block;font-weight:600;margin-bottom:1px}
+:is(#c,#infoPanel) .src{list-style:none;margin:10px 0 0;padding:0}:is(#c,#infoPanel) .src li{padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.45}:is(#c,#infoPanel) .src b{display:block;font-weight:600;margin-bottom:1px}
 #tl{display:flex;gap:10px}#tl #s{flex:1;min-width:0}#ab{width:52px;height:52px;flex:none;display:grid;place-items:center}#ab:hover{background-color:#222c33}#ab[aria-expanded=true]{color:var(--ac)}#q{min-width:0}
-#c .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
-#c .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
-#c .so summary:before{content:'▸'}#c .so[open] summary:before{content:'▾'}
+:is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
+:is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
+:is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
 </style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
@@ -89,7 +89,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
   <button id="endTrace" aria-label="Clear water">×</button>
  </div>
 </section>
-<div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
+<div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" aria-controls="infoPanel" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
 <ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
 <div id="tr"><button id="ly" aria-expanded="false" aria-controls="lm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>Layers</button></div>
 <section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><button id="allData" class="sw" role="switch" aria-checked="false"><span>Show all data</span><b></b></button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
@@ -98,10 +98,11 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Could drain to this address</div></div>
 <div id="bar" class="w" role="group" aria-label="Map tools"><button id="vb" aria-expanded="false" aria-controls="pv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Views</button><button id="dt" aria-pressed="false" aria-label="Mark a ditch on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/></svg>Add ditch</button><div id="pv" class="w" hidden></div><button id="an" class="sw" role="switch" aria-checked="true"><span>Animation</span><b></b></button></div>
 <div id="z" class="w"><button id="cm" title="Show and add comments" aria-pressed="false" aria-label="Show and add comments" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg></button><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
-<button id="alerts" aria-controls="c">
+<button id="alerts" aria-controls="infoPanel" aria-expanded="false">
  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 14 4 15 3 17h18c-1-2-2.5-3-2.5-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1.5"/></svg>
  Local alerts<span id="alertCount" hidden></span>
 </button>
+<section id="infoPanel" class="w" aria-labelledby="infoTitle" hidden></section>
 <footer id="ft"><span class="o">Illustration only · Emergency 911</span><button id="limits">Map limits</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="runoff.js"></script>
@@ -409,7 +410,7 @@ const weather=()=>{
  button.title=first?.event||(!alerts&&!checking?'Check official alerts':'Weather and alerts');
  button.setAttribute('aria-label','Local alerts · '+(first?alerts.length+' active · ':'')+button.title);
  const panel=$('weather');
- if(!panel||$('c').hidden)return;
+ if(!panel||$('infoPanel').hidden)return;
  const checked=live?new Date(live.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}):'';
  const status=!live?(checking?'Checking weather…':'Weather unavailable. Check official alerts above.'):!current?'Weather data is out of date. Last checked '+checked+' PT.':!alerts?'Weather alerts unavailable.': 'Checked '+checked+' PT';
  const weatherRows=items=>items.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
@@ -418,18 +419,38 @@ const weather=()=>{
   +GO(forecast,'National Weather Service forecast and alerts')
   +(current?`<dl>${weatherRows(live.rows)}</dl><p class="f">Miller Creek has no live gauge. Other creeks can rise at different times.</p>`+(live.errors?.some(e=>e.startsWith('forecast '))?'':fcBars()):'');
 };
+// Header menus float over the map without changing the camera or selected place.
+const infoPanel=$('infoPanel');
+function closeInfo(focus=false){
+ if(infoPanel.hidden)return;
+ const trigger=$(infoPanel.dataset.trigger);
+ trigger.setAttribute('aria-expanded',false);
+ infoPanel.hidden=true;
+ if(focus)trigger.focus({preventScroll:true});
+}
+function toggleInfo(id,title,content){
+ const same=!infoPanel.hidden&&infoPanel.dataset.trigger===id;
+ closeInfo();
+ if(same)return;
+ pvo(false);lmo(false);list([]);
+ infoPanel.dataset.trigger=id;
+ infoPanel.innerHTML='<h1 id="infoTitle">'+title+'</h1><button id="infoClose" aria-label="Close">×</button>'+content;
+ infoPanel.hidden=false;
+ infoPanel.scrollTop=0;
+ $(id).setAttribute('aria-expanded',true);
+ $('infoClose').onclick=()=>closeInfo(true);
+ $('infoClose').focus({preventScroll:true});
+}
 $('alerts').onclick=()=>{
- if(!$('c').hidden&&$('weather')){shut();return}
- card(`<h1>Weather &amp; alerts</h1>${official}<p>${emergency}</p><div id="weather"></div>
+ toggleInfo('alerts','Weather &amp; alerts',`${official}<p>${emergency}</p><div id="weather"></div>
  <details class="so"><summary>Rain gauges and hillside sensors</summary>
  ${GO('https://marin.onerain.com/','Marin County gauges')}${GO('https://doi.org/10.5066/P13T8KQH','USGS Big Rock Ridge sensors')}
  ${hillPanel()}</details>`);
- $('c').scrollTop=0;
  weather();
 };
-$('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();return}
+$('ab').onclick=()=>{
  const X=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,B='https://github.com/Bruiserhq/lvha-watershed/blob/main/build/',C='https://gisopendata.marincounty.gov/datasets/',I=(t,d)=>`<li><b>${t}</b>${d}</li>`;
- card(`<h1>About this map</h1><p><strong>Assume this map is wrong.</strong> This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p>
+ toggleInfo('ab','About this map',`<p><strong>Assume this map is wrong.</strong> This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p>
  <p>Coral and amber mark homes where more hillside water could flow if drains fail. That’s a guess based on slope. Missing pipes or walls can change the path.</p>
  <p>A home without a color may still be at risk. Never use this map to decide whether to stay or leave.</p>
  ${official}<p>${emergency}</p>
@@ -448,7 +469,8 @@ $('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();ret
 +(M.area?I('Flood zones',X('https://msc.fema.gov/portal/home','FEMA Flood Map Service Center')):I('Past street damage',`${X('https://www.lvha.org/emergency-response/','LVHA landslide guide, Dec 2021')} (member sign-in, street-level only, not individual homes)`))
 +I('Live weather, sensors, and gauges',[['https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael-0','USGS Big Rock Ridge sensors'],['https://forecast.weather.gov/MapClick.php?lat=38.032&lon=-122.577','National Weather Service'],['https://marin.onerain.com/','Marin County OneRain'],['https://waterdata.usgs.gov/','USGS Water Data'],['https://water.noaa.gov/','NOAA Water Prediction'],['https://mesonet.agron.iastate.edu/','Iowa Mesonet'],['https://www.wunderground.com/dashboard/pws/KCASANRA852','Weather Underground KCASANRA852']].map(q=>X(...q)).join(', '))
 +(M.area?'':I('Slide locations',X(B+'build3.py#L92','2006 and 2019 (approximate)')))
-+I('Full code and method',X('https://github.com/Bruiserhq/lvha-watershed','GitHub repository'))+'</ul></details>');$('c').scrollTop=0;$('ab').setAttribute('aria-expanded','true')};new MutationObserver(()=>$('ab').setAttribute('aria-expanded',!$('c').hidden&&!!$('c').querySelector('.src'))).observe($('c'),{attributes:true,attributeFilter:['hidden'],childList:true});
++I('Full code and method',X('https://github.com/Bruiserhq/lvha-watershed','GitHub repository'))+'</ul></details>');
+};
 const pull=async()=>{
  if(pull.pending)return;
  pull.pending=true;
@@ -700,7 +722,7 @@ function clearDrops(){
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
 $('lx').onclick=()=>{lmo(false);$('ly').focus()};
-addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(!infoPanel.hidden)closeInfo(true);else if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
 // Short camera moves, anchored to named features in the model.
 function resetView(){
  wetSet(false);if(dig)digOff();if(cmOn)cmMode(false);cbShut();clear();say('');lmo(false);pvo(false);
@@ -912,6 +934,10 @@ $('ly').onclick=()=>{pvo(false);list([]);lmo($('lm').hidden)};
 $('q').addEventListener('focus',()=>{pvo(false);lmo(false);wetSet(false)});
 document.addEventListener('pointerdown',e=>{
  const inside=id=>$(id).contains(e.target);
+ if(!infoPanel.hidden&&!inside('infoPanel')&&!inside('alerts')&&!inside('ab')){
+  closeInfo();
+  if(e.target===canvas){dn=null;e.stopPropagation();return}
+ }
  if(!inside('pv')&&!inside('vb'))pvo(false);
  if(!inside('lm')&&!inside('ly'))lmo(false);
  if(!inside('s')&&!inside('l'))list([]);
