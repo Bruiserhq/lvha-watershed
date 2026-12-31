@@ -1041,6 +1041,25 @@ const glide=(()=>{
  const random=(a,b)=>a+Math.random()*(b-a);
  const turn=2*Math.PI;
  let start=0,span=0,x,z,r,y,phase,side,period,count;
+ let swooper,begin,duration,drop;
+ // Plan one low pass per visit. Sample the route once so the bird clears
+ // the whole ridge without bobbing up and down over every contour.
+ function planPass(){
+  swooper=Math.random()<.5?0:2;
+  const b=flock[swooper],orbit=r*b.radius;
+  duration=Math.min(random(16,21),span-b.delay-8);
+  begin=random(b.delay+3,span-duration-4);
+  const clearance=M.area?14:40;
+  drop=Math.min(M.area?42:130,orbit*.58);
+  for(let j=1;j<160;j++){
+   const u=j/160,age=begin+duration*u-b.delay;
+   const a=phase+b.angle+side*age*turn*b.pace/period;
+   const ground=ht(x+orbit*Math.cos(a),z+orbit*Math.sin(a));
+   const high=y+r*(.12*age/period+swooper*.14);
+   drop=Math.min(drop,(high-ground-clearance)/Math.sin(Math.PI*u)**2);
+  }
+  drop=Math.max(0,drop);
+ }
  function thermal(){
   x=M.area?random(2780,2930):random(-360,840);
   z=M.area?random(1970,2100):random(-1380,-920);
@@ -1054,6 +1073,7 @@ const glide=(()=>{
   count=Math.random()<.5?3:4;
   phase=random(0,turn);side=Math.random()<.5?-1:1;
   period=random(34,46);span=period*random(.85,1.35);
+  planPass();
  }
  return now=>{
   for(const b of flock)b.bird.visible=false;
@@ -1067,9 +1087,13 @@ const glide=(()=>{
   const {bird,angle,delay,radius,pace}=flock[i],age=t-delay;
   if(age<0)continue;
   const a=phase+angle+side*age*turn*pace/period;
-  bird.position.set(x+r*radius*Math.cos(a),y+r*(.12*age/period+i*.14),z+r*radius*Math.sin(a));
-  bird.rotation.set(.025*Math.sin(t*.8),(side+1)*Math.PI/2-a,
-   -side*.21+.09*Math.sin(age*1.4)+.05*Math.sin(age*2.1),'YXZ');
+  const u=i===swooper?THREE.MathUtils.clamp((t-begin)/duration,0,1):0;
+  const dip=Math.sin(Math.PI*u)**2;
+  const climb=.12*r/period-drop*Math.PI/duration*Math.sin(turn*u);
+  const pitch=Math.atan2(climb,r*radius*turn*pace/period);
+  bird.position.set(x+r*radius*Math.cos(a),y+r*(.12*age/period+i*.14)-drop*dip,z+r*radius*Math.sin(a));
+  bird.rotation.set(pitch+.025*Math.sin(t*.8),(side+1)*Math.PI/2-a,
+   -side*(.21+.24*dip)+.09*Math.sin(age*1.4)+.05*Math.sin(age*2.1),'YXZ');
   // Keep the silhouette tiny even when the camera moves close to the ridge.
   const distance=cam.position.distanceTo(bird.position);
   const unitsPerPixel=distance*Math.tan(cam.fov*Math.PI/360)*2/innerHeight;
