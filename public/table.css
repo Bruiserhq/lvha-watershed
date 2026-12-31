@@ -286,6 +286,7 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
 @media(max-width:760px){
  body>#lightBtn{position:fixed;display:grid;place-items:center;top:16px;right:14px;width:46px;height:46px;background:var(--p);color:#ffd98a;border:1px solid var(--ln);border-radius:50%;z-index:3}
  body>#lightBtn[aria-pressed=true]{background:#f5df9e;color:#14272a}
+ #coach.belowRidge{top:clamp(148px,21dvh,220px)}
  #coach{top:102px;left:14px;font-size:13px;max-width:calc(100vw - 28px)}
 }
 
