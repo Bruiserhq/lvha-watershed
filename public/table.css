@@ -40,7 +40,19 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:
 #z #cm[aria-pressed=true]{background:var(--ac);color:#142829}
 #pv #dt{color:var(--ac)}
 #pv #dt:after{content:none}
-#alerts[data-active=true]:before{content:'';display:inline-block;vertical-align:middle;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#ffd492}
+#alerts{position:fixed;top:30px;right:calc(3vw + 56px);display:flex;align-items:center;gap:8px;height:46px;padding:0 17px;border-radius:24px;background:var(--ink);color:#14272a;font-size:15px;font-weight:650;box-shadow:0 3px 14px #0003}
+#alerts:hover{background:#fff}
+#alerts[data-active=true]{background:#ffcf83;color:#37240c}
+#alertCount{background:#392606;color:#fff5dc;border-radius:20px;padding:0 5px;min-width:21px;line-height:21px;font-size:13px}
+@media(max-width:760px){
+ #alerts{top:16px;right:68px;padding:0 12px;gap:6px;font-size:14px}
+ #alerts .i{width:18px;height:18px}
+}
+@media(max-width:460px){
+ #alertCount{position:absolute;right:-3px;top:-5px;box-shadow:0 0 0 2px #ffcf83}
+ #alerts{padding:0 10px;gap:5px;font-size:13px}
+}
+@media(max-width:365px){#alerts .i{display:none}}
 body:has(#pv:not([hidden]),#lm:not([hidden]),#l:not([hidden]),#cb:not([hidden])) #pathDesk{display:none}
 #tr,#bar{display:none}
 #pathDesk{position:fixed;bottom:var(--popup);left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:96vw;z-index:2}
@@ -144,3 +156,5 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
   45%{background:#a4e1ed;color:#14272a;box-shadow:0 0 0 7px #a4e1ed38;transform:scale(1.04)}
  }
 }
+
+@media(max-width:460px){#mast strong{font-size:clamp(23px,calc(10vw - 8px),33px)}}
