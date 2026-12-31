@@ -13,10 +13,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #s{display:flex;align-items:center;padding-left:16px;color:var(--mut)}#q{flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;height:52px;padding:0 0 0 12px;color:var(--ink)}#q::placeholder{color:var(--mut)}#s:focus-within{box-shadow:0 0 0 2px var(--ac),0 10px 30px #0006}
 #x{width:48px;height:48px;font-size:22px}
 #l{margin:0;padding:6px;list-style:none;max-height:50dvh;overflow:auto}#l li{padding:11px 12px;border-radius:10px;cursor:pointer}#l li:hover,#l li[aria-selected=true]{background:var(--hov)}
-#c{padding:20px;position:relative;overflow:auto;max-height:calc(100dvh - 210px);scrollbar-width:thin}#c h1{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 36px 6px 0;font-weight:650;text-wrap:balance}#c h2{font-size:15px;margin:0 0 10px;font-weight:600;display:flex;gap:9px;align-items:center}#c h2 i{width:10px;height:10px;border-radius:50%;flex:none}#c p{margin:0 0 12px}
-#cx,#lx{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:22px;color:var(--mut)}
+#c{padding:20px;position:relative;overflow:auto;max-height:calc(100dvh - 210px);scrollbar-width:thin}:is(#c,#infoPanel) h1{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 36px 6px 0;font-weight:650;text-wrap:balance}#c h2{font-size:15px;margin:0 0 10px;font-weight:600;display:flex;gap:9px;align-items:center}#c h2 i{width:10px;height:10px;border-radius:50%;flex:none}:is(#c,#infoPanel) p{margin:0 0 12px}
+#cx,#lx,#infoClose{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--ln)}dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.f{font-size:13px;color:var(--mut);margin:0!important}#c img{width:100%;display:block;margin:6px 0 12px;border-radius:8px}#c h3{font-size:14px;font-weight:600;margin:14px 0 0}
+.f{font-size:13px;color:var(--mut);margin:0!important}:is(#c,#infoPanel) img{width:100%;display:block;margin:6px 0 12px;border-radius:8px}:is(#c,#infoPanel) h3{font-size:14px;font-weight:600;margin:14px 0 0}
 #c input{width:100%;font:inherit;font-size:16px;height:44px;border:1px solid #ffffff40;border-radius:10px;padding:0 12px;background:none;color:inherit}.bt{display:flex;gap:8px;margin:12px 0}.bt button,.go{flex:1;min-height:44px;border-radius:12px;font-weight:600;background:var(--hov)}.bt .go,.go{background:var(--ac);color:#07202f}.bt button:disabled{opacity:.45;cursor:default}#c .dl{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ln);min-height:44px}#c .dl button{min-height:44px;padding:0 4px 0 12px;color:var(--ac)}
 /* conditions and layers */
 #tr{position:fixed;right:16px;top:16px;display:flex;gap:10px;z-index:3}#tr button{height:52px;padding:0 18px;font-weight:600;display:flex;align-items:center;gap:10px}#tr .w:hover,#z button:hover,#bar button:hover{background-color:#222c33}
@@ -38,7 +38,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 /* charts */
 .rg{display:flex;gap:4px;margin:16px 0 6px;background:var(--hov);border-radius:12px;padding:4px}.rg button{flex:1;min-height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut)}.rg button[aria-pressed=true]{background:#ffffff26;color:var(--ink)}
 .ct{margin:14px 0 0}.ct h3{margin:0!important;display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ct h3 span{font-weight:400;font-size:13px;color:var(--mut);text-align:right}.ct svg{display:block;width:100%;height:auto;touch-action:pan-y;--rain:#338ced;--level:#338ced;--flow:#9887ef;--gust:#0aac23;--temp:#e76624;--hum:#9887ef;--bar:#a9b8ca}.ct svg text{font-size:11px;fill:var(--mut)}.ct .g{stroke:#ffffff22;stroke-width:1}.ct .th{stroke:#eb6263;stroke-width:1.5;stroke-dasharray:5 4}.ct .cx{stroke:#e2e8f0;stroke-width:1}
-#c details{margin:14px 0 8px}#c summary{cursor:pointer;min-height:40px;line-height:40px;font-weight:600}#c table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#c th{font-weight:600;color:var(--mut)}#c th,#c td{text-align:right;padding:6px 0 6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}#c th:first-child,#c td:first-child{text-align:left;padding-left:0}#c .tw{overflow-x:auto}
+:is(#c,#infoPanel) details{margin:14px 0 8px}:is(#c,#infoPanel) summary{cursor:pointer;min-height:40px;line-height:40px;font-weight:600}#c table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#c th{font-weight:600;color:var(--mut)}#c th,#c td{text-align:right;padding:6px 0 6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}#c th:first-child,#c td:first-child{text-align:left;padding-left:0}#c .tw{overflow-x:auto}
 /* comments and sources */
 #cb{position:fixed;z-index:5;width:320px;padding:18px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}#cb h1{font-size:17px;margin:0 40px 2px 0;font-weight:650;line-height:1.3}#cb p{margin:0 0 12px}#cb .tx{white-space:pre-wrap;overflow-wrap:anywhere}#cb .bx{position:absolute;right:6px;top:6px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 #cb label{display:block;font-size:13px;color:var(--mut);margin:0 0 10px}#cb input,#cb select,#cb textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:#0d1317;border:1px solid #ffffff40;border-radius:10px;padding:0 12px;height:44px}#cb textarea{height:88px;padding:10px 12px;resize:vertical}#cb .go{width:100%}#cb .go:disabled{opacity:.5}#cb .er{color:#ffb4a9}#cb .nv{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);margin-top:12px;padding-top:4px;font-size:13px;color:var(--mut)}#cb .nv button{min-width:44px;min-height:44px;color:var(--ac)}
@@ -49,11 +49,11 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 @media(max-width:760px){#bar>button{flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:12px;height:54px;padding:0 13px}#k,#z{bottom:114px}#cb{left:0!important;right:0;top:auto!important;bottom:0;width:auto;border-radius:22px 22px 0 0;z-index:7;max-height:80dvh}}
 @media(max-width:370px){#bar>button{padding:0 9px;font-size:11.5px}#bar svg{width:17px;height:17px}#k{right:70px}#kh{flex-wrap:wrap}#tr button{padding:0 11px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#c .src{list-style:none;margin:10px 0 0;padding:0}#c .src li{padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.45}#c .src b{display:block;font-weight:600;margin-bottom:1px}
+:is(#c,#infoPanel) .src{list-style:none;margin:10px 0 0;padding:0}:is(#c,#infoPanel) .src li{padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.45}:is(#c,#infoPanel) .src b{display:block;font-weight:600;margin-bottom:1px}
 #tl{display:flex;gap:10px}#tl #s{flex:1;min-width:0}#ab{width:52px;height:52px;flex:none;display:grid;place-items:center}#ab:hover{background-color:#222c33}#ab[aria-expanded=true]{color:var(--ac)}#q{min-width:0}
-#c .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
-#c .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
-#c .so summary:before{content:'▸'}#c .so[open] summary:before{content:'▾'}
+:is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
+:is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
+:is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
 </style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
@@ -80,16 +80,19 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
   </footer>
  </div>
 </dialog>
-<button id="mast" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
+<div id="mast">
+ <button id="overview" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
+ <a id="backValley" href="./" hidden><span aria-hidden="true">←</span> Return to Lucas Valley</a>
+</div>
 <section id="pathDesk" aria-label="Follow the water">
- <span id="hint" aria-live="polite">Tap a hill to trace one path. Hold to grow a rain cloud.</span>
+ <span id="hint" aria-live="polite">Tap for raindrop. Hold for shower.</span>
  <div id="compare" class="w" hidden>
   <button aria-pressed="true">Drains working</button>
   <button aria-pressed="false">Drains blocked</button>
   <button id="endTrace" aria-label="Clear water">×</button>
  </div>
 </section>
-<div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
+<div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" aria-controls="infoPanel" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
 <ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
 <div id="tr"><button id="ly" aria-expanded="false" aria-controls="lm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>Layers</button></div>
 <section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><button id="allData" class="sw" role="switch" aria-checked="false"><span>Show all data</span><b></b></button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
@@ -98,7 +101,12 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Could drain to this address</div></div>
 <div id="bar" class="w" role="group" aria-label="Map tools"><button id="vb" aria-expanded="false" aria-controls="pv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Views</button><button id="dt" aria-pressed="false" aria-label="Mark a ditch on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/></svg>Add ditch</button><div id="pv" class="w" hidden></div><button id="an" class="sw" role="switch" aria-checked="true"><span>Animation</span><b></b></button></div>
 <div id="z" class="w"><button id="cm" title="Show and add comments" aria-pressed="false" aria-label="Show and add comments" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg></button><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
-<footer id="ft"><span class="o">Illustration only · Emergency 911</span><button id="limits">Map limits</button><button id="alerts">Local alerts</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
+<button id="alerts" aria-controls="infoPanel" aria-expanded="false">
+ <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 14 4 15 3 17h18c-1-2-2.5-3-2.5-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1.5"/></svg>
+ Local alerts<span id="alertCount" hidden></span>
+</button>
+<section id="infoPanel" class="w" aria-labelledby="infoTitle" hidden></section>
+<footer id="ft"><span class="o">Illustration only · Emergency 911</span><button id="limits">Map limits</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="runoff.js"></script>
 <script>{
@@ -164,8 +172,10 @@ const overlayFade={value:1};
 const ribs=L=>{const v=[],q=[],c=[],id=[];for(const r of L){const o=v.length/3;for(const k of r.v)v.push(k);r.q.forEach(k=>{q.push(k);c.push(...r.col)});r.id.forEach(k=>id.push(k+o))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('q',new THREE.Float32BufferAttribute(q,1));g.setAttribute('c',new THREE.Float32BufferAttribute(c,3));g.setIndex(id);return new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{t:T,g:GL,an:AN,opacity:{value:1}},transparent:true,depthWrite:false,side:2,vertexShader:`attribute float q;attribute vec3 c;varying float k;varying vec3 h;void main(){k=q;h=c;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float t,g,an,opacity;varying float k;varying vec3 h;void main(){float r=fract(k/110.-t*.22),f=an*smoothstep(.2,.7,r)*(1.-smoothstep(.7,1.,r));gl_FragColor=vec4(mix(h*(1.+.2*g),vec3(1.),f*.26),(.84+.1*f)*opacity);}`}))};
 const streams=ribs(M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>rib(c.p,Math.min(8,1+Math.log2(1+c.a)*.62),c.m?[.20,.77,.99]:[.32,.74,.91],1.7)));
 sc.add(streams);
-const drains=new THREE.Group();sc.add(drains);{const m=ribs(M.pipes.map(p=>rib(p,1.3,[.42,.46,.5],2.2)));m.renderOrder=1;drains.add(m);const d=ribs(M.dit.map(p=>rib(p[1],1.2,[1,.86,.2],2.6)));d.renderOrder=2;drains.add(d);
-const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.inlets.flatMap(i=>[i[0],ht(i[0],i[1])+5,i[1]]),3));const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d');q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#fff';q.fill();q.lineWidth=6;q.strokeStyle='#202124';q.stroke();const n=new THREE.Points(g,new THREE.PointsMaterial({size:13*Math.min(devicePixelRatio,2),sizeAttenuation:false,map:new THREE.CanvasTexture(k),transparent:true,alphaTest:.3}));n.renderOrder=3;drains.add(n)}
+const drains=new THREE.Group();let inletDots;sc.add(drains);{const m=ribs(M.pipes.map(p=>rib(p,1.3,[.42,.46,.5],2.2)));m.renderOrder=1;drains.add(m);const d=ribs(M.dit.map(p=>rib(p[1],1.2,[1,.86,.2],2.6)));d.renderOrder=2;drains.add(d);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.inlets.flatMap(i=>[i[0],ht(i[0],i[1])+5,i[1]]),3));const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d');q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#fff';q.fill();q.lineWidth=6;q.strokeStyle='#202124';q.stroke();// Three.js already applies the renderer pixel ratio to point sizes.
+inletDots=new THREE.Points(g,new THREE.PointsMaterial({size:5,sizeAttenuation:false,map:new THREE.CanvasTexture(k),transparent:true,depthTest:false,depthWrite:false}));
+inletDots.renderOrder=3;drains.add(inletDots)}
 // moving water, shown in the neon view
 const wp=[];let dots=null;{const L=M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>{let l=0;const d=[0];for(let i=2;i<c.p.length;i+=2)d.push(l+=Math.hypot(c.p[i]-c.p[i-2],c.p[i+1]-c.p[i-1]));return{p:c.p,d,l}});for(const c of L)for(let n=0;n<Math.max(c.l>60?1:0,c.l/170|0);n++)wp.push({c,s:Math.random()*c.l,v:8+Math.random()*7});
 const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d'),e=q.createRadialGradient(16,16,0,16,16,16);e.addColorStop(0,'#fff');e.addColorStop(.35,'#7dd3fc');e.addColorStop(1,'#38bdf800');q.fillStyle=e;q.fillRect(0,0,32,32);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(wp.length*3),3));dots=new THREE.Points(g,new THREE.PointsMaterial({size:9,opacity:.55,map:new THREE.CanvasTexture(k),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));dots.frustumCulled=false;dots.renderOrder=4;dots.visible=false;sc.add(dots)}
@@ -182,8 +192,7 @@ M.labs.forEach(l=>put(l[0],l[1],l[2],14,near));M.places.filter(l=>!l[0].includes
 // address lookup
 const AB={mt:'mount',dr:'drive',ct:'court',rd:'road',ln:'lane',cir:'circle',ter:'terrace',wy:'way',ave:'avenue',av:'avenue',st:'street',pl:'place'},norm=s=>s.toLowerCase().replace(/,.*$/,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>AB[w]||w);
 const A=M.addr.map((a,i)=>({i,t:a[0],k:norm(a[0]),x:a[1],z:a[2],b:a[3],r:a[4],m:a[5],e:a[6],g:a[7],lv:a[8],up:a[9]||0,x10:a[10]||0,slug:norm(a[0]).join('-')}));
-const OS=norm('1 Orris Ter').slice(1).join('-');
-const find=q=>{const w=norm(q);if(!w.length)return[];return A.filter(a=>w.every((t,i)=>/^\d/.test(t)&&i==0?(w.length>1?a.k[0]==t:a.k[0].startsWith(t)):a.k.slice(1).some(k=>k.startsWith(t)))).sort((a,b)=>b.lv-a.lv||a.k.slice(1).join().localeCompare(b.k.slice(1).join())||parseInt(a.k[0])-parseInt(b.k[0])).slice(0,8).concat(!M.area&&w.some(t=>t.length>2&&'orris'.startsWith(t))?[{t:'Orris Terrace area',go:(/^\d+$/.test(w[0])?'?area=orris#'+w[0]+'-'+OS:'?area=orris')}]:[])};
+const find=q=>{const w=norm(q);if(!w.length)return[];return A.filter(a=>w.every((t,i)=>/^\d/.test(t)&&i==0?(w.length>1?a.k[0]==t:a.k[0].startsWith(t)):a.k.slice(1).some(k=>k.startsWith(t)))).sort((a,b)=>b.lv-a.lv||a.k.slice(1).join().localeCompare(b.k.slice(1).join())||parseInt(a.k[0])-parseInt(b.k[0])).slice(0,8)};
 const ST=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]],code=k=>k&1?D[k>>1]>>4:D[k>>1]&15;
 // Overwhelmed case: no ditches, pipes, curbs or gutters. Water spreads to every lower neighbor on the 6 m ground surface.
 // build/expose.py runs the same steps for the acreage and colors.
@@ -294,12 +303,14 @@ const cite=(a,h)=>{const[la,lo]=geo(a.x,a.z).map(v=>v.toFixed(6)),A1=(u,t)=>`<a 
  if(M.area)L.push(['FEMA flood rating',`FEMA flood map. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
  L.push(['Address',`${A1(CTY+new URLSearchParams({where:`Formatted LIKE '${a.t.toUpperCase().replace(/'/g,"''")}%'`,outFields:'Formatted,Parcel,Lat_Y,Long_X,UpdateDate',returnGeometry:'false',f:'html'}),'Marin County address record')}`]);
  return`<details class="so"><summary>Sources</summary><ul>${L.map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`};
-const pick=(a,jump)=>{if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(a.go){location.href=location.pathname+a.go;return}if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
+const pick=(a,jump)=>{if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
  pin=lb(a.t,17,1);pin.position.set(a.x,ht(a.x,a.z)+6,a.z);pin.renderOrder=9;sc.add(pin);if(a.b>=0)lift(a)
  const ac=upslope(a),h=past(a),near=!a.up&&a.r<=60,by=!a.up&&!near&&a.r<=150,acs=ac<1?'less than 1 acre':(ac<10?ac.toFixed(1).replace(/\.0$/,''):Math.round(ac))+(ac.toFixed(1)=='1.0'?' acre':' acres');
  const head=ac>=20?'Most exposed if drains fail':ac>=5?'Exposed if drains fail':near?'Beside a ditch or hillside channel':a.up?'On higher ground above Rubicon Creek':by?'Near a ditch or hillside channel':h?'Past mud or flooding on this street':ac>=1?'Some hillside water if drains fail':'Little hillside water reaches here';
  const why=ac>=5?'If ditches and pipes clog or overflow, water from the purple area can reach this home or its yard.':near?'Hill water runs right by this address. If the channel overflows, water and mud can reach it.':by?'A ditch or hillside channel runs close by. If it overflows or changes course, water and mud could reach this address.':h?'The ground slopes most hill water elsewhere, but this street has been hit before.':ac>=1?'If ditches and pipes clog or overflow, some water from the purple area can reach this address.':'Even with ditches and pipes blocked, the ground carries most hill water elsewhere. Street flooding can still happen.';
- card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach this home or yard.</p><button class="go" id="showSlope">Show me how</button><details><summary>More about this home</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
+ const tank=!M.area&&a.slug==='999-old-lucas-valley-road';
+ const passage=tank?'<a class="passage" href="?area=orris">Go to Orris Terrace <span aria-hidden="true">→</span></a>':'';
+ card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach ${tank?'the water tank':'this home or yard'}.</p><button class="go" id="showSlope">Show me how</button>${passage}<details><summary>More about this ${tank?'site':'home'}</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
  try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
 const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
 // stations and sensors
@@ -308,11 +319,11 @@ const badge=(t,v,c,f)=>{f=f||.5;const k=document.createElement('canvas'),g=k.get
 const SK={hill:'#c5221f',wx:'#00796b',creek:'#1a73e8'};
 const drawSt=()=>{while(stg.children.length){const o=stg.children[0];o.material.map.dispose();o.material.dispose();stg.remove(o)}for(const s of M_ST){const l=wx[s.id],o=badge(s.s,l&&l.v,SK[s.k],s.f);o.position.set(s.x,gh(s.x,s.z)+(s.up||6),s.z);o.renderOrder=6;o.userData.s=s;stg.add(o)}};
 const M_ST=[
-{id:'BALT2',k:'hill',s:'USGS slide sensors',t:'USGS slide sensors (BALT2)',x:486,z:-858,far:1,f:.88},
+{id:'BALT2',k:'hill',s:'USGS slide sensors',t:'USGS slide sensors (BALT2)',x:486,z:-858,far:1,f:.95},
 {id:'RG',k:'hill',s:'Rain gauge',t:'Rain gauge, BALT2',x:481,z:-861,sub:1,f:.85,p:'precip',d:'Measures rain on the slope. Placed from a USGS site photo, so it could be off by a few feet.'},
-{id:'UP',k:'hill',s:'Upper nest',t:'Upper sensor nest, BALT2',x:490,z:-864,sub:1,f:.15,p:'ppVWCus',d:'One groundwater pressure sensor at 118 cm and three soil moisture sensors at 25, 55 and 100 cm.'},
-{id:'LO',k:'hill',s:'Lower nest',t:'Lower sensor nest, BALT2',x:483,z:-853,sub:1,p:'ppVWCds',d:'One groundwater pressure sensor at 113 cm and two soil moisture sensors at 25 and 55 cm.'},
-{id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.12,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
+{id:'UP',k:'hill',s:'Upper nest',t:'Upper slope sensors (BALT2)',x:490,z:-864,sub:1,f:.15,p:'ppVWCus'},
+{id:'LO',k:'hill',s:'Lower nest',t:'Lower slope sensors (BALT2)',x:483,z:-853,sub:1,p:'ppVWCds'},
+{id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.05,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
 {id:'WU852',k:'wx',s:'LV-WeatherDog',t:'LV-WeatherDog home station (KCASANRA852)',x:286,z:160,d:'Its published position is rounded, so the marker can be a couple hundred feet off.'},
 {id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972},
 {id:'PG493',k:'wx',s:'South ridge',t:'Ridge south of the valley, PG&E station PG493',x:-3523,z:179},
@@ -344,12 +355,34 @@ let CH=[];const wire=()=>$('c').querySelectorAll('.ct').forEach(d=>{const c=CH[d
 const table=h=>{const D=new Map,cols=h.series.filter(s=>['rain','level','gust','temp'].includes(s.k)).slice(0,4);if(!cols.length)return'';cols.forEach((s,i)=>{for(const[t,v]of pts(s)){const k=dkey(t),r=D.get(k)||D.set(k,[]).get(k),q=r[i]||(r[i]={s:0,a:v,b:v});q.s+=v;q.a=Math.min(q.a,v);q.b=Math.max(q.b,v)}});
  const R=[...D].sort((a,b)=>a[0]<b[0]?1:-1);if(R.length<2)return'';const N={rain:'Rain',level:'High level',gust:'Top gust',temp:'Low to high'};return`<details><summary>Day by day</summary><div class="tw"><table><tr><th>Day</th>${cols.map(s=>`<th>${N[s.k]}</th>`).join('')}</tr>${R.map(([k,r])=>`<tr><td>${ds(Date.parse(k+'T20:00Z')/1e3,{weekday:'short',month:'numeric',day:'numeric'})}</td>${cols.map((s,i)=>{const q=r[i];return`<td>${!q?'\u2013':s.k=='rain'?nf(q.s,s.u):s.k=='temp'?Math.round(q.a)+' to '+Math.round(q.b)+'\u00b0F':nf(q.b,s.u)}</td>`}).join('')}</tr>`).join('')}</table></div></details>`};
 const rows=l=>`<dl>${l.rows.map(r=>`<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;
-const stDraw=()=>{const s=curS;if(!s)return;const l=wx[s.id],h=hist[s.id],top=$('c').scrollTop,open=!!$('c').querySelector('details[open]'),img=(n,t)=>`<h3>${t}</h3><a href="plots/${n}.png" target="_blank" rel="noopener"><img alt="${t}, USGS plot for the last two weeks" src="plots/${n}.png?${live?live.at:0}"></a>`;let H='';CH=[];
+const hillCharts={
+ precip:['Rain on the hillside','<b>Blue · left scale</b> shows rain intensity. At 40 mm/hour, 10 mm (0.4 inches) fell in 15 minutes.','<b>Green · right scale</b> tracks total rain since Oct 1. A rise of 100 mm means about 4 inches fell.'],
+ ppVWCus:['Upper slope','Moisture sensors sit 25, 55 and 100 cm below ground. The pressure sensor is 118 cm down.'],
+ ppVWCds:['Lower slope','Moisture sensors sit 25 and 55 cm below ground. The pressure sensor is 113 cm down.']
+};
+function hillGuide(){
+ return '<p class="reading"><b>Soil moisture · left scale</b> shows water by volume. At 0.30, water fills 30% of the soil volume. Red and blue lines track different depths.</p>'
+  +'<p class="reading"><b>Green · right scale</b> shows pressure between soil grains. A reading of 10 equals the pressure of a 10 cm column of water.</p>';
+}
+function hillPanel(plot){
+ const names=plot?[plot]:Object.keys(hillCharts);
+ let html='<p>Two weeks on one hillside. Tap a chart to enlarge it.</p>';
+ if(!plot)html+='<p>After rain, look for wetter soil and rising water pressure. Neither predicts a slide at your home.</p>';
+ for(const n of names){
+  const [title,...notes]=hillCharts[n];
+  if(n!=='precip'&&(plot||n==='ppVWCus'))html+='<h3>Reading the soil charts</h3>'+hillGuide();
+  const url='plots/'+n+'.png?'+(live?live.at:0);
+  html+='<h3>'+title+'</h3>'+notes.map(t=>'<p class="reading">'+t+'</p>').join('')
+   +'<a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" alt="'+title+', USGS chart for the last two weeks. Open full size" src="'+url+'"></a>';
+ }
+ return html+GO('https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael','About the USGS BALT2 sensors');
+}
+const stDraw=()=>{const s=curS;if(!s)return;const l=wx[s.id],h=hist[s.id],top=$('c').scrollTop,open=!!$('c').querySelector('details[open]');let H='';CH=[];
  if(s.k!='hill'){if(!h||h=='wait')H='<p class="f" role="status" style="margin-top:12px!important">Loading history</p>';else if(h=='bad')H='<p class="f" style="margin-top:12px!important">History is not available right now.</p>';else{const end=Math.max(Math.floor(Date.now()/1e3)-3600*12,...h.series.map(q=>q.p.at(-2)+3600)),first=Math.min(...h.series.map(q=>q.p[0])),days=(end-first)/86400;
   const R=RG.map(([d,t])=>[d,d==999?(s.id=='NBRC1'?'Since Oct 1':Math.max(1,Math.round(days))+' days'):t]).filter(([d])=>d==1||d==7&&days>7.5||d==999&&days>1.2);if(!R.some(r=>r[0]==rng))rng=R.at(-1)[0];
   const rn=h.series.find(q=>q.k=='rain');let tot='';if(rn&&days>1){const e=rn.p.at(-2),sum=n=>pts(rn).filter(q=>q[0]>e-n*3600).reduce((a,b)=>a+b[1],0);tot=`<dl>${[[24,'Rain, 24 hours'],[72,'Rain, 3 days'],[168,'Rain, 7 days']].filter(q=>q[0]/24<=days+.1&&!(l&&l.rows.some(r=>r[0]==q[1]))).map(([n,t])=>`<div><dt>${t}</dt><dd>${sum(n).toFixed(2)} in</dd></div>`).join('')}</dl>`}
   H=tot+(R.length>1?`<div class="rg" role="group" aria-label="Time range">${R.map(([d,t])=>`<button data-r="${d}" aria-pressed="${d==rng}">${t}</button>`).join('')}</div>`:'')+(h.series.length?h.series.map((q,i)=>chart(q,end,i)).join(''):'<p class="f" style="margin-top:12px!important">No history yet.</p>')+table(h)+(h.facts&&h.facts.length?`<h3>${esc(h.facts[0][0])}</h3><dl>${h.facts.map(f=>`<div><dt>${esc(f[1].split(', ')[1])}</dt><dd>${esc(f[1].split(', ')[0])}</dd></div>`).join('')}</dl>`:'')+(h.since?`<p class="f">This map began recording this station ${dayL(h.since/1e3)}. History builds from there.</p>`:'')+(h.src?GO(h.src.url,'Open at '+h.src.name):'')}}
- card(`<h1>${esc(s.t)}</h1>`+(l?`<p class="f" style="margin-bottom:8px!important">Reading from ${esc(l.time)}${l.ts?', '+ago(l.ts):''}</p>`+rows(l):s.k=='hill'?'':'<p>No recent reading from this station.</p>')+(s.id=='BALT2'?'<p>Rain gauge, two groundwater pressure sensors and five soil moisture sensors on a 36 degree slope. USGS shares these as charts only. Tap one to enlarge it.</p>'+img('precip','Rain')+img('ppVWCus','Upper nest')+img('ppVWCds','Lower nest'):'')+(s.p?img(s.p,'Last two weeks'):'')+H+(s.d?`<p class="f">${s.d}</p>`:''));
+ card(`<h1>${esc(s.t)}</h1>`+(l?`<p class="f" style="margin-bottom:8px!important">Reading from ${esc(l.time)}${l.ts?', '+ago(l.ts):''}</p>`+rows(l):s.k=='hill'?'':'<p>No recent reading from this station.</p>')+(s.k==='hill'?hillPanel(s.p):'')+H+(s.d?`<p class="f">${s.d}</p>`:''));
  wire();$('c').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rng=+b.dataset.r;stDraw();$('c').querySelector(`[data-r="${rng}"]`)?.focus()});if(open){const d=$('c').querySelector('details');if(d)d.open=true}$('c').scrollTop=top;stOn=true};
 let stOn=false;const pullH=async id=>{const o=hist[id];if(!o||o=='bad')hist[id]='wait';try{const r=await fetch('api/history?id='+encodeURIComponent(id));if(!r.ok)throw 0;hist[id]=await r.json()}catch(e){hist[id]=o&&o!='wait'?o:'bad'}if(stOn&&curS&&curS.id==id)stDraw()};
 const stCard=s=>{hv();if(curS!=s){curS=s;$('c').scrollTop=0}stDraw();if(s.k!='hill')pullH(s.id);
@@ -376,10 +409,12 @@ const weather=()=>{
  const current=fresh(), alerts=current&&Array.isArray(live.alerts)?[...live.alerts].sort((a,b)=>priority(a)-priority(b)):null;
  const first=alerts?.[0],button=$('alerts');
  button.dataset.active=String(!!first);
+ $('alertCount').hidden=!first;
+ $('alertCount').textContent=first?alerts.length:'';
  button.title=first?.event||(!alerts&&!checking?'Check official alerts':'Weather and alerts');
- button.setAttribute('aria-label','Local alerts · '+button.title);
+ button.setAttribute('aria-label','Local alerts · '+(first?alerts.length+' active · ':'')+button.title);
  const panel=$('weather');
- if(!panel||$('c').hidden)return;
+ if(!panel||$('infoPanel').hidden)return;
  const checked=live?new Date(live.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}):'';
  const status=!live?(checking?'Checking weather…':'Weather unavailable. Check official alerts above.'):!current?'Weather data is out of date. Last checked '+checked+' PT.':!alerts?'Weather alerts unavailable.': 'Checked '+checked+' PT';
  const weatherRows=items=>items.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
@@ -388,17 +423,38 @@ const weather=()=>{
   +GO(forecast,'National Weather Service forecast and alerts')
   +(current?`<dl>${weatherRows(live.rows)}</dl><p class="f">Miller Creek has no live gauge. Other creeks can rise at different times.</p>`+(live.errors?.some(e=>e.startsWith('forecast '))?'':fcBars()):'');
 };
+// Header menus float over the map without changing the camera or selected place.
+const infoPanel=$('infoPanel');
+function closeInfo(focus=false){
+ if(infoPanel.hidden)return;
+ const trigger=$(infoPanel.dataset.trigger);
+ trigger.setAttribute('aria-expanded',false);
+ infoPanel.hidden=true;
+ if(focus)trigger.focus({preventScroll:true});
+}
+function toggleInfo(id,title,content){
+ const same=!infoPanel.hidden&&infoPanel.dataset.trigger===id;
+ closeInfo();
+ if(same)return;
+ pvo(false);lmo(false);list([]);
+ infoPanel.dataset.trigger=id;
+ infoPanel.innerHTML='<h1 id="infoTitle">'+title+'</h1><button id="infoClose" aria-label="Close">×</button>'+content;
+ infoPanel.hidden=false;
+ infoPanel.scrollTop=0;
+ $(id).setAttribute('aria-expanded',true);
+ $('infoClose').onclick=()=>closeInfo(true);
+ $('infoClose').focus({preventScroll:true});
+}
 $('alerts').onclick=()=>{
- card(`<h1>Weather &amp; alerts</h1>${official}<p>${emergency}</p><div id="weather"></div>
+ toggleInfo('alerts','Weather &amp; alerts',`${official}<p>${emergency}</p><div id="weather"></div>
  <details class="so"><summary>Rain gauges and hillside sensors</summary>
  ${GO('https://marin.onerain.com/','Marin County gauges')}${GO('https://doi.org/10.5066/P13T8KQH','USGS Big Rock Ridge sensors')}
- ${[['precip','Rain on Big Rock Ridge'],['ppVWCus','Soil sensors, upper'],['ppVWCds','Soil sensors, lower']].map(([n,t])=>`<h3>${t}</h3><img loading="lazy" alt="${t}, USGS plot for the last two weeks" src="plots/${n}.png">`).join('')}</details>`);
- $('c').scrollTop=0;
+ ${hillPanel()}</details>`);
  weather();
 };
-$('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();return}
+$('ab').onclick=()=>{
  const X=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,B='https://github.com/Bruiserhq/lvha-watershed/blob/main/build/',C='https://gisopendata.marincounty.gov/datasets/',I=(t,d)=>`<li><b>${t}</b>${d}</li>`;
- card(`<h1>About this map</h1><p><strong>Assume this map is wrong.</strong> This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p>
+ toggleInfo('ab','About this map',`<p><strong>Assume this map is wrong.</strong> This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p>
  <p>Coral and amber mark homes where more hillside water could flow if drains fail. That’s a guess based on slope. Missing pipes or walls can change the path.</p>
  <p>A home without a color may still be at risk. Never use this map to decide whether to stay or leave.</p>
  ${official}<p>${emergency}</p>
@@ -417,7 +473,8 @@ $('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();ret
 +(M.area?I('Flood zones',X('https://msc.fema.gov/portal/home','FEMA Flood Map Service Center')):I('Past street damage',`${X('https://www.lvha.org/emergency-response/','LVHA landslide guide, Dec 2021')} (member sign-in, street-level only, not individual homes)`))
 +I('Live weather, sensors, and gauges',[['https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael-0','USGS Big Rock Ridge sensors'],['https://forecast.weather.gov/MapClick.php?lat=38.032&lon=-122.577','National Weather Service'],['https://marin.onerain.com/','Marin County OneRain'],['https://waterdata.usgs.gov/','USGS Water Data'],['https://water.noaa.gov/','NOAA Water Prediction'],['https://mesonet.agron.iastate.edu/','Iowa Mesonet'],['https://www.wunderground.com/dashboard/pws/KCASANRA852','Weather Underground KCASANRA852']].map(q=>X(...q)).join(', '))
 +(M.area?'':I('Slide locations',X(B+'build3.py#L92','2006 and 2019 (approximate)')))
-+I('Full code and method',X('https://github.com/Bruiserhq/lvha-watershed','GitHub repository'))+'</ul></details>');$('c').scrollTop=0;$('ab').setAttribute('aria-expanded','true')};new MutationObserver(()=>$('ab').setAttribute('aria-expanded',!$('c').hidden&&!!$('c').querySelector('.src'))).observe($('c'),{attributes:true,attributeFilter:['hidden'],childList:true});
++I('Full code and method',X('https://github.com/Bruiserhq/lvha-watershed','GitHub repository'))+'</ul></details>');
+};
 const pull=async()=>{
  if(pull.pending)return;
  pull.pending=true;
@@ -669,7 +726,7 @@ function clearDrops(){
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
 $('lx').onclick=()=>{lmo(false);$('ly').focus()};
-addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(!infoPanel.hidden)closeInfo(true);else if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
 // Short camera moves, anchored to named features in the model.
 function resetView(){
  wetSet(false);if(dig)digOff();if(cmOn)cmMode(false);cbShut();clear();say('');lmo(false);pvo(false);
@@ -690,10 +747,9 @@ function scene(x,z,y,back,caption){
  say(caption);
 }
 const views=M.area?[
- ['Orris Terrace',()=>all()],
+ ['The whole hillside',()=>all()],
  ['From the hill',()=>scene(2860,2340,220,-420,'Look downhill toward Gallinas Creek.')],
- ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')],
- ['Lucas Valley',()=>location.href=location.pathname]
+ ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')]
 ]:[
  ['The whole valley',()=>all()],
  ['From Big Rock Ridge',()=>{go([-180,gh(-180,-1590)+190,-1590],[330,60,-30]);say('Look south, from the ridge toward the homes.')}],
@@ -701,8 +757,7 @@ const views=M.area?[
  ...M.places.filter(p=>p[0].includes('slide')).map(([name,x,z])=>[name,()=>{
    scene(x,z,240,300,name+' · Approximate location. The records describe streets, not individual homes.');
    const marker=lb(name,15,true);marker.position.set(x,ht(x,z)+5,z);dg.add(marker);drops.push(marker);
- }]),
- ['Orris Terrace',()=>location.href=location.pathname+'?area=orris']
+ }])
 ];
 function groupTitle(text){
  const h=document.createElement('h3');h.textContent=text;$('pv').append(h);
@@ -710,7 +765,6 @@ function groupTitle(text){
 views.forEach(([name,action],i)=>{
  if(!i)groupTitle('Views');
  if(!M.area&&i===3)groupTitle('Past slides');
- if(i===views.length-1)groupTitle('Switch area');
  const b=document.createElement('button');
  b.textContent=name;
  b.onclick=()=>{resetView();action()};$('pv').append(b);
@@ -762,9 +816,27 @@ $('cm').onclick=()=>{
 };
 {fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
 const cmAt=e=>!wet&&!dig&&cg.visible&&cg.children.map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect();return{o,z:v.z,d:Math.hypot(e.clientX-b.left-(v.x+1)/2*b.width,e.clientY-b.top-(1-v.y)/2*b.height+17)}}).filter(q=>q.d<18&&q.z<1).sort((a,b)=>a.d-b.d)[0];
-R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY]});
+R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY,stAt(e)]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
-const stAt=e=>!wet&&!dig&&!cmOn&&stg.visible&&stg.children.filter(o=>o.visible).map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect(),x=(v.x+1)/2*b.width,y=(1-v.y)/2*b.height;return{o,z:v.z,in:Math.abs(e.clientX-b.left-x-(.5-o.userData.f)*o.userData.a*31)<o.userData.a*15.5&&e.clientY-b.top<y+4&&e.clientY-b.top>y-33}}).filter(q=>q.in&&q.z<1).sort((a,b)=>a.z-b.z)[0];let ht0=0;R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||performance.now()-ht0<40)return;ht0=performance.now();if(cmOn){if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}return}const co=!e.buttons&&cmAt(e);if(co){hv();R.domElement.style.cursor='pointer';return}const o=!e.buttons&&stAt(e);hv(o?o.o.userData.s:null,e.clientX,e.clientY);R.domElement.style.cursor=o?'pointer':''});R.domElement.addEventListener('pointerleave',()=>hv());
+// Use the last rendered label bounds, even while a runoff path is showing.
+function stAt(e){
+ if(dig||cmOn||!stg.visible)return;
+ const pad=e.pointerType==='touch'?10:4;
+ let best=null;
+ for(const o of stg.children){
+  const box=o.userData.bounds;
+  if(!o.visible||!box)continue;
+  const [left,top,right,bottom]=box;
+  const dx=Math.max(left-e.clientX,0,e.clientX-right);
+  const dy=Math.max(top-e.clientY,0,e.clientY-bottom);
+  if(dx>pad||dy>pad)continue;
+  const distance=Math.hypot(dx,dy);
+  if(!best||distance<best.distance||distance===best.distance&&box[4]<best.z)
+   best={o,distance,z:box[4]};
+ }
+ return best;
+}
+let ht0=0;R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||performance.now()-ht0<40)return;ht0=performance.now();if(cmOn){if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}return}const co=!e.buttons&&cmAt(e);if(co){hv();R.domElement.style.cursor='pointer';return}const o=!e.buttons&&stAt(e);hv(o?o.o.userData.s:null,e.clientX,e.clientY);R.domElement.style.cursor=o?'pointer':''});R.domElement.addEventListener('pointerleave',()=>hv());
 // A quick drag still pans. A stationary press starts an airbrush stroke.
 function paintTo(now){
  const s=stroke;
@@ -788,7 +860,7 @@ function finishStroke(){
 }
 canvas.addEventListener('pointerdown',e=>{
  finishStroke();
- if(e.button||!e.isPrimary||dig||cmOn||cb||stAt(e)||cmAt(e))return;
+ if(e.button||!e.isPrimary||dig||cmOn||cb||dn?.[2]||cmAt(e))return;
  const s=stroke={id:e.pointerId,x:e.clientX,y:e.clientY,painting:false};
  s.timer=setTimeout(()=>{
   if(!dn||many||stroke!==s)return;
@@ -817,11 +889,15 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 window.addEventListener('blur',finishStroke);
 canvas.addEventListener('contextmenu',e=>{if(stroke)e.preventDefault()});
-R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=stAt(e);if(sp){stCard(sp.o.userData.s);return}if(!h){if(dig)return;wetSet(false);say('Tap inside the relief map.');return}if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
+R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
-$('mast').onclick=()=>{resetView();clearDrops();all()};
+if(M.area){
+ $('overview').querySelector('small').hidden=true;
+ $('backValley').hidden=false;
+}
+$('overview').onclick=()=>{resetView();clearDrops();all()};
 // Layer six east-west slices of the selected area's elevation grid.
 function drawRidges(){
  const colors=['#91a584','#708f79','#53786b','#375c55','#254440','#162c2c'];
@@ -863,6 +939,10 @@ $('ly').onclick=()=>{pvo(false);list([]);lmo($('lm').hidden)};
 $('q').addEventListener('focus',()=>{pvo(false);lmo(false);wetSet(false)});
 document.addEventListener('pointerdown',e=>{
  const inside=id=>$(id).contains(e.target);
+ if(!infoPanel.hidden&&!inside('infoPanel')&&!inside('alerts')&&!inside('ab')){
+  closeInfo();
+  if(e.target===canvas){dn=null;e.stopPropagation();return}
+ }
  if(!inside('pv')&&!inside('vb'))pvo(false);
  if(!inside('lm')&&!inside('ly'))lmo(false);
  if(!inside('s')&&!inside('l'))list([]);
@@ -1009,7 +1089,32 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
  ct.update();previewLayers(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
- const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
- const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-414,w,hh-174],[0,0,w,135]]:[[w-96,hh-286,w,hh]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}
+ const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;
+ inletDots.material.size=5+6*(1-THREE.MathUtils.smoothstep(dist,350,2400));
+ // Only the full landscape styles draw the terrain around the relief model.
+ for(const o of stg.children){
+  const q=o.userData.s,c=cam.position.distanceTo(o.position);
+  o.visible=(view3!=='table'||inC(q.x,q.z,C/2))&&(q.sub?c<420:q.far?c>=420:true);
+ }
+ const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
+ const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-414,w,hh-174],[0,0,w,135]]:[[w-96,hh-286,w,hh],[w-3*w/100-246,20,w,86]],stationBoxes=[];
+ for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){
+  const lab=s.parent===near||s.parent===far;
+  if(lab)s.visible=true;else if(!s.visible)continue;
+  V3.copy(s.position).project(cam);
+  if(V3.z>1||V3.z< -1){s.userData.bounds=null;continue}
+  const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,top=(1-V3.y)/2*hh-H;
+  let y=top;
+  const overlaps=b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2;
+  if(lab&&bx.some(overlaps)){s.visible=false;continue}
+  if(s.parent===stg){
+   // Stack crowded badges and use their displayed positions for taps.
+   while(stationBoxes.some(overlaps))y-=H+3;
+   s.center.y=(top-y)/H;
+   s.userData.bounds=[x,y,x+Wd,y+H,V3.z];
+   stationBoxes.push(s.userData.bounds);
+  }
+  bx.push([x,y,x+Wd,y+H]);
+ }
  glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
 }</script></body></html>
