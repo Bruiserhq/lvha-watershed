@@ -2,6 +2,10 @@
 // amount: four fine cells add to the volume of one coarse cell.
 function rainField(width,height,x0,z0){
  const cells=new Map();
+ function point(x,z){
+  const j=Math.floor((x-x0)/3),i=Math.floor((z-z0)/3);
+  if(i>=0&&i<height&&j>=0&&j<width)cells.set(i*width+j,1);
+ }
  function stamp(x,z,radius,amount){
   const cx=(x-x0)/3-.5,cz=(z-z0)/3-.5,r=radius/3;
   for(let i=Math.max(0,Math.ceil(cz-r));i<=Math.min(height-1,cz+r);i++){
@@ -43,5 +47,5 @@ function rainField(width,height,x0,z0){
   for(const n of nodes.values())if(n.incoming)n.dest=-1;
   return nodes;
  }
- return {cells,stamp,route};
+ return {cells,point,stamp,route};
 }

@@ -1,6 +1,6 @@
 # Lucas Valley watershed map
 
-An interactive relief model for exploring where hillside water could travel in Lucas Valley and Orris Terrace. Tap a hillside to rain on a patch of land. Hold briefly and drag to paint across ridges. Drag immediately to pan. Tap a home or search an address to see the hillside that could drain toward it. Select the place name to return to the overview.
+An interactive relief model for exploring where hillside water could travel in Lucas Valley and Orris Terrace. Tap a hillside to trace one water path. Hold to form a cloud. The longer you hold, the wider the cloud grows and the harder it rains. Drag while holding to paint across ridges. Drag immediately to pan. Tap a home or search an address to see the hillside that could drain toward it. Select the place name to return to the overview.
 
 Rain is strongest at the center and tapers to zero at the edge. Holding still adds more. Switch between working drains (blue) and blocked drains (orange) for the same stroke. The brush sums relative amounts at junctions. Line widths use a compressed scale for readability. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. This omits infiltration, capacity and travel time. Line width and motion do not represent measured flow, depth, speed or probability.
 

@@ -2,6 +2,15 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const rainField=vm.runInNewContext(fs.readFileSync(require.resolve('../public/runoff.js'),'utf8')+';rainField');
+const tap=rainField(12,12,0,0);
+tap.point(16.5,16.5);
+assert.equal(tap.cells.size,1);
+for(const coarse of [true,false]){
+ const w=coarse?6:12;
+ const route=tap.route(coarse,k=>k>=w?k-w:-1);
+ assert.equal(route.size,coarse?3:6);
+ for(const n of route.values())assert.equal(n.q,1);
+}
 const field=rainField(12,12,0,0);
 field.stamp(16.5,16.5,12,1);
 const center=5*12+5;
