@@ -103,7 +103,11 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
  </div>
 </dialog>
 <div id="mast">
- <button id="overview" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
+ <button id="overview" title="Return to the overview"><strong id="place">Lucas Valley</strong><small hidden>Follow the water</small></button>
+ <nav id="modeSwitch" class="w" aria-label="Map mode">
+  <a href="/" class="modeOpt" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-3.8 5.2-6 8.3-6 11a6 6 0 0 0 12 0c0-2.7-2.2-5.8-6-11z"/></svg><span>Follow the water</span></a>
+  <a href="/evac/" class="modeOpt" id="toFireMode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 3.2c.6 3.5-1.9 5.5-2.8 7.1-.7 1.2-.8 2.4-.2 3.3.5.7 1.5.9 2.2.4.7-.5 1-1.4 1.3-2.5 1.8 1.5 3 3.7 3 6.1a5.8 5.8 0 0 1-11.6 0c0-2.9 1.6-5.2 3.6-7.3 1.7-1.8 3.6-4.1 4.5-7.1z"/></svg><span>Escape the fire</span></a>
+ </nav>
  <a id="backValley" href="./" hidden><span aria-hidden="true">←</span> Return to Lucas Valley</a>
 </div>
 <aside id="birdRadio" class="w" hidden aria-label="Weather radio">
@@ -1393,8 +1397,12 @@ cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.hom
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
 if(M.area){
  $('overview').querySelector('small').hidden=true;
+ $('modeSwitch').hidden=true;
  $('backValley').hidden=false;
 }
+$('toFireMode')?.addEventListener('click',()=>{
+ try{sessionStorage.setItem('lvhaCam',JSON.stringify({p:cam.position.toArray(),t:ct.target.toArray(),ts:Date.now()}))}catch(e){}
+});
 $('overview').onclick=()=>{resetView();clearDrops();all()};
 // Layer six east-west slices of the selected area's elevation grid.
 function drawRidges(){
@@ -1412,7 +1420,7 @@ function showLimits(){
  $('nt').showModal();$('nt').scrollTop=0;
 }
 $('limits').onclick=showLimits;
-$('nt').addEventListener('close',()=>{$('ok').textContent='Back to map'});
+$('nt').addEventListener('close',()=>{$('ok').textContent='Back to map';try{sessionStorage.setItem('lvhaSeenLimits','1')}catch(e){}});
 $('closeLimits').onclick=$('ok').onclick=()=>$('nt').close();
 $('nt').onclick=e=>{
  if(e.target!==$('nt'))return;
@@ -1695,7 +1703,23 @@ const route=()=>{finishPreview();
   return true;
  }
  if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
- const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
+ const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);
+let fromModeSwitch=false,seenLimits=false;
+try{
+ seenLimits=sessionStorage.getItem('lvhaSeenLimits')==='1';
+ const raw=!M.area&&sessionStorage.getItem('lvhaCam');
+ if(raw&&!location.hash){
+  sessionStorage.removeItem('lvhaCam');
+  const saved=JSON.parse(raw);
+  if(saved&&Array.isArray(saved.p)&&Array.isArray(saved.t)&&Date.now()-saved.ts<15000){
+   cam.position.set(saved.p[0],saved.p[1],saved.p[2]);
+   ct.target.set(saved.t[0],saved.t[1],saved.t[2]);
+   ct.update();
+   fl=null;overviewActive=false;fromModeSwitch=true;
+  }
+ }
+}catch(e){}
+if(!fromModeSwitch&&!route()){
  toggleData(true);previewStart=-1;
  document.body.classList.add('previewing');
  all(1,true);
@@ -1707,7 +1731,7 @@ const route=()=>{finishPreview();
   fl.t=null;
  }else fl=null;
 }
-showLimits();
+if(!(fromModeSwitch&&seenLimits))showLimits();
 // User-initiated direct listening only. The volunteer relay can lag or go offline.
 const radioPanel=$('birdRadio'),radioState=$('radioState'),birds=[];
 let player=null,radioTimeout;
@@ -1884,7 +1908,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   o.visible=(view3!=='table'||inC(q.x,q.z,C/2))&&(q.sub?c<420:q.far?c>=420:true);
  }
  const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
- const w=innerWidth,hh=innerHeight,zTop=$('lightBtn').hidden?(phone()?414:286):(phone()?462:336),bx=phone()?[[w-66,hh-zTop,w,hh-174],[0,0,w,135]]:[[w-96,hh-zTop,w,hh],[w-3*w/100-246,20,w,86]],stationBoxes=[];
+ const w=innerWidth,hh=innerHeight,zTop=$('lightBtn').hidden?(phone()?414:286):(phone()?462:336),bx=phone()?[[w-66,hh-zTop,w,hh-174],[0,0,w,152]]:[[w-96,hh-zTop,w,hh],[w-3*w/100-246,20,w,86]],stationBoxes=[];
  for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){
   const lab=s.parent===near||s.parent===far;
   if(lab)s.visible=true;else if(!s.visible)continue;
