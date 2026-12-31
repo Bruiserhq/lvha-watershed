@@ -72,9 +72,9 @@ def inside(p,x,y):
     if (p[i,1]>y)!=(p[j,1]>y) and x<(p[j,0]-p[i,0])*(y-p[i,1])/(p[j,1]-p[i,1])+p[i,0]:r=not r
     j=i
   return r
-B0=[np.array([T(q['lon'],q['lat']) for q in e['geometry']])[:-1] for e in O if 'building' in e['tags']];B0=[p for p in B0 if len(p)>2 and all(inb(*q) for q in p)];B=[];adr=[]
+B0=[np.array(p) for p in json.load(open(S+'/bldg/orris_b.json'))];B0=[p for p in B0 if len(p)>2 and all(inb(*q) for q in p)];B=[];adr=[]
 for n,x,y in sorted(AD):
-  hit=[p for p in B0 if inside(p,x,y)] or sorted([p for p in B0 if np.hypot(*(p.mean(0)-(x,y)))<14],key=lambda p:np.hypot(*(p.mean(0)-(x,y))))[:1];bi=-1
+  hit=[p for p in B0 if inside(p,x,y)] or sorted([p for p in B0 if np.hypot(*(p.mean(0)-(x,y)))<16 and np.ptp(p,0).min()>6],key=lambda p:np.hypot(*(p.mean(0)-(x,y))))[:1];bi=-1
   m=np.zeros((H,W),bool)
   if hit:
     B.append(hit[0]);bi=len(B)-1;im=Image.new('1',(W,H));ImageDraw.Draw(im).polygon([((a-X0)/3,(Y1-b)/3) for a,b in hit[0]],fill=1,outline=1);m=np.array(im);x,y=hit[0].mean(0)

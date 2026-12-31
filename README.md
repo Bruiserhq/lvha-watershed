@@ -64,6 +64,7 @@ The first command prints a link and a code you can enter on any device. To try c
 | `src/marks.mjs` | Ditch marks people add |
 | `src/comments.mjs` | Comments and their screening |
 | `build/photos.py` | Downloads sharp USGS photos and cuts them into tiles in `public/photo/`, loaded as people zoom in |
+| `public/roofs.bin`, `public/roofs-orris.bin` | Roof shapes, made by `build/roofs.py` |
 | `skill/watershed-map/` | Instructions for building this map somewhere else |
 | `build/ditches.py` | Ditches reported by neighbors. Edit this to correct a ditch line. |
 | `build/flow2.py`, `flow3.py`, `build3.py` | Work out where water runs and write `data.js` |
@@ -77,7 +78,9 @@ The build scripts also need terrain, imagery, building and address downloads tha
 - Terrain: USGS 3DEP, 1 m in the neighborhood, 3 m in the wider valley, 30 m in the surrounding hills
 - Imagery: USGS National Map
 - Addresses, storm pipes and catch basins: Marin County
-- Buildings, streets and the Miller Creek line: OpenStreetMap contributors
+- Building outlines: Marin County, with OpenStreetMap filling gaps
+- Roof shapes and heights: Marin County lidar survey
+- Streets and the Miller Creek line: OpenStreetMap contributors
 - Hill sensors: USGS BALT2. Positions from USGS data release doi.org/10.5066/P13T8KQH
 - Weather stations: National Weather Service, Iowa Environmental Mesonet, Marin County OneRain and Weather Underground (KCASANRA852)
 - Creek gauges: USGS and NOAA
@@ -89,6 +92,9 @@ The build scripts also need terrain, imagery, building and address downloads tha
 - Some private pipes, debris racks and walls are missing.
 - "Beside" means within about 60 ft of a mapped ditch or channel. No geologist has reviewed that cutoff.
 - "If drains fail" uses ground slope alone, on a 6 m grid, with no ditches, pipes, curbs or gutters. Red is 20 or more hillside acres, orange is 5 to 20. Those cutoffs were checked only against Mt Palomar Ct and Mt Tenaya, and no geologist or engineer has reviewed them. Several homes on Mt Darwin Ct, damaged in 2006, score low.
+- 65 of 3,017 addresses, none on LVHA streets, have no building outline, so their color does not show on the map. Their address cards still work.
+- Roofs come from a past survey. Additions since then will not show, and roofs hidden by trees are plain boxes.
+- Exposure is sensitive to exactly where a building sits. Correcting outlines by about 10 ft moved some homes between colors.
 - Miller Creek has no live gauge.
 - KCASANRA852 history starts December 30, 2026, when this map began recording it.
 - The Big Rock station's published position is rounded and may be off.

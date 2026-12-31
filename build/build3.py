@@ -50,12 +50,7 @@ for i in k[ups[k]!=1]:
     if len(q)>4:xx[1:-1]=(xx[:-2]+2*xx[1:-1]+xx[2:])/4;yy[1:-1]=(yy[:-2]+2*yy[1:-1]+yy[2:])/4
     m=len(Q)//2;L.append(dict(a=round(A[Q[m]]/4046.86,1),s=round(float(st.ravel()[Q[m]]),1),m=int(mil.ravel()[Q].mean()>.5),p=[round(float(v),1) for t in zip(xx,yy) for v in t]))
 inb=lambda a,b,m=15:x0+m<a<x0+W*c-m and y1-(r0+nr)*c+m<b<y1-r0*c-m
-seen=set();B=[]
-for n in(1,2,3):
-  for e in json.load(open(f'{V}o{n}.json'))['elements']:
-    if e['id'] in seen or 'geometry' not in e:continue
-    seen.add(e['id']);p=[T(q['lon'],q['lat']) for q in e['geometry']];p=p[:-1] if p[0]==p[-1] else p
-    if len(p)>2 and all(inb(*q) for q in p):B.append(np.array(p))
+B=[q for q in(np.array(p) for p in json.load(open(S+'/bldg/lv_b.json'))) if all(inb(*k) for k in q)];AR=[abs(np.sum(p[:,0]*np.roll(p[:,1],-1)-p[:,1]*np.roll(p[:,0],-1)))/2 for p in B]
 cen=np.array([p.mean(0) for p in B]);kt=cKDTree(cen)
 def inside(p,x,y):
   r=False;j=len(p)-1
@@ -73,10 +68,10 @@ for n in(0,2000,4000,6000):
     rec.setdefault(nm,[]).append((x,y))
 adr=[]
 for nm,P in rec.items():
-  x,y=np.mean(P,0) if np.ptp(np.array(P),0).max()<40 else P[0];bi=-1;dd,ii=kt.query([x,y],8)
+  x,y=np.mean(P,0) if np.ptp(np.array(P),0).max()<40 else P[0];bi=-1;dd,ii=kt.query([x,y],25)
   for d,i in zip(dd,ii):
     if inside(B[i],x,y):bi=int(i);break
-  if bi<0 and dd[0]<14:bi=int(ii[0])
+  if bi<0:bi=next((int(i) for d,i in zip(dd,ii) if d<16 and AR[i]>=60),-1)
   if bi>=0:
     im=Image.new('1',(W,H)) if False else None;q=B[bi];cx,cy=px(*q.mean(0));Xo,Yo=int(cx)-20,int(cy)-20;Xo=max(0,min(W-41,Xo));Yo=max(0,min(H-41,Yo));t=Image.new('1',(41,41));ImageDraw.Draw(t).polygon([(u-Xo,v-Yo) for u,v in(px(*k) for k in q)],fill=1,outline=1);m=np.array(t);w=(slice(Yo,Yo+41),slice(Xo,Xo+41));r=dR[w][m].min();rb=dB[w][m].min();mm=dM[w][m].min();x,y=q.mean(0)
   else:ay,ax=int((y1-y)/c),int((x-x0)/c);r=dR[ay,ax];rb=dB[ay,ax];mm=dM[int((y1-y)/c),int((x-x0)/c)]

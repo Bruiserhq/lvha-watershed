@@ -19,7 +19,9 @@ Look for these first. Endpoints move, so confirm each one responds before relyin
 | Terrain | USGS 3DEP | 1 m where lidar exists, else 1/3 arc-second (about 10 m). Check which one you got. Below 3 m detail, ditches are invisible. |
 | Aerial photos | USGS National Map (NAIP) | Public domain. The sharp service is slow, so download once in blocks, retry and cache. |
 | Streams | USGS 3D Hydrography Program or NHD | |
-| Buildings, streets, creek names | OpenStreetMap | Credit required. |
+| Building outlines | County building footprints first, then OpenStreetMap or FEMA USA Structures for gaps | Never rely on OpenStreetMap alone. Overlay every source on the lidar surface and shift any that sit off the roofs. |
+| Roof shapes and heights | Lidar surface model minus bare ground, from the county or the USGS point cloud | Gives real ridges, flat roofs and courtyards. Use plain boxes where trees hide the roof, and say so. |
+| Streets, creek names | OpenStreetMap | Credit required. |
 | Flood zones | FEMA National Flood Hazard Layer | A rating, not a forecast. Link to the address search on msc.fema.gov. |
 | Alerts and forecast | National Weather Service API | |
 | Creek and rain gauges | USGS Water Data, NOAA | Note how far the nearest one is. |
@@ -81,3 +83,10 @@ Link as deep as the source allows: the address record, the map at that spot, the
 ## Live readings
 
 Fetch on a server on a schedule, store history, and serve the last good value with its time. Never let a page call a gauge directly. Drop readings older than a few hours rather than showing them as current. Check units: a 15 minute rain rate in inches per hour is not inches fallen.
+
+## Check the buildings
+
+- Count addresses with no building, and compare the map from above with the aerial photo. Fix gaps before publishing.
+- Match each address to the outline it falls inside. Only then use the nearest building of house size, within about 16 m.
+- Home colors are drawn on buildings, so a missing building hides an exposed home. List any that remain in the known limits.
+- Remeasure exposure after changing outlines, and report how many homes changed color.
