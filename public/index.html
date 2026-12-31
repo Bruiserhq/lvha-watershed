@@ -168,8 +168,10 @@ const overlayFade={value:1};
 const ribs=L=>{const v=[],q=[],c=[],id=[];for(const r of L){const o=v.length/3;for(const k of r.v)v.push(k);r.q.forEach(k=>{q.push(k);c.push(...r.col)});r.id.forEach(k=>id.push(k+o))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('q',new THREE.Float32BufferAttribute(q,1));g.setAttribute('c',new THREE.Float32BufferAttribute(c,3));g.setIndex(id);return new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{t:T,g:GL,an:AN,opacity:{value:1}},transparent:true,depthWrite:false,side:2,vertexShader:`attribute float q;attribute vec3 c;varying float k;varying vec3 h;void main(){k=q;h=c;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float t,g,an,opacity;varying float k;varying vec3 h;void main(){float r=fract(k/110.-t*.22),f=an*smoothstep(.2,.7,r)*(1.-smoothstep(.7,1.,r));gl_FragColor=vec4(mix(h*(1.+.2*g),vec3(1.),f*.26),(.84+.1*f)*opacity);}`}))};
 const streams=ribs(M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>rib(c.p,Math.min(8,1+Math.log2(1+c.a)*.62),c.m?[.20,.77,.99]:[.32,.74,.91],1.7)));
 sc.add(streams);
-const drains=new THREE.Group();sc.add(drains);{const m=ribs(M.pipes.map(p=>rib(p,1.3,[.42,.46,.5],2.2)));m.renderOrder=1;drains.add(m);const d=ribs(M.dit.map(p=>rib(p[1],1.2,[1,.86,.2],2.6)));d.renderOrder=2;drains.add(d);
-const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.inlets.flatMap(i=>[i[0],ht(i[0],i[1])+5,i[1]]),3));const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d');q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#fff';q.fill();q.lineWidth=6;q.strokeStyle='#202124';q.stroke();const n=new THREE.Points(g,new THREE.PointsMaterial({size:13*Math.min(devicePixelRatio,2),sizeAttenuation:false,map:new THREE.CanvasTexture(k),transparent:true,alphaTest:.3}));n.renderOrder=3;drains.add(n)}
+const drains=new THREE.Group();let inletDots;sc.add(drains);{const m=ribs(M.pipes.map(p=>rib(p,1.3,[.42,.46,.5],2.2)));m.renderOrder=1;drains.add(m);const d=ribs(M.dit.map(p=>rib(p[1],1.2,[1,.86,.2],2.6)));d.renderOrder=2;drains.add(d);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.inlets.flatMap(i=>[i[0],ht(i[0],i[1])+5,i[1]]),3));const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d');q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#fff';q.fill();q.lineWidth=6;q.strokeStyle='#202124';q.stroke();// Three.js already applies the renderer pixel ratio to point sizes.
+inletDots=new THREE.Points(g,new THREE.PointsMaterial({size:5,sizeAttenuation:false,map:new THREE.CanvasTexture(k),transparent:true,depthTest:false,depthWrite:false}));
+inletDots.renderOrder=3;drains.add(inletDots)}
 // moving water, shown in the neon view
 const wp=[];let dots=null;{const L=M.ch.filter(c=>c.m||c.s>=.3||c.a>=8).map(c=>{let l=0;const d=[0];for(let i=2;i<c.p.length;i+=2)d.push(l+=Math.hypot(c.p[i]-c.p[i-2],c.p[i+1]-c.p[i-1]));return{p:c.p,d,l}});for(const c of L)for(let n=0;n<Math.max(c.l>60?1:0,c.l/170|0);n++)wp.push({c,s:Math.random()*c.l,v:8+Math.random()*7});
 const k=document.createElement('canvas');k.width=k.height=32;const q=k.getContext('2d'),e=q.createRadialGradient(16,16,0,16,16,16);e.addColorStop(0,'#fff');e.addColorStop(.35,'#7dd3fc');e.addColorStop(1,'#38bdf800');q.fillStyle=e;q.fillRect(0,0,32,32);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(wp.length*3),3));dots=new THREE.Points(g,new THREE.PointsMaterial({size:9,opacity:.55,map:new THREE.CanvasTexture(k),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));dots.frustumCulled=false;dots.renderOrder=4;dots.visible=false;sc.add(dots)}
@@ -312,11 +314,11 @@ const badge=(t,v,c,f)=>{f=f||.5;const k=document.createElement('canvas'),g=k.get
 const SK={hill:'#c5221f',wx:'#00796b',creek:'#1a73e8'};
 const drawSt=()=>{while(stg.children.length){const o=stg.children[0];o.material.map.dispose();o.material.dispose();stg.remove(o)}for(const s of M_ST){const l=wx[s.id],o=badge(s.s,l&&l.v,SK[s.k],s.f);o.position.set(s.x,gh(s.x,s.z)+(s.up||6),s.z);o.renderOrder=6;o.userData.s=s;stg.add(o)}};
 const M_ST=[
-{id:'BALT2',k:'hill',s:'USGS slide sensors',t:'USGS slide sensors (BALT2)',x:486,z:-858,far:1,f:.88},
+{id:'BALT2',k:'hill',s:'USGS slide sensors',t:'USGS slide sensors (BALT2)',x:486,z:-858,far:1,f:.95},
 {id:'RG',k:'hill',s:'Rain gauge',t:'Rain gauge, BALT2',x:481,z:-861,sub:1,f:.85,p:'precip',d:'Measures rain on the slope. Placed from a USGS site photo, so it could be off by a few feet.'},
 {id:'UP',k:'hill',s:'Upper nest',t:'Upper slope sensors (BALT2)',x:490,z:-864,sub:1,f:.15,p:'ppVWCus'},
 {id:'LO',k:'hill',s:'Lower nest',t:'Lower slope sensors (BALT2)',x:483,z:-853,sub:1,p:'ppVWCds'},
-{id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.12,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
+{id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.05,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
 {id:'WU852',k:'wx',s:'LV-WeatherDog',t:'LV-WeatherDog home station (KCASANRA852)',x:286,z:160,d:'Its published position is rounded, so the marker can be a couple hundred feet off.'},
 {id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972},
 {id:'PG493',k:'wx',s:'South ridge',t:'Ridge south of the valley, PG&E station PG493',x:-3523,z:179},
@@ -864,7 +866,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 window.addEventListener('blur',finishStroke);
 canvas.addEventListener('contextmenu',e=>{if(stroke)e.preventDefault()});
-R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h){if(dig)return;wetSet(false);say('Tap inside the relief map.');return}if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
+R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
@@ -1056,7 +1058,32 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
  ct.update();previewLayers(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
- const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
- const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-414,w,hh-174],[0,0,w,135]]:[[w-96,hh-286,w,hh],[w-3*w/100-246,20,w,86]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1||V3.z< -1){s.userData.bounds=null;continue}const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}const bounds=[x,y,x+Wd,y+H];if(s.parent===stg){bounds.push(V3.z);s.userData.bounds=bounds}bx.push(bounds)}
+ const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;
+ inletDots.material.size=5+6*(1-THREE.MathUtils.smoothstep(dist,350,2400));
+ // Only the full landscape styles draw the terrain around the relief model.
+ for(const o of stg.children){
+  const q=o.userData.s,c=cam.position.distanceTo(o.position);
+  o.visible=(view3!=='table'||inC(q.x,q.z,C/2))&&(q.sub?c<420:q.far?c>=420:true);
+ }
+ const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
+ const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-414,w,hh-174],[0,0,w,135]]:[[w-96,hh-286,w,hh],[w-3*w/100-246,20,w,86]],stationBoxes=[];
+ for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){
+  const lab=s.parent===near||s.parent===far;
+  if(lab)s.visible=true;else if(!s.visible)continue;
+  V3.copy(s.position).project(cam);
+  if(V3.z>1||V3.z< -1){s.userData.bounds=null;continue}
+  const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,top=(1-V3.y)/2*hh-H;
+  let y=top;
+  const overlaps=b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2;
+  if(lab&&bx.some(overlaps)){s.visible=false;continue}
+  if(s.parent===stg){
+   // Stack crowded badges and use their displayed positions for taps.
+   while(stationBoxes.some(overlaps))y-=H+3;
+   s.center.y=(top-y)/H;
+   s.userData.bounds=[x,y,x+Wd,y+H,V3.z];
+   stationBoxes.push(s.userData.bounds);
+  }
+  bx.push([x,y,x+Wd,y+H]);
+ }
  glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
 }</script></body></html>
