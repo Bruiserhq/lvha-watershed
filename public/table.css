@@ -37,8 +37,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:
 #pv h3:not(:first-child),#lm h3{border-top:1px solid var(--ln);padding-top:14px}
 #pv button{display:flex;gap:10px;align-items:center;width:100%;font-size:16px;padding:0 6px}
 #pv button:after{content:'›';margin-left:auto;color:var(--mut);font-size:20px}
-#pv #cm,#pv #dt{color:var(--ac)}
-#pv #cm:after,#pv #dt:after{content:none}
+#z #cm[aria-pressed=true]{background:var(--ac);color:#142829}
+#pv #dt{color:var(--ac)}
+#pv #dt:after{content:none}
 #alerts[data-active=true]:before{content:'';display:inline-block;vertical-align:middle;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#ffd492}
 body:has(#pv:not([hidden]),#lm:not([hidden]),#l:not([hidden]),#cb:not([hidden])) #pathDesk{display:none}
 #tr,#bar{display:none}
