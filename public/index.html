@@ -139,7 +139,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
  <button id="alertShortcut" hidden><span></span></button>
  <div id="fan" role="group" aria-label="Map tools" inert></div>
 </div>
-<footer id="ft"><span class="o"><span class="of">Illustration only · </span>Emergency 911</span><button id="limits">Map limits</button><button id="reqMap">Request a map for your area</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
+<footer id="ft"><span class="o"><span class="of">Illustration only · </span>Emergency 911</span><button id="limits">Map limits</button><a href="/build">Build this map</a><button id="reqMap">Request a map for your area</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="runoff.js"></script>
 <script src="sky.js"></script>
@@ -1155,6 +1155,10 @@ $('rqForm').onsubmit=async e=>{
   s.textContent={radius:'Choose a radius between 0.1 and 30 miles.',area:'Please enter a location.',email:'Please enter an email address.',full:'Too many requests right now. Please try again later.'}[err.message]||'Could not send right now. Please try again.';
  }
 };
+const buildBtn=document.createElement('button');
+buildBtn.textContent='Build this map';
+buildBtn.onclick=()=>location.assign('/build');
+$('pv').append(buildBtn);
 const reqBtn=document.createElement('button');
 reqBtn.id='reqMenu';reqBtn.textContent='Request a map for your area';
 reqBtn.onclick=()=>{pvo(false);openReq()};

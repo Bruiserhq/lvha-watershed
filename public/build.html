@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Build this map · Follow the water</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e2325;color:#faf5e9;font:15px/1.45 system-ui}
+main{display:grid;grid-template-columns:min(390px,38vw) 1fr;height:100dvh}
+section{padding:clamp(18px,3vw,42px);overflow:auto}h1{font:normal clamp(32px,3.6vw,48px)/1 Georgia;letter-spacing:-.045em;margin:32px 0 14px}
+a{color:#ace3e6}p{color:#c6d6d3}label{display:block;font-weight:600;margin:16px 0 6px}
+button,input{font:inherit;min-height:44px;color:inherit;background:#20383a;border:1px solid #ffffff36;border-radius:12px;padding:10px 14px;cursor:pointer}
+input{width:100%;cursor:text}input::placeholder{color:#aec1be}button:hover{filter:brightness(1.15)}
+#go{background:#a8e5ed;color:#10282a;font-weight:650;width:100%;margin-top:20px;border-radius:30px}
+#matches{position:absolute;z-index:2;width:100%;max-height:210px;overflow:auto;border-radius:12px;box-shadow:0 14px 25px #0005}
+#matches button{width:100%;text-align:left;border-radius:0}
+#pin{position:relative}#map{z-index:0;background:#263f41}
+#tools{position:fixed;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0e2325}
+small{display:block;color:#b4c7c6;margin-top:12px}#msg{color:#ffda91}
+@media(max-width:760px){
+ main{display:flex;flex-direction:column;height:auto;min-height:100dvh}
+ section{display:contents}#map{height:32dvh;min-height:170px;order:2}
+ #start,#end{padding:14px 18px}#start{order:1}#end{order:3}h1{margin:12px 0 6px}p,label{margin:5px 0}
+ #tools{top:auto;bottom:21%;font-size:13px}#go{margin-top:10px}
+}
+@media(max-height:520px){#tools{top:8px;bottom:auto;left:60%}}
+</style>
+<main>
+<section>
+<div id="start">
+<a href="/">← Lucas Valley</a>
+<h1>Build this map</h1>
+<p>Pick a place. Tap the map to move the center, then follow the water downhill.</p>
+<label for="place">Town, ZIP code or coordinates</label>
+<div id="pin"><input id="place" disabled placeholder="Berkeley, CA" autocomplete="off"><div id="matches"></div></div>
+</div>
+<div id="end">
+<button id="locate">Use my location</button>
+<label for="radius">Radius in miles</label>
+<input type="number" step="any" min="0.1" max="30" value="1" id="radius" required>
+<button id="go">Build this map</button>
+<div id="msg" role="status"></div>
+<small>Terrain only. Buildings and storm drains aren’t included. Flat areas may have too little relief.</small>
+<small>No signup. Your browser requests map and elevation tiles for this area. Saved maps include the center coordinates and need internet for the 3D viewer.</small>
+<small>Town and ZIP area points from the <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html">US Census Bureau</a>.</small>
+</div>
+</section>
+<div id="map" aria-label="Choose the center on the map"></div>
+</main>
+<iframe hidden title="Your watershed map"></iframe>
+<div id="tools" hidden><button id="edit">← Edit area</button> <button id="save">Save map</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id),place=$('place'),matches=$('matches'),radius=$('radius'),msg=$('msg');
+const view=document.querySelector('iframe');
+let locationRequest=0;
+let pos=[37.8715,-122.273],name='Berkeley, CA',selected=name,places=[],worker,html;
+const map=L.map('map',{scrollWheelZoom:true}).setView(pos,12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+const ring=L.circle(pos,{color:'#095969',weight:2,fillColor:'#36bed6',fillOpacity:.18}).addTo(map);
+const marker=L.marker(pos,{draggable:true}).addTo(map);
+function fit(){
+ if(!radius.validity.valid)return;
+ ring.setRadius(radius.valueAsNumber*1609.344);
+ map.fitBounds(ring.getBounds(),{padding:[12,12],animate:false});
+}
+function choose(lat,lon,label){
+ locationRequest++;pos=[lat,lon];name=label||'Local watershed';
+ selected=place.value=label||pos.map(x=>x.toFixed(5)).join(', ');
+ matches.replaceChildren();msg.textContent='';
+ marker.setLatLng(pos);ring.setLatLng(pos);fit();
+}
+choose(...pos,name);place.disabled=false;
+radius.onchange=fit;
+map.on('click',e=>choose(e.latlng.lat,e.latlng.wrap().lng));
+marker.on('dragend',()=>{const p=marker.getLatLng().wrap();choose(p.lat,p.lng)});
+$('locate').onclick=()=>{
+ if(!navigator.geolocation){msg.textContent='Location unavailable. Tap the map instead.';return}
+ const request=++locationRequest;
+ msg.textContent='Finding your location…';
+ navigator.geolocation.getCurrentPosition(p=>{
+  if(request===locationRequest)choose(p.coords.latitude,p.coords.longitude);
+ },()=>{if(request===locationRequest)msg.textContent='Location unavailable. Tap the map instead.'},{timeout:10000});
+};
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f,.]/g,'').toLowerCase().trim();
+function suggest(){
+ matches.replaceChildren();
+ const q=clean(place.value);
+ if(!q||place.value===selected)return;
+ for(const [label,lat,lon] of places.filter(p=>p[3].startsWith(q)).sort((a,b)=>a[0].length-b[0].length).slice(0,12)){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(lat,lon,label);matches.append(b);
+ }
+}
+fetch('/places.json').then(r=>r.json()).then(rows=>{places=rows.map(p=>[...p,clean(p[0])]);suggest()}).catch(()=>msg.textContent='Town search unavailable. Tap the map or use coordinates.');
+document.addEventListener('pointerdown',e=>{if(!$('pin').contains(e.target))matches.replaceChildren()});
+place.onfocus=()=>place.select();place.oninput=()=>{locationRequest++;msg.textContent='';suggest()};
+function resolve(){
+ if(place.value===selected)return true;
+ const pair=place.value.trim().split(/\s*,\s*|\s+/).filter(Boolean).map(Number);
+ if(pair.length===2&&Math.abs(pair[0])<=84&&Math.abs(pair[1])<=180){choose(...pair);return true}
+ const exact=places.filter(p=>clean(p[0])===clean(place.value));
+ if(exact.length===1){const [label,lat,lon]=exact[0];choose(lat,lon,label);return true}
+ const towns=places.filter(p=>clean(p[0].split(',')[0])===clean(place.value));
+ if(towns.length===1){const [label,lat,lon]=towns[0];choose(lat,lon,label);return true}
+ msg.textContent='Choose a result, enter coordinates, or tap the map.';return false;
+}
+place.onkeydown=e=>{if(e.key==='Enter')resolve();if(e.key==='Escape')matches.replaceChildren()};
+function stop(error){
+ worker?.terminate();worker=null;
+ document.querySelector('main').inert=false;msg.textContent=error||'';
+}
+$('go').onclick=async()=>{
+ if(!radius.reportValidity()||!resolve())return;
+ locationRequest++;msg.textContent='Finding elevation…';document.querySelector('main').inert=true;
+ try{
+  const template=await fetch('/relief.txt',{signal:AbortSignal.timeout(15000)});
+  if(!template.ok)throw Error('Map template unavailable. Try again.');
+  const source=await template.text();
+  worker=new Worker('/terrain.js');
+  worker.onerror=()=>stop('Your browser could not process terrain. Try a newer browser.');
+  worker.onmessage=({data})=>{
+   if(data.progress){msg.textContent=data.progress;return}
+   stop(data.error);if(data.error)return;
+   html=source.replace('__MAP_DATA__',()=>JSON.stringify(data.map).replaceAll('<','\\u003c'));
+   view.srcdoc=html;view.hidden=$('tools').hidden=false;
+   document.querySelector('main').hidden=true;document.querySelector('main').style.display='none';
+  };
+  worker.postMessage({lat:pos[0],lon:pos[1],miles:radius.valueAsNumber,name});
+ }catch(error){stop(error.message)}
+};
+$('edit').onclick=()=>{
+ view.hidden=$('tools').hidden=true;view.removeAttribute('srcdoc');
+ document.querySelector('main').hidden=false;document.querySelector('main').style.display='';
+ map.invalidateSize();fit();
+};
+$('save').onclick=()=>{
+ const link=document.createElement('a');link.download='watershed.html';
+ link.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+</script></html>

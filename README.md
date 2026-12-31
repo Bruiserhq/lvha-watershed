@@ -43,6 +43,10 @@ An interactive 3D relief map for exploring where hillside water could travel in 
 
 ## Make one for another place
 
+Choose **Explore → Build this map** or open `/build`. Search for a town or ZIP area, use your location, enter coordinates or move the pin. Choose a radius from 0.1 to 30 miles. The browser downloads terrain tiles and computes approximate paths locally. Save map downloads an HTML file with the center coordinates and terrain. It still needs internet for Three.js. No email is required.
+
+The place index comes from the [2024 Census Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html). The pin starts at a representative point, which can be far from downtown. The picker loads [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles. The terrain comes from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Tile requests reveal the viewed area to those services. The model fills depressions, clips paths at the circle and cannot distinguish open water from terrain. The radius uses a local approximation, with greater distortion at high latitudes and larger sizes.
+
 The [watershed-map skill](skill/watershed-map/SKILL.md) generates a circular 3D terrain map from a center and radius. Tap to trace water or hold to spread rain. The generator was tested in Berkeley. Address cards, infrastructure, gauges and historical reports require separate local records and checks.
 
 ## What is here
