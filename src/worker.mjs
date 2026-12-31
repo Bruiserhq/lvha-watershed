@@ -22,7 +22,7 @@ export class Feeds{
 const mem={};
 export default{
  async fetch(q,env){const u=new URL(q.url),m=/^\/plots\/(precip|ppVWCus|ppVWCds)\.png$/.exec(u.pathname);
-  if(u.pathname=='/api/comments')return env.COMMENTS.get(env.COMMENTS.idFromName('lvha')).fetch(q);
+  if(u.pathname=='/api/comments'||u.pathname=='/api/requests')return env.COMMENTS.get(env.COMMENTS.idFromName('lvha')).fetch(q);
   if(u.pathname=='/api/ditches')return env.MARKS.get(env.MARKS.idFromName('lvha')).fetch(q);
   if(!m&&!/^\/api\/(live|stations|history)$/.test(u.pathname))return env.ASSETS.fetch(q);
   if(q.method!='GET')return out('Method not allowed','text/plain',405);
