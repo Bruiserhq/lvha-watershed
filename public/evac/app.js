@@ -573,7 +573,7 @@
   // Runtime state.
   let network = null, sim = null, fire = null;
   let running = false, speedMult = 15, lastFrame = 0, simAcc = 0, lastRoadTint = 0, lastFireTexVer = -1, lastHotspotCheck = 0;
-  let fireDropMode = false, distMode = 'exit', forecastData = null, prevForecastData = null, forecastTimer = null;
+  let fireDropMode = false, distMode = 'exit', forecastData = null, prevForecastData = null, forecastTimer = null, forecastRunId = 0, fireBannerTimer = null;
   let roadMesh = null, jamMesh = null, connRibbon = null;
   let activeHotspots = [];
   let hoveredEntity = null, pinnedInspect = false;
@@ -774,16 +774,34 @@
 
   function scheduleForecast(instant = false) {
     if (!network) return;
-    if (forecastTimer) clearTimeout(forecastTimer);
+    if (forecastTimer) { clearTimeout(forecastTimer); forecastTimer = null; }
+    const runId = ++forecastRunId;
     $('distNote').textContent = 'Updating forecast...';
-    const run = () => {
-      if (forecastData) prevForecastData = forecastData;
+    const start = () => {
+      if (runId !== forecastRunId) return;
       const snap = fire && fire.isActive() ? fire.snapshot() : null;
-      forecastData = window.EvacSim.forecastDistribution(network, cfg, snap, gh, 18000);
-      renderDistCard();
+      const runner = window.EvacSim.createForecastRunner(network, cfg, snap, gh, 18000);
+      const pump = () => {
+        if (runId !== forecastRunId) return;
+        const done = runner.step(10);
+        if (done) {
+          if (forecastData) prevForecastData = forecastData;
+          forecastData = runner.getResult();
+          renderDistCard();
+        } else {
+          forecastTimer = setTimeout(pump, 0);
+        }
+      };
+      pump();
     };
-    if (instant) run();
-    else forecastTimer = setTimeout(run, 200);
+    if (instant) {
+      requestAnimationFrame(() => {
+        if (runId !== forecastRunId) return;
+        forecastTimer = setTimeout(start, 0);
+      });
+    } else {
+      forecastTimer = setTimeout(start, 200);
+    }
   }
 
   // UI Sync helpers.
@@ -1000,11 +1018,18 @@
     }
     if (ent.type === 'emg') {
       const v = ent.data;
-      return `<h4><span>${v.kind === 'fire' ? 'Fire Engine' : 'Sheriff SUV'} #${v.unitNum}</span><span class="badge emg">Inbound</span></h4>
-        <p class="cause">Heading to ${esc(v.targetLabel || 'Upper Lucas Valley')}</p>
+      const badge = v.staged ? '<span class="badge ok">On scene</span>' : '<span class="badge emg">Inbound</span>';
+      const cause = v.staged
+        ? `Staged at ${esc(v.targetLabel || 'fire perimeter')}`
+        : `Responding to ${esc(v.targetLabel || 'fire perimeter')}`;
+      const statusRow = v.staged
+        ? '<div><dt>Status</dt><dd>Holding fire perimeter</dd></div>'
+        : `<div><dt>Speed</dt><dd>${(v.v * 2.23694).toFixed(1)} mph</dd></div>`;
+      return `<h4><span>${v.kind === 'fire' ? 'Fire Engine' : 'Sheriff SUV'} #${v.unitNum}</span>${badge}</h4>
+        <p class="cause">${cause}</p>
         <dl>
-          <div><dt>Speed</dt><dd>${(v.v * 2.23694).toFixed(1)} mph</dd></div>
-          <div><dt>Time en route</dt><dd>${(v.elapsedSec / 60).toFixed(1)} min</dd></div>
+          ${statusRow}
+          <div><dt>Time since dispatch</dt><dd>${(v.elapsedSec / 60).toFixed(1)} min</dd></div>
         </dl>`;
     }
     if (ent.type === 'fire') {
@@ -1113,8 +1138,7 @@
       raycaster.setFromCamera(ndc, cam);
       const hits = raycaster.intersectObject(terrainMesh, false);
       if (hits.length) {
-        dropFireAt(hits[0].point.x, hits[0].point.z);
-        setFireDropMode(false);
+        if (dropFireAt(hits[0].point.x, hits[0].point.z)) setFireDropMode(false);
       }
       return;
     }
@@ -1132,13 +1156,25 @@
   });
 
   function dropFireAt(x, z) {
-    if (!fire || !sim) return;
-    fire.ignite(x, z, 38);
+    if (!fire || !sim) return false;
+    const added = fire.ignite(x, z, 48);
+    if (!added) {
+      if (fireBannerTimer) clearTimeout(fireBannerTimer);
+      $('fireBanner').textContent = 'Click inside Lucas Valley or Marinwood to drop a fire';
+      $('fireBanner').hidden = false;
+      fireBannerTimer = setTimeout(() => {
+        $('fireBanner').textContent = 'Click anywhere in the valley to drop a fire · Esc to cancel';
+        if (!fireDropMode) $('fireBanner').hidden = true;
+      }, 2500);
+      return false;
+    }
     fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion();
+    updateFireParticles(performance.now());
     sim.onFireChanged();
     syncFireUI();
-    scheduleForecast(true);
     if (!running) { running = true; syncPlayUI(); }
+    scheduleForecast(true);
+    return true;
   }
 
   // Main render & physics loop.
@@ -1534,6 +1570,8 @@
       hotspots: () => activeHotspots,
       forecast: () => forecastData,
       dropFire: (x, z) => dropFireAt(x, z),
+      fireActive: () => Boolean(fire && fire.isActive()),
+      staged: () => sim ? sim.getStagedEmergency() : [],
       clearFire: () => $('clearFireBtn').click(),
       inspectAt: (sx, sy) => inspectAt(sx, sy),
       proj2D,

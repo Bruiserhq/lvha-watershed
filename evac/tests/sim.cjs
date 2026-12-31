@@ -78,6 +78,39 @@ console.log('Fire avoidance mid-run:', { blockedEdges: fSum.fireBlockedEdges, id
 assert.ok(fSum.fireBlockedEdges > 0);
 assert.ok(fb[lvrEdge.id] === 1 || fSum.fireBlockedEdges > 2);
 
+// 4b. Fast fire forecast replay & responder perimeter staging
+const fmFast = createFireModel({ network: net, windMph: 8, seed: 2026 });
+fmFast.ignite(-600, 400, 48);
+const tFast0 = Date.now();
+const fFastRes = forecastDistribution(net, { occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5, emergencyMode: 'light', windMph: 8, seed: 2026 }, fmFast.snapshot(), () => 50, 18000);
+const fastFireMs = Date.now() - tFast0;
+console.log('Fast fire forecast ms:', fastFireMs, 'blocked:', fFastRes.fireBlockedEdges, 'exited:', fFastRes.exited, '/', fFastRes.totalCars);
+assert.ok(fastFireMs < 2500, `Expected fast fire forecast < 2500ms, got ${fastFireMs}ms`);
+assert.equal(fFastRes.exited, fFastRes.totalCars);
+
+const fmResp = createFireModel({ network: net, windMph: 8, seed: 2026 });
+const respSim = createSimulation(net, { gateOpen: true, occupancyPct: 75, staggerMin: 30, emergencyMode: 'light', seed: 2026 }, fmResp);
+respSim.advance(60);
+fmResp.ignite(180, -320, 48);
+respSim.onFireChanged();
+respSim.advance(450);
+const vehs = [];
+respSim.getVehicles(vehs);
+const staged = vehs.filter(v => v.staged);
+const respSum = respSim.getSummary();
+console.log('Responder staging:', { staged: staged.length, activeEmg: respSum.emgActive, arrived: respSum.emgArrived, labels: staged.map(s => s.targetLabel) });
+assert.ok(staged.length >= 1, 'Expected emergency units to stage at active fire perimeter');
+const fpResp = fmResp.getFrontPoints(200);
+for (const st of staged) {
+  let dMin = Infinity;
+  for (const [fx, fz] of fpResp) dMin = Math.min(dMin, Math.hypot(st.x - fx, st.z - fz));
+  assert.ok(dMin <= 420, `Staged unit ${st.unitNum} too far from fire perimeter: ${Math.round(dMin)}m`);
+}
+respSim.advance(5400);
+const respDone = respSim.getSummary();
+console.log('Post-fire completion:', respDone.exited, '/', respDone.totalCars);
+assert.equal(respDone.exited, respDone.totalCars, 'Staged units must not deadlock civilian evacuation');
+
 // 5. Full completion check (0 stranded) at 75% and 100% occupancy without fire
 const def = compareScenarios(net, { occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5, emergencyMode: 'light', seed: 2026 });
 console.log('75% CLOSED:', fmt(def.closed));

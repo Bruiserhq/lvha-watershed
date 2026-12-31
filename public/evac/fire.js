@@ -31,8 +31,8 @@
     let simTime = 0;
     let ignitionPts = [];
 
-    const elev = new Float32Array(N);
-    const fuel = new Float32Array(N).fill(1.0);
+    const elev = o.template?.elev || new Float32Array(N);
+    const fuel = o.template?.fuel || new Float32Array(N).fill(1.0);
     const state = new Uint8Array(N);      // 0 = unburned, 1 = burning, 2 = charred
     const progress = new Float32Array(N); // 0..1 ignition buildup
     const burnAge = new Float32Array(N);  // seconds spent in state 1
@@ -40,31 +40,33 @@
     let burnedCount = 0;
     let version = 0; // incremented whenever burning/charred topology changes
 
-    // Precompute elevation and rough fuel breaks from roads & homes.
-    for (let j = 0; j < ROWS; j++) {
-      const cz = Z0 + (j + 0.5) * CELL;
-      for (let i = 0; i < COLS; i++) {
-        elev[j * COLS + i] = o.getHeight(X0 + (i + 0.5) * CELL, cz) || 0;
-      }
-    }
-    if (o.network) {
-      for (const e of o.network.edges) {
-        if (e.rank < 2) continue;
-        const p = e.pts;
-        const f = e.rank >= 4 ? 0.45 : 0.58;
-        for (let k = 0; k < p.length; k += 2) {
-          const i = Math.floor((p[k] - X0) / CELL), j = Math.floor((p[k + 1] - Z0) / CELL);
-          if (i >= 0 && i < COLS && j >= 0 && j < ROWS) {
-            const idx = j * COLS + i;
-            if (f < fuel[idx]) fuel[idx] = f;
-          }
+    // Precompute elevation and rough fuel breaks from roads & homes unless reusing template.
+    if (!o.template) {
+      for (let j = 0; j < ROWS; j++) {
+        const cz = Z0 + (j + 0.5) * CELL;
+        for (let i = 0; i < COLS; i++) {
+          elev[j * COLS + i] = o.getHeight(X0 + (i + 0.5) * CELL, cz) || 0;
         }
       }
-      for (const h of o.network.homes) {
-        const i = Math.floor((h.x - X0) / CELL), j = Math.floor((h.z - Z0) / CELL);
-        if (i >= 0 && i < COLS && j >= 0 && j < ROWS) {
-          const idx = j * COLS + i;
-          if (0.68 < fuel[idx]) fuel[idx] = 0.68;
+      if (o.network) {
+        for (const e of o.network.edges) {
+          if (e.rank < 2) continue;
+          const p = e.pts;
+          const f = e.rank >= 4 ? 0.45 : 0.58;
+          for (let k = 0; k < p.length; k += 2) {
+            const i = Math.floor((p[k] - X0) / CELL), j = Math.floor((p[k + 1] - Z0) / CELL);
+            if (i >= 0 && i < COLS && j >= 0 && j < ROWS) {
+              const idx = j * COLS + i;
+              if (f < fuel[idx]) fuel[idx] = f;
+            }
+          }
+        }
+        for (const h of o.network.homes) {
+          const i = Math.floor((h.x - X0) / CELL), j = Math.floor((h.z - Z0) / CELL);
+          if (i >= 0 && i < COLS && j >= 0 && j < ROWS) {
+            const idx = j * COLS + i;
+            if (0.68 < fuel[idx]) fuel[idx] = 0.68;
+          }
         }
       }
     }
@@ -86,7 +88,8 @@
       return true;
     }
 
-    function ignite(x, z, radius = 32) {
+    function ignite(x, z, radius = 48) {
+      if (x < X0 || x >= X0 + COLS * CELL || z < Z0 || z >= Z0 + ROWS * CELL) return 0;
       const ci = Math.floor((x - X0) / CELL), cj = Math.floor((z - Z0) / CELL);
       const rCells = Math.max(1, Math.ceil(radius / CELL));
       let added = 0;
@@ -99,7 +102,7 @@
           }
         }
       }
-      if (added > 0 || activeList.length > 0) {
+      if (added > 0) {
         active = true;
         ignitionPts.push([x, z]);
       }
@@ -279,8 +282,12 @@
       };
     }
 
+    function getTemplate() {
+      return { elev, fuel };
+    }
+
     function snapshot() {
-      return { windMph, ignitionPts: ignitionPts.map(p => [p[0], p[1]]) };
+      return { windMph, ignitionPts: ignitionPts.map(p => [p[0], p[1]]), template: getTemplate() };
     }
 
     return {
@@ -294,6 +301,7 @@
       fillTexture,
       getFrontPoints,
       getStats,
+      getTemplate,
       snapshot,
       isActive: () => active,
       getVersion: () => version,

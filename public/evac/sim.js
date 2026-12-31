@@ -225,14 +225,128 @@
 
     const emgDist = [];
     const emgNext = [];
+    const fireStageDist = new Float64Array(numN).fill(Infinity);
+    const fireStageNext = new Int32Array(numN).fill(-1);
+    const fireStageLabel = new Array(numN).fill('Fire perimeter');
+    let fireStagingNodes = [];
+    const stagedEmg = [];
+    const MAX_STAGED = 14;
+    let simTime = 0;
+    let lastRouteTime = -999;
+    let lastFireCheckTime = -999;
+    let lastEmgTableTime = -999;
+    let lastSampleTime = -SAMPLE_PERIOD;
+    let prevFireActive = !!(fireModel && fireModel.isActive());
+    let fireBlockedCount = 0;
+    let fireRerouted = 0;
+
+    function computeFireStagingNodes() {
+      fireStagingNodes = [];
+      if (!fireModel || !fireModel.isActive()) return;
+      let pts = fireModel.getFrontPoints(40);
+      if (!pts.length) pts = (fireModel.getStats().ignitionPts || []).map(p => [p[0], p[1], 1]);
+      if (!pts.length) return;
+      const scored = [];
+      for (let u = 0; u < numN; u++) {
+        const inc = inEdges[u];
+        let hasAccess = false, adjName = '', maxRank = 0;
+        for (let j = 0; j < inc.length; j++) {
+          const ei = inc[j], e = edges[ei];
+          if (fireBlocked[ei] || (e.isConnector && !cfg.gateOpen)) continue;
+          hasAccess = true;
+          if (e.rank > maxRank) { maxRank = e.rank; adjName = e.name || adjName; }
+        }
+        if (!hasAccess) continue;
+        const nd = nodes[u];
+        if (fireModel.stateAt(nd.x, nd.z) !== 0 || fireModel.dangerAt(nd.x, nd.z) >= 0.55) continue;
+        let dFire = Infinity, nearFx = nd.x;
+        for (let k = 0; k < pts.length; k++) {
+          const d = Math.hypot(nd.x - pts[k][0], nd.z - pts[k][1]);
+          if (d < dFire) { dFire = d; nearFx = pts[k][0]; }
+        }
+        let score = dFire < 65 ? 900 + (65 - dFire) * 20 : dFire <= 220 ? Math.abs(dFire - 135) * 0.6 : dFire;
+        if (maxRank >= 2) score -= 35;
+        if (nd.x >= nearFx) score -= 15;
+        scored.push({ node: u, x: nd.x, z: nd.z, score, label: `Fire perimeter (${adjName || 'access road'})` });
+      }
+      scored.sort((a, b) => a.score - b.score);
+      for (let i = 0; i < scored.length && fireStagingNodes.length < 5; i++) {
+        const cand = scored[i];
+        if (fireStagingNodes.some(s => Math.hypot(s.x - cand.x, s.z - cand.z) < 75)) continue;
+        fireStagingNodes.push(cand);
+      }
+    }
+
+    function refreshStagedSafety() {
+      if (!stagedEmg.length) return;
+      if (!fireModel || !fireModel.isActive()) { stagedEmg.length = 0; return; }
+      let pts = fireModel.getFrontPoints(32);
+      if (!pts.length) pts = (fireModel.getStats().ignitionPts || []).map(p => [p[0], p[1], 1]);
+      for (let i = stagedEmg.length - 1; i >= 0; i--) {
+        const st = stagedEmg[i];
+        const tooHot = fireModel.stateAt(st.x, st.z) === 1 || fireModel.dangerAt(st.x, st.z) >= 0.62;
+        let dMin = Infinity;
+        for (let k = 0; k < pts.length; k++) {
+          const d = Math.hypot(st.x - pts[k][0], st.z - pts[k][1]);
+          if (d < dMin) dMin = d;
+        }
+        if (tooHot || dMin > 450) {
+          stagedEmg.splice(i, 1);
+          if (cfg.emergencyMode !== 'off' && fireStagingNodes.length) {
+            queueEmergency(st.kind, simTime + 2);
+          }
+        }
+      }
+    }
+
     function computeEmergencyTables() {
       emgDist.length = 0;
       emgNext.length = 0;
+      lastEmgTableTime = simTime;
       const fireOn = fireModel && fireModel.isActive();
-      for (let t = 0; t < emgTargets.length; t++) {
+      if (fireOn) {
+        computeFireStagingNodes();
+        fireStageDist.fill(Infinity);
+        fireStageNext.fill(-1);
+        fireStageLabel.fill(fireStagingNodes[0]?.label || 'Fire perimeter');
+        heapNode.length = 0; heapDist.length = 0;
+        for (let i = 0; i < fireStagingNodes.length; i++) {
+          const sn = fireStagingNodes[i];
+          fireStageDist[sn.node] = 0;
+          fireStageLabel[sn.node] = sn.label;
+          heapPush(sn.node, 0);
+        }
+        while (heapNode.length > 0) {
+          const [u, d] = heapPop();
+          if (d > fireStageDist[u]) continue;
+          const inc = inEdges[u];
+          for (let j = 0; j < inc.length; j++) {
+            const ei = inc[j];
+            const e = edges[ei];
+            if (e.isConnector && !cfg.gateOpen) continue;
+            if (fireBlocked[ei]) continue;
+            let c = e.len / e.vMax;
+            if (e.isConnector) c += 90;
+            if (e.rank === 1) c *= 1.35;
+            c += firePenalty[ei] * 0.4;
+            const prev = e.from;
+            if (d + c < fireStageDist[prev]) {
+              fireStageDist[prev] = d + c;
+              fireStageNext[prev] = ei;
+              fireStageLabel[prev] = fireStageLabel[u];
+              heapPush(prev, d + c);
+            }
+          }
+        }
+        refreshStagedSafety();
+        return;
+      }
+      stagedEmg.length = 0;
+      const staticTargets = emgTargets.slice(0, 3);
+      for (let t = 0; t < staticTargets.length; t++) {
         const dist = new Float64Array(numN).fill(Infinity);
         const nxt = new Int32Array(numN).fill(-1);
-        const targetNode = emgTargets[t].node;
+        const targetNode = staticTargets[t].node;
         dist[targetNode] = 0;
         heapNode.length = 0; heapDist.length = 0;
         heapPush(targetNode, 0);
@@ -244,11 +358,9 @@
             const ei = inc[j];
             const e = edges[ei];
             if (e.isConnector && !cfg.gateOpen) continue;
-            if (fireOn && fireBlocked[ei]) continue;
             let c = e.len / e.vMax;
             if (e.isConnector) c += 90;
             if (e.rank === 1) c *= 1.35;
-            if (fireOn) c += firePenalty[ei] * 0.4;
             const prev = e.from;
             if (d + c < dist[prev]) {
               dist[prev] = d + c;
@@ -262,24 +374,21 @@
       }
     }
 
-    let simTime = 0;
-    let lastRouteTime = -999;
-    let lastSampleTime = -SAMPLE_PERIOD;
-    let lastFireVersion = -1;
-    let fireBlockedCount = 0;
-    let fireRerouted = 0;
-
     function effectiveVMax(e) {
       if (cfg.highwayJam === 'heavy' && (e.hw === 'motorway' || e.hw === 'motorway_link')) return e.vMax * 0.42;
       return e.vMax;
     }
 
     function updateFireHazards() {
+      let blockedChanged = false;
       fireBlockedCount = 0;
       if (!fireModel || !fireModel.isActive()) {
-        fireBlocked.fill(0);
-        firePenalty.fill(0);
-        return;
+        for (let i = 0; i < numE; i++) {
+          if (fireBlocked[i] !== 0) blockedChanged = true;
+          fireBlocked[i] = 0;
+          firePenalty[i] = 0;
+        }
+        return blockedChanged;
       }
       for (let i = 0; i < numE; i++) {
         const e = edges[i];
@@ -290,20 +399,21 @@
         const dMid = fireModel.dangerAt(edgeMidX[i], edgeMidZ[i]);
         const dTo = fireModel.dangerAt(ndB.x, ndB.z);
         const danger = Math.max(dMid, dTo);
-        if (sMid === 1 || sTo === 1 || sFrom === 1 || danger >= 0.72) {
-          fireBlocked[i] = 1;
+        const newBlk = (sMid === 1 || sTo === 1 || sFrom === 1 || danger >= 0.72) ? 1 : 0;
+        if (newBlk !== fireBlocked[i]) blockedChanged = true;
+        fireBlocked[i] = newBlk;
+        if (newBlk) {
           firePenalty[i] = 9999;
           fireBlockedCount++;
         } else {
-          fireBlocked[i] = 0;
           firePenalty[i] = danger * 380;
         }
       }
-      lastFireVersion = fireModel.getVersion();
+      return blockedChanged;
     }
 
-    function recomputeRouting() {
-      updateFireHazards();
+    function recomputeRouting(skipHazard = false) {
+      if (!skipHazard) updateFireHazards();
       const heavy = cfg.highwayJam === 'heavy';
       for (let i = 0; i < numE; i++) {
         const e = edges[i];
@@ -430,9 +540,46 @@
     }
 
     function onFireChanged() {
-      recomputeRouting();
+      const fireOn = !!(fireModel && fireModel.isActive());
+      updateFireHazards();
+      lastFireCheckTime = simTime;
+      recomputeRouting(true);
       computeEmergencyTables();
       accelerateNearFire();
+      if (fireOn) {
+        const fallbackLabel = fireStagingNodes[0]?.label || 'Fire perimeter';
+        let emgActiveCount = 0;
+        for (let i = 0; i < activeCars.length; i++) {
+          const c = activeCars[i];
+          if (!c.isEmergency) continue;
+          emgActiveCount++;
+          c.targetMode = 'fire';
+          c.targetLabel = fireStageLabel[edges[c.edge].to] || fallbackLabel;
+          c.nextEdge = -2;
+        }
+        for (let i = 0; i < pendingEmg.length; i++) {
+          pendingEmg[i].targetMode = 'fire';
+          pendingEmg[i].targetLabel = fallbackLabel;
+        }
+        if (cfg.emergencyMode !== 'off' && (!prevFireActive || (emgActiveCount + pendingEmg.length + stagedEmg.length) < 3)) {
+          queueEmergency('fire', simTime);
+          queueEmergency('fire', simTime + 4);
+          queueEmergency('sheriff', simTime + 8);
+        }
+      } else {
+        stagedEmg.length = 0;
+        const staticLabel = emgTargets[0]?.label || 'Lucas Valley Rd';
+        for (let i = 0; i < activeCars.length; i++) {
+          const c = activeCars[i];
+          if (!c.isEmergency) continue;
+          c.targetMode = 'corridor';
+          c.targetIdx = 0;
+          c.targetNode = emgTargets[0]?.node ?? -1;
+          c.targetLabel = staticLabel;
+          c.nextEdge = -2;
+        }
+      }
+      prevFireActive = fireOn;
     }
 
     function rawSignalState(sigGroup, phase, t) {
@@ -478,9 +625,37 @@
       return best;
     }
 
+    function sampleEdgePose(edgeIdx, sVal, laneOff) {
+      const e = edges[edgeIdx];
+      const p = e.pts;
+      const cum = edgeCumLen[edgeIdx];
+      const s = clamp(0, e.len, sVal);
+      let lo = 0, hi = cum.length - 2;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (cum[mid] <= s) lo = mid;
+        else hi = mid - 1;
+      }
+      const segLen = Math.max(0.01, cum[lo + 1] - cum[lo]);
+      const t = clamp(0, 1, (s - cum[lo]) / segLen);
+      const ax = p[lo * 2], az = p[lo * 2 + 1], bx = p[lo * 2 + 2], bz = p[lo * 2 + 3];
+      const dx = bx - ax, dz = bz - az;
+      const inv = 1 / Math.max(0.01, Math.hypot(dx, dz));
+      const hx = dx * inv, hz = dz * inv;
+      return { x: ax + dx * t - hz * laneOff, z: az + dz * t + hx * laneOff, hx, hz };
+    }
+
     function chooseNextEdge(nodeId, prevEdgeIdx, car) {
       if (car.isEmergency) {
-        const ne = emgNext[car.targetIdx]?.[nodeId];
+        if (fireModel && fireModel.isActive()) {
+          const ne = fireStageNext[nodeId];
+          if (ne >= 0 && !fireBlocked[ne]) {
+            car.targetLabel = fireStageLabel[nodeId] || car.targetLabel;
+            return ne;
+          }
+          return -1;
+        }
+        const ne = emgNext[car.targetIdx % Math.max(1, emgNext.length)]?.[nodeId];
         return ne !== undefined ? ne : -1;
       }
       const outs = outEdges[nodeId];
@@ -564,35 +739,26 @@
     }
 
     function pickEmergencyTargetIdx() {
-      if (fireModel && fireModel.isActive()) {
-        const pts = fireModel.getFrontPoints(30);
-        if (pts.length) {
-          const [fx, fz] = pts[0];
-          let bestIdx = 0, bestScore = Infinity;
-          for (let i = 0; i < emgTargets.length; i++) {
-            const d = Math.hypot(emgTargets[i].x - fx, emgTargets[i].z - fz);
-            const score = Math.abs(d - 180);
-            if (score < bestScore) { bestScore = score; bestIdx = i; }
-          }
-          return bestIdx;
-        }
-      }
-      return (emgSeq * 3) % emgTargets.length;
+      const cap = Math.min(3, emgTargets.length);
+      return cap ? (emgSeq % cap) : 0;
     }
 
     function queueEmergency(kind = 'fire', nowOverride) {
       if (!emgOrigins.length || !emgTargets.length) return false;
       const k = kind === 'sheriff' ? 'sheriff' : 'fire';
       const orig = emgOrigins[emgSeq % emgOrigins.length];
+      const fireOn = !!(fireModel && fireModel.isActive());
       const tgtIdx = pickEmergencyTargetIdx();
+      const label = fireOn ? (fireStagingNodes[0]?.label || 'Fire perimeter') : emgTargets[tgtIdx].label;
       emgSeq++;
       pendingEmg.push({
         kind: k,
         unitNum: emgSeq,
         edge: orig.edge,
+        targetMode: fireOn ? 'fire' : 'corridor',
         targetIdx: tgtIdx,
         targetNode: emgTargets[tgtIdx].node,
-        targetLabel: emgTargets[tgtIdx].label,
+        targetLabel: label,
         depart: nowOverride !== undefined ? nowOverride : simTime,
         id: 100000 + emgSeq
       });
@@ -600,6 +766,7 @@
     }
 
     function trySpawnEmergency(req) {
+      if (req.depart > simTime) return false;
       const ei = req.edge;
       if (fireBlocked[ei]) return false;
       const len = VEH_LEN[req.kind];
@@ -610,6 +777,7 @@
       const car = {
         id: req.id,
         unitNum: req.unitNum,
+        targetMode: req.targetMode || 'corridor',
         targetLabel: req.targetLabel,
         isEmergency: true,
         kind: req.kind,
@@ -735,12 +903,17 @@
     }
 
     function step() {
-      const fireOn = fireModel && fireModel.isActive();
-      if (fireOn) fireModel.advance(DT);
-      const rPeriod = fireOn ? FIRE_ROUTE_PERIOD : ROUTE_PERIOD;
-      if (simTime - lastRouteTime >= rPeriod || (fireOn && fireModel.getVersion() !== lastFireVersion)) {
-        recomputeRouting();
-        if (fireOn) computeEmergencyTables();
+      const fireOn = !!(fireModel && fireModel.isActive());
+      if (fireOn) {
+        fireModel.advance(DT);
+        if (simTime - lastFireCheckTime >= FIRE_ROUTE_PERIOD) {
+          lastFireCheckTime = simTime;
+          const blkChanged = updateFireHazards();
+          if (blkChanged || simTime - lastRouteTime >= ROUTE_PERIOD) recomputeRouting(true);
+          if (blkChanged || simTime - lastEmgTableTime >= 20) computeEmergencyTables();
+        }
+      } else if (simTime - lastRouteTime >= ROUTE_PERIOD) {
+        recomputeRouting(false);
       }
 
       if (cfg.emergencyMode !== 'off' && !isDone() && simTime >= nextEmgDispatch) {
@@ -794,7 +967,7 @@
         const oppEi = revEdge[ei];
         const oppHasEmg = oppEi >= 0 && emgOnEdge[oppEi] === 1;
         const stopBarS = ndTo.control === 'signal' ? Math.max(0.5, e.len - STOP_BAR_BACK) : e.len - 1.2;
-        const nearFireDanger = fireOn ? fireModel.dangerAt(edgeMidX[ei], edgeMidZ[ei]) : 0;
+        const nearFireDanger = fireOn ? (firePenalty[ei] >= 95 ? 1 : 0) : 0;
 
         for (let l = 0; l < lanes.length; l++) {
           const lane = lanes[l];
@@ -825,7 +998,7 @@
             } else {
               const rem = Math.max(0.05, e.len - car.s);
               const remToBar = stopBarS - car.s;
-              const isEmgGoal = car.isEmergency && toNode === car.targetNode;
+              const isEmgGoal = car.isEmergency && (fireOn ? fireStageDist[toNode] === 0 : toNode === car.targetNode);
 
               if (isEmgGoal) {
                 // Keep rolling right into emergency staging node.
@@ -851,7 +1024,7 @@
                 const ne = chooseNextEdge(toNode, ei, car);
                 car.nextEdge = ne;
                 if (ne < 0) {
-                  if (car.isEmergency) exits.push({ car, node: toNode });
+                  if (car.isEmergency) exits.push({ car, node: toNode, stage: fireOn });
                   else { mustStopAtEnd = true; gap = Math.max(0.2, rem - 1.5); dv = car.v; }
                 } else {
                   const nLane = laneCars[ne][pickBestLane(ne)];
@@ -899,12 +1072,16 @@
             }
 
             if (k === 0 && car.s >= e.len) {
-              if (car.isEmergency && toNode === car.targetNode) exits.push({ car, node: toNode });
+              if (car.isEmergency && (fireOn ? fireStageDist[toNode] === 0 : toNode === car.targetNode)) exits.push({ car, node: toNode, stage: fireOn });
               else if (isSink && !car.isEmergency) {
                 if (!mustStopAtEnd) exits.push({ car, node: toNode });
                 else { car.s = e.len - 0.3; car.v = 0; }
               } else if (!mustStopAtEnd && car.nextEdge >= 0) {
-                transfers.push({ car, fromEdge: ei, fromLane: l, toEdge: car.nextEdge, node: toNode });
+                if (car.isEmergency && fireOn && fireBlocked[car.nextEdge]) {
+                  exits.push({ car, node: toNode, stage: true });
+                } else {
+                  transfers.push({ car, fromEdge: ei, fromLane: l, toEdge: car.nextEdge, node: toNode });
+                }
               } else {
                 car.s = e.len - 0.3; car.v = Math.min(car.v, 0.2);
               }
@@ -915,7 +1092,7 @@
 
       const exitSet = new Set();
       for (let i = 0; i < exits.length; i++) {
-        const { car, node } = exits[i];
+        const { car, node, stage } = exits[i];
         if (!car.isEmergency) {
           const minGapTime = cfg.highwayJam === 'heavy' ? 2.4 : 1.15;
           if (simTime - sinkLastExit[node] < minGapTime) {
@@ -926,6 +1103,22 @@
         removeFromLane(car);
         exitSet.add(car);
         recordExit(car);
+        if (car.isEmergency && stage && stagedEmg.length < MAX_STAGED) {
+          const e = edges[car.edge];
+          const pose = sampleEdgePose(car.edge, Math.max(4, e.len - 10), e.lanes >= 2 ? 4.2 : 3.2);
+          stagedEmg.push({
+            kind: car.kind,
+            unitNum: car.unitNum || 0,
+            targetLabel: fireStageLabel[node] || car.targetLabel || 'Fire perimeter',
+            edge: car.edge,
+            depart: car.depart,
+            x: pose.x,
+            z: pose.z,
+            hx: pose.hx,
+            hz: pose.hz,
+            staged: true
+          });
+        }
       }
 
       for (let i = 0; i < transfers.length; i++) {
@@ -1174,44 +1367,41 @@
     }
 
     function getVehicles(outArr) {
-      outArr.length = activeCars.length;
+      outArr.length = activeCars.length + stagedEmg.length;
       for (let i = 0; i < activeCars.length; i++) {
         const c = activeCars[i];
         const e = edges[c.edge];
-        const p = e.pts;
-        const cum = edgeCumLen[c.edge];
-        const s = clamp(0, e.len, c.s);
-        let lo = 0, hi = cum.length - 2;
-        while (lo < hi) {
-          const mid = (lo + hi + 1) >> 1;
-          if (cum[mid] <= s) lo = mid;
-          else hi = mid - 1;
-        }
-        const segLen = Math.max(0.01, cum[lo + 1] - cum[lo]);
-        const t = clamp(0, 1, (s - cum[lo]) / segLen);
-        const ax = p[lo * 2], az = p[lo * 2 + 1], bx = p[lo * 2 + 2], bz = p[lo * 2 + 3];
-        const dx = bx - ax, dz = bz - az;
-        const inv = 1 / Math.max(0.01, Math.hypot(dx, dz));
-        const hx = dx * inv, hz = dz * inv;
         const jitter = e.isConnector ? c.latJitter * 0.25 : c.latJitter;
         const laneOff = (e.isConnector ? 0 : e.hw === 'motorway' ? (c.lane - (e.lanes - 1) / 2) * 3.4 : 2.1) + jitter;
-        const x = ax + dx * t - hz * laneOff;
-        const z = az + dz * t + hx * laneOff;
+        const pose = sampleEdgePose(c.edge, c.s, laneOff);
         let rec = outArr[i];
-        if (!rec) outArr[i] = rec = { x: 0, z: 0, hx: 0, hz: 0, v: 0, braking: false, kind: 'sedan', colorIdx: 0, zone: 'upper', flash: false, unitNum: 0, targetLabel: '', elapsedSec: 0 };
-        rec.x = x; rec.z = z; rec.hx = hx; rec.hz = hz; rec.v = c.v;
+        if (!rec) outArr[i] = rec = { x: 0, z: 0, hx: 0, hz: 0, v: 0, braking: false, kind: 'sedan', colorIdx: 0, zone: 'upper', flash: false, staged: false, unitNum: 0, targetLabel: '', elapsedSec: 0 };
+        rec.x = pose.x; rec.z = pose.z; rec.hx = pose.hx; rec.hz = pose.hz; rec.v = c.v;
         rec.braking = c.braking; rec.kind = c.kind; rec.colorIdx = c.colorIdx;
-        rec.zone = c.zone; rec.flash = c.isEmergency;
+        rec.zone = c.zone; rec.flash = c.isEmergency; rec.staged = false;
         rec.unitNum = c.unitNum || 0;
         rec.targetLabel = c.targetLabel || '';
         rec.elapsedSec = c.isEmergency ? simTime - c.depart : 0;
       }
+      for (let i = 0; i < stagedEmg.length; i++) {
+        const st = stagedEmg[i], idx = activeCars.length + i;
+        let rec = outArr[idx];
+        if (!rec) outArr[idx] = rec = { x: 0, z: 0, hx: 0, hz: 0, v: 0, braking: false, kind: 'fire', colorIdx: 0, zone: 'emergency', flash: true, staged: true, unitNum: 0, targetLabel: '', elapsedSec: 0 };
+        rec.x = st.x; rec.z = st.z; rec.hx = st.hx; rec.hz = st.hz; rec.v = 0;
+        rec.braking = false; rec.kind = st.kind; rec.colorIdx = 0;
+        rec.zone = 'emergency'; rec.flash = true; rec.staged = true;
+        rec.unitNum = st.unitNum; rec.targetLabel = st.targetLabel;
+        rec.elapsedSec = simTime - st.depart;
+      }
       return outArr;
     }
 
-    recomputeRouting();
+    recomputeRouting(false);
     computeEmergencyTables();
-    if (fireModel && fireModel.isActive()) accelerateNearFire();
+    if (fireModel && fireModel.isActive()) {
+      accelerateNearFire();
+      lastFireCheckTime = simTime;
+    }
     sampleIfNeeded(true);
 
     return {
@@ -1231,6 +1421,7 @@
       getHotspots,
       getEdgeSpeeds: () => edgeAvgSpeed,
       getFireBlocked: () => fireBlocked,
+      getStagedEmergency: () => stagedEmg.slice(),
       getVehicles,
       recomputeRouting
     };
@@ -1240,9 +1431,48 @@
     if (!fireSnap || !fireSnap.ignitionPts || !fireSnap.ignitionPts.length) return null;
     const api = root && root.EvacFire ? root.EvacFire : (typeof require === 'function' ? require('./fire.js') : null);
     if (!api) return null;
-    const fm = api.createFireModel({ getHeight: getHeight || (() => 0), network, windMph: fireSnap.windMph || 8 });
-    for (const [fx, fz] of fireSnap.ignitionPts) fm.ignite(fx, fz);
+    const fm = api.createFireModel({
+      getHeight: getHeight || (() => 0),
+      network,
+      windMph: fireSnap.windMph || 8,
+      template: fireSnap.template || null
+    });
+    for (const [fx, fz] of fireSnap.ignitionPts) fm.ignite(fx, fz, 48);
     return fm;
+  }
+
+  function createForecastRunner(network, baseConfig, fireSnap = null, getHeight = null, maxSeconds = 18000) {
+    const fm = makeReplayFire(network, fireSnap, getHeight);
+    const sim = createSimulation(network, baseConfig, fm);
+    const nowFn = (typeof performance !== 'undefined' && performance.now) ? () => performance.now() : () => Date.now();
+    let done = false;
+    function step(budgetMs = 10) {
+      if (done) return true;
+      const t0 = nowFn();
+      while (!sim.isDone() && sim.getSummary().simTime < maxSeconds) {
+        sim.advance(15);
+        if (nowFn() - t0 >= budgetMs) break;
+      }
+      if (sim.isDone() || sim.getSummary().simTime >= maxSeconds) done = true;
+      return done;
+    }
+    function getResult() {
+      const s = sim.getSummary();
+      return {
+        exitDist: s.exitDist,
+        driveDist: s.driveDist,
+        totalCars: s.totalCars,
+        upperTotal: s.upperTotal,
+        lowerTotal: s.lowerTotal,
+        exited: s.exited,
+        connectorCrossings: s.connectorCrossings,
+        connectorAvgMps: s.connectorAvgMps,
+        emgAvgArrivalSec: s.emgAvgArrivalSec,
+        fireBlockedEdges: s.fireBlockedEdges,
+        simTime: s.simTime
+      };
+    }
+    return { step, isDone: () => done, getResult };
   }
 
   function compareScenarios(network, baseConfig, maxSeconds = 18000, fireSnap = null, getHeight = null) {
@@ -1258,26 +1488,12 @@
   }
 
   function forecastDistribution(network, baseConfig, fireSnap = null, getHeight = null, maxSeconds = 18000) {
-    const fm = makeReplayFire(network, fireSnap, getHeight);
-    const sim = createSimulation(network, baseConfig, fm);
-    while (!sim.isDone() && sim.getSummary().simTime < maxSeconds) sim.advance(15);
-    const s = sim.getSummary();
-    return {
-      exitDist: s.exitDist,
-      driveDist: s.driveDist,
-      totalCars: s.totalCars,
-      upperTotal: s.upperTotal,
-      lowerTotal: s.lowerTotal,
-      exited: s.exited,
-      connectorCrossings: s.connectorCrossings,
-      connectorAvgMps: s.connectorAvgMps,
-      emgAvgArrivalSec: s.emgAvgArrivalSec,
-      fireBlockedEdges: s.fireBlockedEdges,
-      simTime: s.simTime
-    };
+    const runner = createForecastRunner(network, baseConfig, fireSnap, getHeight, maxSeconds);
+    while (!runner.step(1e9)) {}
+    return runner.getResult();
   }
 
-  const api = { createSimulation, compareScenarios, forecastDistribution, computeDistribution, DT };
+  const api = { createSimulation, compareScenarios, forecastDistribution, createForecastRunner, computeDistribution, DT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.EvacSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);
