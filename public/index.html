@@ -20,7 +20,6 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 #c input{width:100%;font:inherit;font-size:16px;height:44px;border:1px solid #ffffff40;border-radius:10px;padding:0 12px;background:none;color:inherit}.bt{display:flex;gap:8px;margin:12px 0}.bt button,.go{flex:1;min-height:44px;border-radius:12px;font-weight:600;background:var(--hov)}.bt .go,.go{background:var(--ac);color:#07202f}.bt button:disabled{opacity:.45;cursor:default}#c .dl{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ln);min-height:44px}#c .dl button{min-height:44px;padding:0 4px 0 12px;color:var(--ac)}
 /* conditions and layers */
 #tr{position:fixed;right:16px;top:16px;display:flex;gap:10px;z-index:3}#tr button{height:52px;padding:0 18px;font-weight:600;display:flex;align-items:center;gap:10px}#tr .w:hover,#z button:hover,#bar button:hover{background-color:#222c33}
-#cond.on{background:#b3261e;color:#fff}#cond.on:hover{background:#c5372e!important}#cond.wt{background:#ffc75a;color:#2b1c00}#cond.wt:hover{background:#ffd57f!important}
 #lm{position:fixed;right:16px;top:78px;width:320px;padding:18px 18px 14px;max-height:calc(100dvh - 330px);min-height:300px;overflow:auto;z-index:4;scrollbar-width:thin}#lm h2{font-size:17px;margin:0 0 14px;font-weight:650}#lm h3{font-size:13px;font-weight:600;color:var(--mut);margin:18px 0 4px}
 #ms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#ms button{font-size:12px;color:var(--mut)}#ms i{display:block;height:52px;border-radius:10px;margin-bottom:6px;box-shadow:inset 0 0 0 1px var(--ln)}#ms button[aria-pressed=true]{color:var(--ink);font-weight:600}#ms button[aria-pressed=true] i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ac)}
 .sat i{background:linear-gradient(140deg,#6d7f4b 0 45%,#b7a983 45% 60%,#47603a 60%)}.neon i{background:repeating-linear-gradient(20deg,#0000 0 9px,#22d3ee99 9px 10px),repeating-linear-gradient(110deg,#0000 0 9px,#22d3ee99 9px 10px),#122a33}.mesh i{background:repeating-linear-gradient(20deg,#0000 0 7px,#4fd9c2 7px 8px),repeating-linear-gradient(110deg,#0000 0 7px,#4fd9c2 7px 8px),#06201d}.slope i{background:linear-gradient(120deg,#5b9a5b,#e6c84b 45%,#e8842c 65%,#c62828)}
@@ -57,8 +56,6 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
 #c .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 #c .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 #c .so summary:before{content:'▸'}#c .so[open] summary:before{content:'▾'}
-#cond{max-width:min(36vw,340px);line-height:1.15;overflow:auto}
-@media(max-width:760px){#cond{max-width:calc(100% - 118px)}}
 </style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh"><h1 id="nh">Assume this map is wrong.</h1><p>This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p><p>Colors estimate where water could go if drains fail. They can’t predict floods or slides. Never use this map to decide whether to stay or leave.</p><div class="em"><b>In an emergency, call <a href="tel:911">911</a>.</b>If you see or hear a slide, or officials tell you to leave, go right away. <a href="https://emergency.marincounty.gov/see-latest-alerts" target="_blank" rel="noopener">Check Marin County alerts</a> or <a href="https://emergency.marincounty.gov/pages/alertmarin" target="_blank" rel="noopener">sign up for AlertMarin</a>.</div><button class="go" id="ok" autofocus>OK, I understand</button><p class="f"><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">See how it was made on GitHub</a></p></dialog>
@@ -71,10 +68,10 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
   <button id="endTrace" aria-label="Clear water path">×</button>
  </div>
 </section>
-<div id="left"><div id="tl"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s" class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
+<div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
 <ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
-<div id="tr"><button id="cond" class="w" aria-live="polite">Weather &amp; alerts</button><button id="ly" class="w" aria-expanded="false" aria-controls="lm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>Layers</button></div>
-<section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><div id="ms" role="group" aria-label="Map style"></div><h3>Homes</h3><div id="fh"></div><h3>On the map</h3><div id="fs"></div><h3>Lines</h3><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></section>
+<div id="tr"><button id="ly" aria-expanded="false" aria-controls="lm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>Layers</button></div>
+<section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
 <div id="tip" class="w" role="status" hidden></div><div id="hv" class="w" hidden></div>
 <section id="cb" class="w" aria-label="Comment" hidden></section>
 <div id="k" class="w"><div id="kh"><span>If drains fail:</span><i style="background:#d93025"></i>most exposed<i style="background:#f29900;margin-left:8px"></i>exposed</div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Could drain to this address</div></div>
@@ -201,8 +198,8 @@ let shp=M.b.map(b=>block(b,[1,1,1],4)),hN=0;const roofs=async()=>{const r=await 
 const lift=a=>{if(hi){sc.remove(hi);hi.geometry.dispose()}const v=shp[a.b][0].slice(),b=M.b[a.b],n=b.length/2;let cx=0,cz=0;for(let i=0;i<b.length;i+=2){cx+=b[i]/n;cz+=b[i+1]/n}for(let i=0;i<v.length;i+=3){v[i]=cx+(v[i]-cx)*1.03;v[i+1]+=.35;v[i+2]=cz+(v[i+2]-cz)*1.03}const m=shp[a.b][1],N=v.length/3,k=m.length/N;hi=solid([[v,Array.from({length:N*3},(_,i)=>[.1,.45,.95][i%3]*m[k==1?i/3|0:i])]],1);hi.visible=showB;sc.add(hi)};
 const paint=()=>{const N=shp.reduce((a,q)=>a+q[0].length,0);if(hN!=N){if(homes){sc.remove(homes);homes.geometry.dispose()}const g=new THREE.BufferGeometry(),P=new Float32Array(N);let o=0;for(const q of shp){P.set(q[0],o);o+=q[0].length}g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N),3));homes=new THREE.Mesh(g,K(1));sc.add(homes);hN=N}
  const C=homes.geometry.attributes.color,Q=C.array;let o=0;shp.forEach((q,i)=>{const f=FL.find((f,n)=>act[n]&&(byB[i]||[]).some(f[2])),k=f?rgb(f[1]):view3=='neon'?[.5,.6,.72]:[1,.94,.79],n=q[0].length,m=q[1],one=m.length*3==n;for(let j=0;j<n;j++)Q[o++]=k[j%3]*m[one?j/3|0:j]});C.needsUpdate=true;homes.material.opacity=view3=='mesh'?.72:.94;homes.visible=showB};paint();
-const chip=(g,t,c,on,f)=>{const b=document.createElement('button');b.className='sw';b.setAttribute('role','switch');b.style.setProperty('--c',c);b.innerHTML=`<i></i><span>${t}</span><b></b>`;b.setAttribute('aria-checked',on);b.onclick=()=>{on=!on;b.setAttribute('aria-checked',on);f(on)};$(g).append(b)};
-drains.visible=false;chip('fs','Stations and sensors','#19b39b',false,v=>stg.visible=v);chip('fs','Storm drains and ditches','#8b959e',false,v=>{drains.visible=v;mk.visible=v||!!dig});chip('fs','3D buildings and home colors','#7f93ad',true,v=>{showB=v;bVis()});chip('fs','Hill shading','#5f7d6a',true,v=>{U.sh.value=v?1:0});
+const chip=(g,t,c,on,f)=>{const b=document.createElement('button');b.className='sw';b.setAttribute('role','switch');b.style.setProperty('--c',c);b.innerHTML=`<i></i><span>${t}</span><b></b>`;b.setAttribute('aria-checked',on);b.onclick=()=>{on=!on;b.setAttribute('aria-checked',on);f(on)};$(g).append(b);return b};
+drains.visible=false;chip('fs','Storm drains and ditches','#8b959e',false,v=>{drains.visible=v;mk.visible=v||!!dig});chip('fs','Stations and sensors','#19b39b',false,v=>stg.visible=v);chip('fs','3D buildings and home colors','#7f93ad',true,v=>{showB=v;bVis()});chip('fs','Hill shading','#5f7d6a',true,v=>{U.sh.value=v?1:0});
 FL.forEach((f,i)=>chip('fh',f[0],f[1],act[i],v=>{act[i]=v;$('kh').hidden=!act[0]&&!act[1];paint()}));
 const ft=v=>v>=1000?(v/5280).toFixed(1)+' mi':v<30?'under 30 ft':'about '+Math.round(v/10)*10+' ft';
 let cur=null,pin=null,hi=null,fl=null;const card=h=>{stOn=false;if(phone())lmo(false);$('c').innerHTML=h+'<button id="cx" aria-label="Close">×</button>';$('c').hidden=false;document.body.classList.add('card');$('cx').onclick=shut;view()};
@@ -288,7 +285,7 @@ drawSt();const pullSt=async()=>{try{const r=await fetch('api/stations');if(!r.ok
 let L=[],on=-1;const list=r=>{L=r;on=-1;$('l').hidden=!r.length;$('q').setAttribute('aria-expanded',!!r.length);$('l').innerHTML=r.map((a,i)=>`<li id="o${i}" role="option">${esc(a.t)}</li>`).join('')};
 $('q').oninput=()=>{const v=$('q').value;$('x').hidden=!v;const r=find(v);list(r);if(v.trim().length>3&&!r.length){$('l').hidden=false;$('l').innerHTML='<li>No match. Try just the street name, or tap the home on the map.</li>'}};
 $('q').onfocus=()=>{$('q').select();if(phone())shut()};$('l').onpointerdown=e=>{e.preventDefault()};$('l').onclick=e=>{const i=e.target.id.slice(1);if(L[i])pick(L[i])};
-$('q').onkeydown=e=>{if(e.key=='Enter'){const a=L[on<0?0:on];if(a)pick(a)}else if(e.key=='Escape')list([]);else if(/^Arrow(Up|Down)$/.test(e.key)&&L.length){e.preventDefault();on=(on+(e.key=='ArrowDown'?1:-1)+L.length)%L.length;[...$('l').children].forEach((n,i)=>n.setAttribute('aria-selected',i==on));$('q').setAttribute('aria-activedescendant','o'+on)}};
+$('q').onkeydown=e=>{if(e.key=='Enter'){const a=L[on<0?0:on];if(a)pick(a)}else if(e.key=='Escape'){list([]);$('q').blur()}else if(/^Arrow(Up|Down)$/.test(e.key)&&L.length){e.preventDefault();on=(on+(e.key=='ArrowDown'?1:-1)+L.length)%L.length;[...$('l').children].forEach((n,i)=>n.setAttribute('aria-selected',i==on));$('q').setAttribute('aria-activedescendant','o'+on)}};
 $('x').onclick=()=>{clear();$('q').focus()};
 // conditions
 let live=null,checking=true;
@@ -301,9 +298,10 @@ const fresh=()=>live && Date.now()-live.at<15*60000;
 const priority=a=>/Warning/i.test(a.event)?0:/Watch/i.test(a.event)?1:2;
 const weather=()=>{
  const current=fresh(), alerts=current&&Array.isArray(live.alerts)?[...live.alerts].sort((a,b)=>priority(a)-priority(b)):null;
- const first=alerts?.[0],button=$('cond');
- button.textContent=first?.event||(!alerts&&!checking?'Check official alerts':'Weather & alerts');
- button.className='w'+(first?(priority(first)==0?' on':/Watch|Advisory/i.test(first.event)?' wt':''):'');
+ const first=alerts?.[0],button=$('alerts');
+ button.dataset.active=String(!!first);
+ button.title=first?.event||(!alerts&&!checking?'Check official alerts':'Weather and alerts');
+ button.setAttribute('aria-label','Local alerts · '+button.title);
  const panel=$('weather');
  if(!panel||$('c').hidden)return;
  const checked=live?new Date(live.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}):'';
@@ -314,7 +312,7 @@ const weather=()=>{
   +GO(forecast,'National Weather Service forecast and alerts')
   +(current?`<dl>${weatherRows(live.rows)}</dl><p class="f">Miller Creek has no live gauge. Other creeks can rise at different times.</p>`+(live.errors?.some(e=>e.startsWith('forecast '))?'':fcBars()):'');
 };
-$('cond').onclick=()=>{
+$('alerts').onclick=()=>{
  card(`<h1>Weather &amp; alerts</h1>${official}<p>${emergency}</p><div id="weather"></div>
  <details class="so"><summary>Rain gauges and hillside sensors</summary>
  ${GO('https://marin.onerain.com/','Marin County gauges')}${GO('https://doi.org/10.5066/P13T8KQH','USGS Big Rock Ridge sensors')}
@@ -469,8 +467,9 @@ function traceFrame(now){
  }
 }
 
-const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});$('ly').onclick=()=>{const o=$('lm').hidden;if(o&&phone()&&!dig)shut();lmo(o)};$('lx').onclick=()=>{lmo(false);$('vb').focus()};
-addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('vb').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
+const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
+$('lx').onclick=()=>{lmo(false);$('ly').focus()};
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('ly').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
 // Short camera moves, anchored to named features in the model.
 function resetView(){
  wetSet(false);if(dig)digOff();if(cmOn)cmMode(false);cbShut();clear();say('');lmo(false);pvo(false);
@@ -505,9 +504,16 @@ const views=M.area?[
  }]),
  ['Orris Terrace',()=>location.href=location.pathname+'?area=orris']
 ];
+function groupTitle(text){
+ const h=document.createElement('h3');h.textContent=text;$('pv').append(h);
+}
 views.forEach(([name,action],i)=>{
- const b=document.createElement('button');b.innerHTML=`<span class="chapter">0${i+1}</span>${esc(name)}`;
- b.onclick=()=>{resetView();clearDrops();action()};$('pv').append(b)
+ if(!i)groupTitle('Views');
+ if(!M.area&&i===3)groupTitle('Past slides');
+ if(i===views.length-1)groupTitle('Switch area');
+ const b=document.createElement('button');
+ b.textContent=name;
+ b.onclick=()=>{resetView();action()};$('pv').append(b);
 });
 
 // ditch marking: both copies share one list on the public worker
@@ -530,7 +536,7 @@ const ring=new THREE.Group();{const m=o=>new THREE.MeshBasicMaterial({color:0xff
 const ringAt=(x,z)=>{const n=new THREE.Vector3(ht(x-4,z)-ht(x+4,z),8,ht(x,z-4)-ht(x,z+4)).normalize();ring.position.set(x,ht(x,z)+.6,z);ring.quaternion.setFromUnitVectors(RZ,n);ring.visible=true};
 const where=(x,z)=>{const g=geo(x,z);return`${g[0].toFixed(5)}, ${g[1].toFixed(5)} · ${Math.round(ht(x,z)*3.28084).toLocaleString()} ft`};
 const cmSend=async(m,b)=>{const q=await fetch('api/comments',{method:m,headers:{'content-type':'application/json',...(OWN?{'x-admin':OWN}:{})},body:JSON.stringify(b)}),j=await q.json().catch(()=>({}));if(!q.ok)throw Error(j.error||q.status);cmt=j.list;drawC();return j};
-const cbShut=()=>{cb=null;$('cb').hidden=true;if(!cmOn)ring.visible=false},cmMode=v=>{cmOn=v;$('cm').setAttribute('aria-pressed',v);if(v){if(!cg.visible)$('fs').lastElementChild.click();wetSet(false);if(dig)digOff();if(phone())shut();cbShut();say('Tap a spot on the map to comment')}else{cbShut();ring.visible=false;say('')}R.domElement.style.cursor=v?'crosshair':''};
+const cbShut=()=>{cb=null;$('cb').hidden=true;if(!cmOn)ring.visible=false},cmMode=v=>{cmOn=v;$('cm').setAttribute('aria-pressed',v);if(v){if(!cg.visible)$('fs').querySelector('[data-comments]').click();wetSet(false);if(dig)digOff();if(phone())shut();cbShut();say('Tap a spot on the map to comment')}else{cbShut();ring.visible=false;say('')}R.domElement.style.cursor=v?'crosshair':''};
 const cbOpen=(x,z,h)=>{hv();cb={x,z};$('cb').innerHTML=h+'<button class="bx" aria-label="Close comment">×</button>';$('cb').querySelector('.bx').onclick=cbShut;$('cb').hidden=false;$('cb').scrollTop=0;cbPlace()};
 const cbPlace=()=>{if(!cb||phone())return;V4.set(cb.x,ht(cb.x,cb.z),cb.z).project(cam);const e=$('cb'),w=e.offsetWidth,h=e.offsetHeight,x=(V4.x+1)/2*innerWidth,y=(1-V4.y)/2*innerHeight;e.style.left=Math.max(12,Math.min(innerWidth-w-12,x+w+36>innerWidth?x-w-24:x+24))+'px';e.style.top=Math.max(12,Math.min(innerHeight-h-12,y-60))+'px'};
 try{localStorage.removeItem('me')}catch{}
@@ -542,7 +548,7 @@ const cmNew=(x,z,a)=>{ringAt(x,z);say('');cbOpen(x,z,`<h1>${a?esc(a.t):'Add a co
 const cmShow=c=>{const L=cmt.filter(q=>inC(q.x,q.z,0)),i=L.findIndex(q=>q.id==c.id);ringAt(c.x,c.z);cbOpen(c.x,c.z,`<h1>${esc(c.home||KN[c.kind]||KN.note)}</h1><p class="f">${esc(c.name||'A neighbor')} · ${new Date(c.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</p>${c.home||c.kind!='note'?`<p style="margin:10px 0 0;font-weight:600">${c.home?KN[c.kind]||'':''}</p>`:''}<p class="tx" style="margin-top:8px">${esc(c.text)}</p><p class="f">${where(c.x,c.z)}</p>${ADM&&c.state=='held'?`<p class="f">Waiting for review: ${esc(c.why)}</p>`:''}<div class="nv"><button data-n="-1" aria-label="Previous comment">‹</button><span>${i+1} of ${L.length}</span><button data-n="1" aria-label="Next comment">›</button>${ADM&&c.state=='held'?'<button id="cok">Approve</button>':''}${ADM||cmk[c.id]?'<button id="cdl">Delete</button>':''}</div>`);
  $('cb').querySelectorAll('[data-n]').forEach(b=>{b.disabled=L.length<2;b.onclick=()=>{const q=L[(i+ +b.dataset.n+L.length)%L.length];cmShow(q);const o=cam.position.clone().sub(ct.target);go([q.x+o.x,ht(q.x,q.z)+o.y,q.z+o.z],[q.x,ht(q.x,q.z),q.z],700)}});
  const act2=async(b,m)=>{b.disabled=true;try{await cmSend(m,{id:c.id,key:cmk[c.id]});const q=cmt.find(q=>q.id==c.id);q?cmShow(q):cbShut()}catch(e){b.disabled=false;b.textContent='Try again'}};if($('cok'))$('cok').onclick=e=>act2(e.target,'PATCH');if($('cdl'))$('cdl').onclick=e=>act2(e.target,'DELETE')};
-$('cm').onclick=()=>cmMode(!cmOn);{chip('fs','Comments','#ffffff',false,v=>{cg.visible=v;if(!v)cbShut()});fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
+$('cm').onclick=()=>cmMode(!cmOn);{chip('fs','Comments','#ffffff',false,v=>{cg.visible=v;if(!v)cbShut()}).dataset.comments='';fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
 const cmAt=e=>!wet&&!dig&&!cmOn&&cg.visible&&cg.children.map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect();return{o,z:v.z,d:Math.hypot(e.clientX-b.left-(v.x+1)/2*b.width,e.clientY-b.top-(1-v.y)/2*b.height+17)}}).filter(q=>q.d<18&&q.z<1).sort((a,b)=>a.d-b.d)[0];
 R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
@@ -554,25 +560,63 @@ $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
 $('mast').onclick=()=>{resetView();clearDrops();all()};
 $('limits').onclick=()=>$('nt').showModal();
 $('ok').onclick=()=>$('nt').close();
-$('alerts').onclick=()=>$('cond').click();
 $('kh').hidden=true;
 $('vb').lastChild.textContent='Explore';
-$('tl').append($('vb'));
-document.body.append($('pv'));
-const extras=document.createElement('div');extras.id='extras';$('pv').append(extras);
-for(const id of ['ly','cond','an','dt','cm']){
- const b=$(id);extras.append(b);b.classList.remove('w');
- b.addEventListener('click',()=>{if(id!='an')pvo(false);});
+document.body.append($('ab'),$('pv'));
+$('tl').append($('vb'),$('ly'));
+
+$('an').querySelector('span').textContent='Animate water';
+$('fs').append($('an'));
+$('an').insertAdjacentHTML('afterbegin','<i style="--c:#85d9ec"></i>');
+groupTitle('Community');
+for(const id of ['dt','cm']){
+ $('pv').append($(id));
+ $(id).addEventListener('click',()=>pvo(false));
 }
-$('vb').onclick=()=>{lmo(false);pvo($('pv').hidden)};
-$('ab').addEventListener('click',()=>pvo(false));
+$('vb').onclick=()=>{lmo(false);list([]);pvo($('pv').hidden)};
+$('ly').onclick=()=>{pvo(false);list([]);lmo($('lm').hidden)};
 $('q').addEventListener('focus',()=>{pvo(false);lmo(false);wetSet(false)});
 document.addEventListener('pointerdown',e=>{
- if(!$('pv').contains(e.target)&&!$('vb').contains(e.target))pvo(false);
-});
-const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route())all(1);
+ const inside=id=>$(id).contains(e.target);
+ if(!inside('pv')&&!inside('vb'))pvo(false);
+ if(!inside('lm')&&!inside('ly'))lmo(false);
+ if(!inside('s')&&!inside('l'))list([]);
+ if(fl?.intro)fl=null;
+},true);
+// Keep suggestions above the keyboard when the visual viewport shrinks.
+function fitSearch(){
+ const v=window.visualViewport;
+ const inset=v&&document.activeElement===$('q')?Math.max(0,innerHeight-v.height-v.offsetTop):0;
+ $('left').style.setProperty('--keyboard',inset+'px');
+}
+window.visualViewport?.addEventListener('resize',fitSearch);
+window.visualViewport?.addEventListener('scroll',fitSearch);
+$('q').addEventListener('focus',fitSearch);
+$('q').addEventListener('blur',fitSearch);
+const smallSearch=matchMedia('(max-width:500px)');
+const fullLabel=$('q').placeholder;
+function labelSearch(){$('q').placeholder=smallSearch.matches?'Find a home':fullLabel}
+smallSearch.addEventListener('change',labelSearch);labelSearch();
+const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
+ all(1);
+ ct.target.copy(fl.d);
+ cam.position.copy(fl.b);
+ if(anim&&!calm){
+  fl.intro=true;
+  fl.ms=1850;
+  fl.t=null;
+  fl.offset=fl.b.clone().sub(fl.d);
+  fl.axis=new THREE.Vector3(0,1,0);
+ }else fl=null;
+}
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimationFrame(loop);if(anim)T.value=now/1000;if(dots&&dots.visible)run(Math.min(.05,(now-(run.t||now))/1000));run.t=now;
- if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
+ if(fl?.intro){
+  // Render the first frame before timing the short arc into the overview.
+  fl.t??=now;
+  const u=Math.min(1,(now-fl.t)/fl.ms),left=(1-u)**3*(1+3*u);
+  cam.position.copy(fl.offset).multiplyScalar(1+.19*left).applyAxisAngle(fl.axis,-.21*left).add(fl.d);
+  if(u===1)fl=null;
+ }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
  ct.update();traceFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
  const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-370,w,hh-174],[0,0,w,135]]:[[w-96,hh-240,w,hh]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}

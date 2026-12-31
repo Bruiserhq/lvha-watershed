@@ -4,7 +4,7 @@ An interactive relief model for exploring where hillside water could travel in L
 
 Select a single point, then switch between the two paths from that point. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. No simulated rainfall amount, depth, speed or probability is implied.
 
-**Explore** holds the camera views, layers, local conditions, animation switch and community tools. Exposure colors, gauges and drainage infrastructure start hidden. The info button opens the sources. **Map limits** opens the full notice.
+The bottom bar has address search, **Explore** for viewpoints, history and community tools, and **Layers** for map features, styles and animation. **Local alerts** opens weather and official alert links. A brief opening camera move stops on interaction and is skipped for reduced motion, disabled animation and direct address links. Exposure colors, gauges and drainage infrastructure start hidden. The info button opens the sources. **Map limits** opens the full notice.
 
 For information only. It is not an official warning or a geologist's assessment, and it cannot say whether a home is safe.
 
