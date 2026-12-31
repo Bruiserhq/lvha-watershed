@@ -158,3 +158,5 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
 }
 
 @media(max-width:460px){#mast strong{font-size:clamp(23px,calc(10vw - 8px),33px)}}
+#c p.reading{margin:6px 0 10px;color:#d4e1dc;font-size:14px;line-height:1.45}
+#c .reading b{color:var(--ink);font-weight:600}
