@@ -276,7 +276,6 @@ body:has(#infoPanel:not([hidden])) #z{visibility:hidden}
 #coachText b{font-weight:650;color:var(--ac);white-space:nowrap}
 #coach.rainCue #coachText{align-items:center;gap:9px 12px;font-weight:500}
 #coach.rainCue b{justify-self:start;padding:3px 7px;background:#e2f2ec;color:#10292d;border-radius:5px;box-shadow:0 2px #92aaa3;font-size:.93em}
-body.previewing #waterKeys,body:has(#coach.rainCue:not([hidden])) #waterKeys{display:none}
 #coach button{min-width:44px;height:44px;font-size:20px;pointer-events:auto}
 body:has(#coach:not([hidden])) #hint{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
@@ -298,21 +297,147 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
  body:has(#birdRadio:not([hidden])) #tip{top:155px}
 }
 
-/* Keep the water controls legible after the one-time tips have gone. */
-#waterKeys{display:flex;align-items:center;justify-content:center;width:max-content;margin:0 auto 10px;padding:9px 13px;color:var(--ink);background:#071616ed;border:1px solid #d8f5ff38;box-shadow:0 3px 14px #06191a45;border-radius:9px;font-size:14px;pointer-events:none}
-#waterKeys span{display:flex;align-items:center;gap:5px;white-space:nowrap}
-#waterKeys span+span{margin-left:12px;padding-left:12px;border-left:1px solid #ffffff36}
-#waterKeys svg{width:19px;height:19px;fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#waterKeys kbd{font:600 13px system-ui;color:#10292d;background:#e2f2ec;border-radius:5px;border-bottom:2px solid #92aaa3;padding:2px 6px}
-#hint:empty,#pathDesk:has(#compare:not([hidden])) #waterKeys,body:has(#tip:not([hidden])) #waterKeys{display:none}
+/* Floating white animated gesture icons: zero boxes, zero pills. */
+#gestureHints{display:flex;align-items:flex-end;justify-content:center;margin:0 auto 12px;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease;filter:drop-shadow(0 2px 6px #000d)}
+body.showHints #gestureHints{opacity:1;transform:none}
+body.previewing #gestureHints,#pathDesk:has(#compare:not([hidden])) #gestureHints,body:has(#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints,body.card #gestureHints{opacity:0;pointer-events:none}
+.deskIcons,.touchIcons{display:flex;align-items:flex-end;justify-content:center;gap:28px}
+.touchIcons{display:none}
+.gItem{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;opacity:.42;transition:opacity .3s ease,transform .3s ease}
+.gItem svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.gItem>span{font-size:11px;font-weight:500;letter-spacing:.04em;color:#f3f8f6;white-space:nowrap;text-shadow:0 1px 4px #000}
+.gItem .lbtn,.gItem .dot,.gItem .wheel,.gItem .mover{transform-box:fill-box;transform-origin:center}
+.gItem .ring,.gItem .halo{transform-box:fill-box;transform-origin:center;opacity:0;stroke-width:1.35}
+.gItem .lbtn{fill:#fff;fill-opacity:0;stroke:none}
+.gItem .dot,.gItem .wheel,.tDrag .mover{fill:#fff;stroke:none}
+.gItem .rain{opacity:0;stroke-width:1.6}
+.gItem .track,.gItem .arc{opacity:.78;stroke-width:1.5}
+.gDrag .lbtn{fill-opacity:.9}
+#hint:empty{display:none}
 body.card:has(#c .intro) #pathDesk{display:block;pointer-events:none}
 #c .zoneNote,#c .slopeNote{font-size:14px;line-height:1.4;color:#d4e4de;margin:9px 0}
 #c .slopeNote{border-left:3px solid #c69dea;padding-left:10px}
-@media(max-width:760px){
- #waterKeys{font-size:12px;padding:7px 9px}
- #waterKeys span+span{margin-left:8px;padding-left:8px}
- #waterKeys kbd{font-size:12px}
+@media(max-width:760px),(pointer:coarse){
+ .deskIcons{display:none}
+ .touchIcons{display:flex;gap:24px}
+ #gestureHints{margin-bottom:8px}
+ .gItem svg{width:36px;height:36px}
  body.card:has(#c .intro) #pathDesk{bottom:auto;top:106px}
  body.card:has(#birdRadio:not([hidden])) #pathDesk{top:154px}
 }
+@media(max-width:360px){.touchIcons{gap:16px}}
 @media(max-height:465px){body.card:has(#c .intro) #pathDesk{display:none}}
+@media(prefers-reduced-motion:reduce){.gItem{opacity:.82}}
+@media(prefers-reduced-motion:no-preference){
+ body.showHints .deskIcons .gItem{animation:g-beat4 8.8s ease-in-out infinite}
+ body.showHints .deskIcons .gClick{animation-delay:0s}
+ body.showHints .deskIcons .gHold{animation-delay:2.2s}
+ body.showHints .deskIcons .gDrag{animation-delay:4.4s}
+ body.showHints .deskIcons .gNav{animation-delay:6.6s}
+ @keyframes g-beat4{
+  0%,22%{opacity:1;transform:translateY(-2px) scale(1.06)}
+  27%,96%{opacity:.42;transform:none}
+  100%{opacity:1;transform:translateY(-2px) scale(1.06)}
+ }
+ body.showHints .touchIcons .gItem{animation:g-beat3 6.6s ease-in-out infinite}
+ body.showHints .touchIcons .tTap{animation-delay:0s}
+ body.showHints .touchIcons .tHold{animation-delay:2.2s}
+ body.showHints .touchIcons .tDrag{animation-delay:4.4s}
+ @keyframes g-beat3{
+  0%,30%{opacity:1;transform:translateY(-2px) scale(1.06)}
+  36%,96%{opacity:.42;transform:none}
+  100%{opacity:1;transform:translateY(-2px) scale(1.06)}
+ }
+ body.showHints .gClick .lbtn{animation:g-click-btn 8.8s ease-out infinite}
+ @keyframes g-click-btn{
+  0%,2%,7%,12%,100%{fill-opacity:0}
+  3.5%,6%{fill-opacity:.98}
+  10%,11.5%{fill-opacity:.92}
+ }
+ body.showHints .gClick .ring{animation:g-click-ring 8.8s ease-out infinite}
+ @keyframes g-click-ring{
+  0%,2%{opacity:0;transform:scale(.45)}
+  4%{opacity:.95;transform:scale(.7)}
+  13%{opacity:0;transform:scale(1.9)}
+  100%{opacity:0;transform:scale(1.9)}
+ }
+ body.showHints .gHold .lbtn{animation:g-hold-btn 8.8s ease-in-out 2.2s infinite}
+ @keyframes g-hold-btn{
+  0%,2%,22%,100%{fill-opacity:0}
+  4%,19%{fill-opacity:.98}
+ }
+ body.showHints .gHold .halo{animation:g-hold-halo 8.8s ease-out 2.2s infinite}
+ @keyframes g-hold-halo{
+  0%,3%{opacity:0;transform:scale(.5)}
+  6%{opacity:.85;transform:scale(1.05)}
+  16%{opacity:.35;transform:scale(1.6)}
+  22%,100%{opacity:0;transform:scale(2)}
+ }
+ body.showHints .gHold .rain{animation:g-rain 8.8s linear 2.2s infinite}
+ body.showHints .gHold .r2{animation-delay:2.45s}
+ body.showHints .gHold .r3{animation-delay:2.7s}
+ @keyframes g-rain{
+  0%,3%{opacity:0;transform:translateY(-3px)}
+  6%{opacity:.95;transform:translateY(0)}
+  18%{opacity:0;transform:translateY(5px)}
+  100%{opacity:0}
+ }
+ body.showHints .gDrag .mover{animation:g-drag-move 8.8s ease-in-out 4.4s infinite}
+ @keyframes g-drag-move{
+  0%,22%,100%{transform:translateX(0)}
+  5%{transform:translateX(-7px)}
+  14%{transform:translateX(7px)}
+ }
+ body.showHints .gNav .wheel{animation:g-wheel 8.8s ease-in-out 6.6s infinite}
+ @keyframes g-wheel{
+  0%,22%,100%{transform:translateY(0)}
+  6%{transform:translateY(-2.4px)}
+  14%{transform:translateY(2.8px)}
+ }
+ body.showHints .gNav .arc{animation:g-arc 8.8s ease-in-out 6.6s infinite;transform-box:fill-box;transform-origin:center}
+ @keyframes g-arc{
+  0%,22%,100%{transform:scaleX(1)}
+  8%{transform:scaleX(1.08)}
+  16%{transform:scaleX(.95)}
+ }
+ body.showHints .tTap .dot{animation:t-tap-dot 6.6s ease-out infinite}
+ @keyframes t-tap-dot{
+  0%,10%,22%,100%{transform:scale(1)}
+  4%{transform:scale(.76)}
+  14%{transform:scale(.82)}
+ }
+ body.showHints .tTap .ring{animation:t-tap-ring 6.6s ease-out infinite}
+ @keyframes t-tap-ring{
+  0%,2%{opacity:0;transform:scale(.5)}
+  5%{opacity:.95;transform:scale(.85)}
+  18%{opacity:0;transform:scale(2.1)}
+  100%{opacity:0}
+ }
+ body.showHints .tHold .dot{animation:t-hold-dot 6.6s ease-in-out 2.2s infinite}
+ @keyframes t-hold-dot{
+  0%,30%,100%{transform:scale(1)}
+  6%,24%{transform:scale(1.18)}
+ }
+ body.showHints .tHold .halo{animation:t-hold-halo 6.6s ease-out 2.2s infinite}
+ @keyframes t-hold-halo{
+  0%,3%{opacity:0;transform:scale(.6)}
+  8%{opacity:.9;transform:scale(1.1)}
+  24%{opacity:0;transform:scale(2.1)}
+  100%{opacity:0}
+ }
+ body.showHints .tHold .rain{animation:t-rain 6.6s linear 2.2s infinite}
+ body.showHints .tHold .r2{animation-delay:2.48s}
+ body.showHints .tHold .r3{animation-delay:2.76s}
+ @keyframes t-rain{
+  0%,4%{opacity:0;transform:translateY(-3px)}
+  9%{opacity:.95;transform:translateY(0)}
+  24%{opacity:0;transform:translateY(5px)}
+  100%{opacity:0}
+ }
+ body.showHints .tDrag .mover{animation:t-drag-move 6.6s ease-in-out 4.4s infinite}
+ @keyframes t-drag-move{
+  0%,30%,100%{transform:translateX(0)}
+  7%{transform:translateX(-11px)}
+  19%{transform:translateX(11px)}
+ }
+}
