@@ -279,3 +279,11 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
  body>#lightBtn[aria-pressed=true]{background:#f5df9e;color:#14272a}
  #coach{top:102px;left:14px;font-size:13px;max-width:calc(100vw - 28px)}
 }
+
+#birdRadio{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:12px;align-items:center;padding:6px 8px 6px 16px;border-radius:18px;font-size:14px}
+#radioState{display:block;color:var(--mut);font-size:12px}
+#radioStop{min-width:56px;min-height:44px;border-radius:24px;background:var(--ac);color:#10292d;font-weight:600}
+@media(max-width:1000px){
+ #birdRadio{top:85px;width:max-content;max-width:calc(100vw - 24px)}
+ body:has(#birdRadio:not([hidden])) #tip{top:155px}
+}
