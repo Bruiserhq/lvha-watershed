@@ -146,6 +146,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <footer id="ft"><span class="o"><span class="of">Illustration only · </span>Emergency 911</span><button id="limits">Map limits</button><a href="/build">Make yours</a><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>if(!window.MAP.area)document.write('<script src="headwaters.js"><\/script>')</script>
+<script src="ridge.js"></script>
 <script src="runoff.js"></script>
 <script src="sky.js"></script>
 <script>{
@@ -1060,8 +1061,10 @@ $('cm').onclick=()=>{
 {fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
 const cmAt=e=>!wet&&!dig&&cg.visible&&cg.children.map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect();return{o,z:v.z,d:Math.hypot(e.clientX-b.left-(v.x+1)/2*b.width,e.clientY-b.top-(1-v.y)/2*b.height+17)}}).filter(q=>q.d<18&&q.z<1).sort((a,b)=>a.d-b.d)[0];
 R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;const station=stAt(e);
- dn=[e.clientX,e.clientY,station,e.pointerType==="mouse"&&e.shiftKey,!station&&!cmAt(e)&&birdAt(e)]});
+ dn=[e.clientX,e.clientY,station,e.pointerType==="mouse"&&e.shiftKey,!station&&!cmAt(e)&&(birdAt(e)||ridgeAt(e))]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
+const ridge=west?ridgeAntennas(sc,cam,ht,hit):null;
+const ridgeAt=e=>!!ridge&&showB&&!dig&&!cmOn&&!cb&&ridge.at(e);
 // Use the last rendered label bounds, even while a runoff path is showing.
 function stAt(e){
  if(dig||cmOn||!stg.visible)return;
@@ -1080,7 +1083,22 @@ function stAt(e){
  }
  return best;
 }
-let ht0=0;R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||performance.now()-ht0<40)return;ht0=performance.now();if(cmOn){if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}return}const co=!e.buttons&&cmAt(e);if(co){hv();R.domElement.style.cursor='pointer';return}const o=!e.buttons&&stAt(e);hv(o?o.o.userData.s:null,e.clientX,e.clientY);R.domElement.style.cursor=o||(!e.buttons&&birdAt(e))?'pointer':''});R.domElement.addEventListener('pointerleave',()=>hv());
+let ht0=0;
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||performance.now()-ht0<40)return;
+ ht0=performance.now();
+ if(cmOn){
+  ridge?.highlight(false);
+  if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}
+  return;
+ }
+ const comment=!e.buttons&&cmAt(e),station=!e.buttons&&!comment&&stAt(e);
+ const tower=!e.buttons&&!comment&&!station&&ridgeAt(e);
+ ridge?.highlight(tower);
+ hv(station?station.o.userData.s:null,e.clientX,e.clientY);
+ canvas.style.cursor=comment||station||tower||(!e.buttons&&birdAt(e))?'pointer':'';
+});
+canvas.addEventListener('pointerleave',()=>{hv();ridge?.highlight(false)});
 // A quick drag still pans. A stationary press starts an airbrush stroke.
 function paintTo(now){
  const s=stroke;
@@ -1420,6 +1438,13 @@ $('ly').addEventListener('click',()=>finishPreview(true),true);
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')finishPreview(e.target===$('ly'))},true);
 canvas.addEventListener('wheel',()=>finishPreview(),{passive:true});
 const route=()=>{finishPreview();
+ if(west&&location.hash==='#big-rock-ridge'){
+  resetView();
+  const y=ht(-2381,-2956),scale=Math.max(1,innerHeight/innerWidth);
+  go([-2448+74*scale,y+66*scale,-2975+184*scale],[-2448,y+13,-2975],1);
+  history.replaceState(null,'','#big-rock-ridge');
+  return true;
+ }
  if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
  const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
  toggleData(true);previewStart=-1;
@@ -1453,7 +1478,7 @@ function toggleRadio(){
  const failed=()=>{
   if(player!==audio)return;
   stopRadio();radioPanel.hidden=false;
-  radioState.textContent='Can’t play · Tap a bird to retry';
+  radioState.textContent='Stream unavailable';
   $('radioStop').textContent='Close';
   $('radioStop').setAttribute('aria-label','Close weather radio');
  };
@@ -1621,5 +1646,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
+ ridge?.update(showB);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
 }</script></body></html>
