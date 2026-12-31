@@ -198,7 +198,7 @@ for(let j=0,n=0;j<H-1;j++)for(let i=0;i<W-1;i++){const a=j*W+i;ix.set([a,a+W,a+1
 const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(ix,1));tg.computeVertexNormals();
 const sat=new THREE.TextureLoader().load(M.sat);sat.anisotropy=8;
 const sel=new Uint8Array(W3*H3),st=new THREE.DataTexture(sel,W3,H3,THREE.LuminanceFormat);st.unpackAlignment=1;st.magFilter=st.minFilter=THREE.LinearFilter;st.needsUpdate=true;
-const TF=()=>({value:new THREE.Vector4(1,1,0,0)}),U={raining:{value:0},tf:TF(),sat:{value:sat},sel:{value:st},s:{value:1},md:{value:1},sh:{value:1},sunDir:{value:new THREE.Vector3(-0.55,0.6,-0.55).normalize()},daylight:{value:1},twilight:{value:0},fogColor:{value:new THREE.Color(0xdfe8ec)}};
+const TF=()=>({value:new THREE.Vector4(1,1,0,0)}),U={raining:{value:0},rainDrain:{value:0},tf:TF(),sat:{value:sat},sel:{value:st},s:{value:1},md:{value:1},sh:{value:1},sunDir:{value:new THREE.Vector3(-0.55,0.6,-0.55).normalize()},daylight:{value:1},twilight:{value:0},fogColor:{value:new THREE.Color(0xdfe8ec)}};
 if(west){
  U.outer={value:new THREE.TextureLoader().load('headwaters.webp')};
  U.coreUV={value:new THREE.Vector3(W/M.w,H/M.h,pad/M.w)};
@@ -210,7 +210,7 @@ fragmentShader:`
 uniform sampler2D outer;
 uniform vec3 coreUV;
 #endif
-uniform sampler2D sat,sel;uniform vec4 tf;uniform float s,md,sh,raining,daylight,twilight;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
+uniform sampler2D sat,sel;uniform vec4 tf;uniform float s,md,sh,raining,rainDrain,daylight,twilight;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
 float ln(float v,float w){float f=abs(fract(v-.5)-.5)/max(fwidth(v),1e-5);return 1.-min(f/w,1.);}
 void main(){vec3 m=normalize(n);vec3 sd=normalize(sunDir);float l=mix(.61,clamp(dot(m,sd),0.,1.),sh);
 vec3 warm=vec3(1.06,.95,.84),cool=vec3(.78,.86,.98);
@@ -238,7 +238,7 @@ if(md>3.5){
  c+=vec3(.18,.09,.03)*twilight*shade*.38;
  c+=.054*ln(p.y/18.,.98)*smoothstep(.04,.27,length(m.xz));
  c=mix(c,a*.7*amb+vec3(.19,.18,.13)*amb,near*.27);
- }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a*mix(vec3(1.),sunTint,.75)*mix(.54,1.,daylight);float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),q*.68);
+ }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a*mix(vec3(1.),sunTint,.75)*mix(.54,1.,daylight);float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5){float rw=max(0.,q-rainDrain);if(rw>.004)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),min(.74,rw*.82));}
 else if(q>.004){float stp=smoothstep(.38,.46,q),sv=clamp((q-.4235)/.5765,0.,1.),al=mix(smoothstep(.04,.35,q)*.30,.30+.54*sv,stp);vec3 pc=mix(vec3(.78,.66,1.),vec3(.64,.30,1.),stp);c=mix(c,pc*(.82+.45*l),al);}
 float haze=smoothstep(7000.,22000.,d);
 if(md>3.5)haze=min(haze,.12);
@@ -249,7 +249,7 @@ const gh=(x,z)=>{if(inC(x,z,0))return ht(x,z);const i=Math.max(0,Math.min(X.w-1,
 let backdrop;{const w=X.w,h=X.h,p=new Float32Array(w*h*3),u=new Float32Array(w*h*2),id=new Uint32Array((w-1)*(h-1)*6);for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k++){const x=X.x0+(i+.5)*X.c,z=X.z0+(j+.5)*X.c;p[k*3]=x;p[k*3+1]=Xh[k]/10-(inC(x,z,45)?60:0);p[k*3+2]=z;u[k*2]=(i+.5)/w;u[k*2+1]=1-(j+.5)/h}
 for(let j=0,n=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;id.set([a,a+w,a+1,a+1,a+w,a+w+1],n);n+=6}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(id,1));g.computeVertexNormals();
-const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={raining:U.raining,tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh,sunDir:U.sunDir,daylight:U.daylight,twilight:U.twilight,fogColor:U.fogColor};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
+const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={raining:U.raining,rainDrain:U.rainDrain,tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh,sunDir:U.sunDir,daylight:U.daylight,twilight:U.twilight,fogColor:U.fogColor};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
 // Enable only on the overview mesh, never the backdrop or sharp photo overlays.
 if(west)mesh.material.defines={HEADWATERS:1};
 // sharp photos: 288 m tiles that load near the camera and draw over the same ground (build/photos.py)
@@ -823,7 +823,7 @@ const wetSet=o=>{
 $('an').setAttribute('aria-checked',anim);$('an').onclick=()=>{anim=!anim;AN.value=anim?1:0;$('an').setAttribute('aria-checked',anim);if(dots)dots.visible=anim&&(view3=='neon'||view3=='mesh');try{localStorage.setItem('anim',anim?'1':'0')}catch(e){}};
 const dg=new THREE.Group();sc.add(dg);
 const field=rainField(W3,H3,M.x0,M.z0);
-let terrainOnly=false,blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false;
+let terrainOnly=false,blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false,releaseTime=0,maxDrain=0,spotDrain=0;
 const canvas=R.domElement,compare=$('compare');
 function downstream(k){
  const cols=blocked?W:W3,rows=blocked?H:H3,i=Math.floor(k/cols),j=k%cols;
@@ -843,23 +843,25 @@ function downstream(k){
 // A single batch of overlapping stream segments. A shared scale preserves
 // contrasts across the two views. Width compresses the range of accumulated rain.
 const waterMaterial=new THREE.ShaderMaterial({
- uniforms:{clock:T,animate:AN,front:{value:0},pitch:{value:1},tint:{value:new THREE.Color()}},
+ uniforms:{clock:T,animate:AN,front:{value:0},tail:{value:-1e5},fade:{value:90},pitch:{value:1},tint:{value:new THREE.Color()}},
  transparent:true,depthWrite:false,side:THREE.DoubleSide,
- vertexShader:`attribute vec3 brush;varying float strength,path;
+ vertexShader:`attribute vec3 brush;varying float strength,path,drain;
  uniform float pitch;
  void main(){
   vec4 a=modelViewMatrix*vec4(position,1.);
   vec2 direction=(modelViewMatrix*vec4(brush.x,0.,brush.y,0.)).xy;
   float w=abs(brush.z);
   a.xy+=vec2(-direction.y,direction.x)/max(.15,length(direction))*brush.z*pitch*(-a.z);
-  strength=w;path=uv.x;
+  strength=w;path=uv.x;drain=uv.y;
   gl_Position=projectionMatrix*a;
  }`,
- fragmentShader:`uniform float clock,animate,front;uniform vec3 tint;varying float strength,path;
+ fragmentShader:`uniform float clock,animate,front,tail,fade;uniform vec3 tint;varying float strength,path,drain;
  void main(){
   float pulse=animate*pow(.5+.5*cos(path*.038-clock*3.3),5.);
   float alpha=smoothstep(.12,1.05,strength)*(.71+pulse*.28);
-  gl_FragColor=vec4(mix(tint,vec3(1.),pulse*.82),alpha*(1.-smoothstep(front,front+55.,path)));
+  float lead=1.-smoothstep(front,front+55.,path);
+  float rear=smoothstep(tail-fade,tail,drain);
+  gl_FragColor=vec4(mix(tint,vec3(1.),pulse*.82),alpha*lead*rear);
  }`
 });
 function surfaceNext(k){
@@ -878,7 +880,7 @@ function drawRunoff(){
  for(const n of nodes.values())if(n.dest>=0&&n.q>=.25)count++;
  const coords=new Float32Array(count*12),edges=new Float32Array(count*12);
  const uvs=new Float32Array(count*8),indices=new Uint32Array(count*6);
- let index=0;
+ let index=0;maxDrain=0;
  for(const [k,n] of nodes){
   if(n.dest<0||n.q<.25)continue;
   const x=M.x0+(k%cols+.5)*step,z=M.z0+((k/cols|0)+.5)*step;
@@ -887,9 +889,11 @@ function drawRunoff(){
   const width=spray?Math.min(4.6,.23*Math.pow(n.q,.32)):2.1;
   const start=index*4,level=step*.48;
   const y=ht(x,z)+level,end=ht(u,v)+level;
+  const drainEnd=n.drain+n.length;
+  if(drainEnd>maxDrain)maxDrain=drainEnd;
   coords.set([x,y,z,u,end,v,x,y,z,u,end,v],index*12);
   edges.set([dx,dz,-width,dx,dz,-width,dx,dz,width,dx,dz,width],index*12);
-  uvs.set([n.dist,0,n.dist+n.length,0,n.dist,0,n.dist+n.length,0],index*8);
+  uvs.set([n.dist,n.drain,n.dist+n.length,drainEnd,n.dist,n.drain,n.dist+n.length,drainEnd],index*8);
   indices.set([start,start+1,start+2,start+2,start+1,start+3],index*6);
   index++;
  }
@@ -901,11 +905,21 @@ function drawRunoff(){
  if(flow){flow.geometry.dispose();flow.geometry=g}
  else{flow=new THREE.Mesh(g,waterMaterial);flow.renderOrder=6;flow.frustumCulled=false;sc.add(flow)}
  waterMaterial.uniforms.tint.value.setHex(blocked?0xff9035:0x10d5ff);
- for(const [k,q] of field.cells)sel[k]=Math.round(255*(1-Math.exp(-q)));
+ spotDrain=0;
+ for(const k of field.cells.keys()){
+  const nd=nodes.get(coarse?((k/W3|0)>>1)*W+((k%W3)>>1):k);
+  if(nd&&nd.drain>spotDrain)spotDrain=nd.drain;
+ }
+ const invSpot=spotDrain>0?1/spotDrain:0;
+ for(const [k,depth] of field.cells){
+  const nd=nodes.get(coarse?((k/W3|0)>>1)*W+((k%W3)>>1):k);
+  const down=nd&&invSpot?Math.min(1,nd.drain*invSpot):0;
+  sel[k]=Math.round(255*(1-Math.exp(-depth))*(.55+.45*Math.pow(down,.7)));
+ }
  st.needsUpdate=true;dirty=false;lastBuild=performance.now();
  $('hint').textContent=!count?'Try a point farther uphill.':terrainOnly?'Terrain only · Drains aren’t modeled here.':spray?'Wider streams carry more runoff.':'Hold the hillside to build a rain cloud.';
 }
-// Fine rain falls over the brush only. Its footprint remains on the ground.
+// Fine rain falls over the brush only. Ground wetness and streams drain downhill after release.
 const mist=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({
  color:0xc6f4ff,transparent:true,depthWrite:false
 }));
@@ -958,12 +972,15 @@ function pour(x,z,hold=false){
  const mode=blocked;
  clearDrops();wet=true;blocked=mode;
  paintTime=performance.now();
+ U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
  if(hold){
+  releaseTime=0;
   const radius=Math.max(22,Math.min(210,cam.position.distanceTo(ct.target)*.048));
   Object.assign(stroke,{px:x,pz:z,last:paintTime,painting:true,radius});
   dab(x,z,radius*.23,.38,paintTime,0);
   U.raining.value=1;
  }else{
+  releaseTime=paintTime;
   field.point(x,z);
  }
  compare.hidden=false;
@@ -973,7 +990,7 @@ function syncDrains(){
  for(let i=0;i<2;i++)compare.children[i].setAttribute('aria-pressed',i===Number(blocked));
 }
 for(let i=0;i<2;i++)compare.children[i].onclick=()=>{
- blocked=!!i;syncDrains();drawRunoff();
+ blocked=!!i;paintTime=performance.now();releaseTime=paintTime;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;syncDrains();drawRunoff();
 };
 function paintFrame(now){
  if(stroke?.painting&&now-stroke.last>=75)paintTo(now);
@@ -982,6 +999,42 @@ function paintFrame(now){
  const u=waterMaterial.uniforms;
  u.pitch.value=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;
  u.front.value=anim?(now-paintTime)*(M.area?.8:2.7):1e7;
+ if(!anim||stroke?.painting||!releaseTime){
+  U.rainDrain.value=0;u.tail.value=-1e5;
+ }else{
+  const since=Math.max(0,now-releaseTime);
+  const fadeLen=Math.max(55,Math.min(180,maxDrain*.14));
+  u.fade.value=fadeLen;
+  if(spray){
+   const gd=Math.max(0,Math.min(1,(since-250)/3800));
+   U.rainDrain.value=gd*gd*(3-2*gd)*1.02;
+   if(maxDrain<=0){
+    if(since>=4200){wetSet(false);return}
+   }else{
+    const s=Math.max(0,since-350),spotDur=3800,midTail=Math.min(maxDrain+fadeLen,spotDrain+fadeLen*.65);
+    if(s<=spotDur){
+     u.tail.value=midTail*(s/spotDur);
+    }else{
+     const rem=Math.max(0,maxDrain+fadeLen-midTail);
+     if(rem<=0){wetSet(false);return}
+     const streamDur=Math.max(4000,Math.min(8000,rem*2.4)),q=(s-spotDur)/streamDur;
+     u.tail.value=midTail+rem*q;
+     if(q>=1){wetSet(false);return}
+    }
+   }
+  }else{
+   const delay=2500;
+   if(maxDrain<=0){
+    if(since>=delay+2000){wetSet(false);return}
+   }else if(since<=delay){
+    u.tail.value=-1e5;
+   }else{
+    const streamDur=Math.max(4000,Math.min(7500,maxDrain*2.4)),q=(since-delay)/streamDur;
+    u.tail.value=(maxDrain+fadeLen)*q;
+    if(q>=1){wetSet(false);return}
+   }
+  }
+ }
  const elapsed=spray?Math.max(0,now-spray.now):Infinity;
  cloud.visible=elapsed<1150;
  mist.visible=anim&&cloud.visible;
@@ -1101,6 +1154,7 @@ function clearDrops(){
   sel.fill(0);st.needsUpdate=true;U.raining.value=0;
  }
  cloud.visible=mist.visible=false;spray=null;dirty=false;blocked=false;terrainOnly=false;
+ U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;releaseTime=0;maxDrain=0;spotDrain=0;
  compare.hidden=true;$('hint').textContent='';
 }
 
@@ -1280,7 +1334,7 @@ function paintTo(now){
 function finishStroke(){
  if(!stroke)return;
  clearTimeout(stroke.timer);
- if(stroke.painting){paintTo(performance.now());nudge(4);dn=null;if(dirty)drawRunoff()}
+ if(stroke.painting){const t=performance.now();paintTo(t);releaseTime=t;nudge(4);dn=null;if(dirty)drawRunoff()}
  stroke=null;
 }
 canvas.addEventListener('pointerdown',e=>{
@@ -1850,5 +1904,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},fade:()=>overlayFade.value};
+ glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),fade:()=>overlayFade.value};
 }</script></body></html>

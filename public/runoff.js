@@ -26,7 +26,7 @@ function rainField(width,height,x0,z0){
    const source=k;
    while(k>=0&&!nodes.has(k)){
     const dest=next(k);
-    nodes.set(k,{dest,q:0,incoming:0,dist:Infinity});
+    nodes.set(k,{dest,q:0,incoming:0,dist:Infinity,drain:0});
     k=dest;
    }
    const node=nodes.get(source);
@@ -41,6 +41,7 @@ function rainField(width,height,x0,z0){
    n.length=(coarse?6:3)*(d===1||d===cols?1:Math.SQRT2);
    down.q+=n.q;
    down.dist=Math.min(down.dist,n.dist+n.length);
+   down.drain=Math.max(down.drain,n.drain+n.length);
    if(!--down.incoming)queue.push(n.dest);
   }
   // A closed loop in the input has no defined outlet. Never recirculate it.

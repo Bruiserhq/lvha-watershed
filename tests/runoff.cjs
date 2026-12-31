@@ -9,7 +9,7 @@ for(const coarse of [true,false]){
  const w=coarse?6:12;
  const route=tap.route(coarse,k=>k>=w?k-w:-1);
  assert.equal(route.size,coarse?3:6);
- for(const n of route.values())assert.equal(n.q,1);
+ for(const n of route.values()){assert.equal(n.q,1);assert.equal(n.drain,n.dist)}
 }
 const field=rainField(12,12,0,0);
 field.stamp(16.5,16.5,12,1);
@@ -29,5 +29,13 @@ for(const coarse of [true,false]){
  const left=nodes.get(0).q,right=nodes.get(w-1).q;
  assert(left>right&&right>0);
  assert(Math.abs(left+right-total)<1e-9);
+ let heads=0,innerDown=0;
+ for(const n of nodes.values()){
+  if(n.dist===0)heads++;
+  if(n.drain>0)innerDown++;
+ }
+ assert(heads>0&&innerDown>0);
+ const leftOut=nodes.get(0);
+ assert(leftOut.drain>leftOut.dist);
 }
 console.log('Falloff, repeated painting, edge clipping and conservation across both grids passed.');
