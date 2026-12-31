@@ -54,7 +54,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 :is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 :is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 :is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
-</style><link href="table.css?v=orbit2" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
+</style><link href="table.css?v=rain3" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
  <header>
@@ -1471,9 +1471,10 @@ function remember(bit){
 function hideCoach(){
  clearTimeout(coachTimer);clearTimeout(hideTimer);coach.hidden=true;
 }
+// The opening rain controls appear on every overview, even for returning visitors.
 function nudge(step){
  hideCoach();
- if(tips&step||tips===7)return;
+ if(step && (tips&step))return;
  coachTimer=setTimeout(()=>{
   if(tips&step||!radioPanel.hidden||document.hidden||document.querySelector('dialog[open],body.card,.spread,.finding,#tip:not([hidden]),#cb:not([hidden]),#l:not([hidden])')||panelOpen()||stroke?.painting)return;
   const text=$('coachText');
@@ -1482,6 +1483,12 @@ function nudge(step){
    const key=document.createElement('b'),label=document.createElement('span');
    key.textContent=action;label.textContent=message;
    text.append(key,label);
+  }
+  coach.classList.toggle('rainCue',step===0);
+  if(step===0){
+   const tap=touchInput.matches||phone();
+   hint(tap?'Tap':'Click','Trace a raindrop');
+   hint(tap?'Touch and hold':'Click and hold','Make it rain');
   }
   if(step===1){
    if(phone())hint('Drag','to pan. Use two fingers to turn.');
@@ -1493,9 +1500,9 @@ function nudge(step){
    hint('Shift + drag','to rotate and tilt.');
    remember(8);
   }
-  coach.hidden=false;remember(step);
-  hideTimer=setTimeout(hideCoach,6500);
- },step===1?350:900);
+  coach.hidden=false;if(step)remember(step);
+  hideTimer=setTimeout(()=>{hideCoach();if(step===0)nudge(1)},6500);
+ },step===0?0:step===1?350:900);
 }
 coach.querySelector('button').onclick=()=>{remember(15);hideCoach()};
 document.addEventListener('pointerdown',e=>{
@@ -1504,8 +1511,17 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!coach.hidden){hideCoach();e.stopPropagation()}
 },true);
-hub.addEventListener('click',()=>remember(4));
-$('ly').addEventListener('click',()=>remember(4));
+let layersSeen=false;
+function acknowledgeLayers(){
+ layersSeen=true;
+ document.body.classList.remove('inviteLayers');
+ remember(4);
+}
+for(const button of [$('ly'),fan.querySelector('[data-action=ly]')]){
+ button.addEventListener('pointerenter',acknowledgeLayers);
+ button.addEventListener('focus',acknowledgeLayers);
+ button.addEventListener('click',acknowledgeLayers);
+}
 // Only preview overlays on the overview. Address links go straight to the home.
 let previewStart=null;
 function fadeLayers(alpha){
@@ -1520,7 +1536,8 @@ function fadeLayers(alpha){
 function finishPreview(keep=false){
  if(previewStart===null||$('nt').open)return;
  previewStart=null;
- $('ly').classList.remove('invite');
+ document.body.classList.remove('previewing');
+ if(!layersSeen&&!calm&&anim)document.body.classList.add('inviteLayers');
  fadeLayers(1);
  if(!keep)toggleData(false);
 }
@@ -1528,8 +1545,7 @@ function previewLayers(now){
  if(previewStart===null||$('nt').open)return;
  if(previewStart<0)previewStart=now;
  const elapsed=now-previewStart;
- if(elapsed>=4500){finishPreview();nudge(1);return}
- if(elapsed>=1900&&!calm&&anim)$('ly').classList.add('invite');
+ if(elapsed>=4500){finishPreview();nudge(0);return}
  if(elapsed>=3500&&!calm&&anim)fadeLayers(1-THREE.MathUtils.smoothstep(elapsed,3500,4500));
 }
 // Opening Layers takes ownership of the displayed switches. Other actions
@@ -1553,6 +1569,7 @@ const route=()=>{finishPreview();
  if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
  const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
  toggleData(true);previewStart=-1;
+ document.body.classList.add('previewing');
  all(1);
  ct.target.copy(fl.d);
  cam.position.copy(fl.b);

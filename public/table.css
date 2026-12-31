@@ -159,10 +159,14 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  @keyframes data-pulse{
   45%{background-color:#a4e1ed24;box-shadow:0 0 0 3px #a4e1ed30;transform:scale(1.025)}
  }
- #tl #ly.invite{animation:layer-pulse 1.15s ease-in-out 2}
+ .inviteLayers #tl #ly,
+ .inviteLayers.spread #fan [data-action=ly],
+ .inviteLayers:not(.spread,.finding,:has(#lm:not([hidden]),#pv:not([hidden]),#infoPanel:not([hidden]))) #menuHub{
+  animation:layer-pulse 2.3s ease-in-out infinite;
+ }
  @keyframes layer-pulse{
-  0%,100%{box-shadow:0 0 0 0 #a4e1ed00}
-  45%{background:#a4e1ed;color:#14272a;box-shadow:0 0 0 7px #a4e1ed38;transform:scale(1.04)}
+  0%,80%,100%{box-shadow:0 0 0 0 #a4e1ed00}
+  40%{background-color:#89d8e5;color:#14272a;box-shadow:0 0 0 6px #a4e1ed38}
  }
 }
 
@@ -254,7 +258,6 @@ body:has(#infoPanel:not([hidden])) #z{visibility:hidden}
  #infoPanel,#pv,#lm,.finding #tl{transform-origin:center bottom;animation:unfold .29s cubic-bezier(.18,.85,.21,1)}
  @keyframes unfold{from{opacity:0;transform:translateY(24px) scale(.88)}}
  #hint{margin-bottom:6px}
- body:has(#ly.invite) #menuHub{animation:layer-pulse 1.15s ease-in-out 2}
 }
 @media(max-width:365px){
  #fan button{inset:7px}
@@ -268,6 +271,9 @@ body:has(#infoPanel:not([hidden])) #z{visibility:hidden}
 #coach{position:fixed;top:130px;left:3vw;z-index:4;display:flex;align-items:center;gap:7px;background:#081616ed;color:var(--ink);padding:0 0 0 12px;border-left:3px solid var(--ac);border-radius:3px;box-shadow:0 6px 14px #0003;font-size:14px;max-width:94vw;pointer-events:none}
 #coachText{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;padding:11px 0;line-height:1.45}
 #coachText b{font-weight:650;color:var(--ac);white-space:nowrap}
+#coach.rainCue #coachText{align-items:center;gap:9px 12px;font-weight:500}
+#coach.rainCue b{justify-self:start;padding:3px 7px;background:#e2f2ec;color:#10292d;border-radius:5px;box-shadow:0 2px #92aaa3;font-size:.93em}
+body.previewing #waterKeys,body:has(#coach.rainCue:not([hidden])) #waterKeys{display:none}
 #coach button{min-width:44px;height:44px;font-size:20px;pointer-events:auto}
 body:has(#coach:not([hidden])) #hint{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
