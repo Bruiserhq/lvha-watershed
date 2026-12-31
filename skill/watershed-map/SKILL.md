@@ -5,13 +5,15 @@ description: Build a private interactive 3D drainage map around a center point a
 
 # Watershed map
 
-## Choose a workflow
+## Start with a private preview
 
-For someone who wants to make their own US terrain map, use Explore → Build this map on a version of the app that includes `/build`. It accepts a town, ZIP area, pin, device location or coordinates and a 0.1 to 30 mile radius. The browser computes the terrain locally and can save the interactive HTML. Town and ZIP results are representative points. Check the pin. Use the Python generator below when asked to create files, preserve metric units, use an exact center-distance projection or provide a separate manifest.
+Work in the extracted watershed-map directory. If the user has not specified a center and radius, ask for the missing details together and suggest one mile. A town and state, public landmark or pin is enough. If you cannot execute Python or download terrain, say which capability is missing. Never claim a map was generated without opening the output.
+
+Build the circular preview with the included script. Use the Lucas Valley repository for the full neighborhood experience. When a feature depends on missing local records, show the working terrain first and explain the gap.
 
 ## Locate the center
 
-Resolve the pin to WGS84 latitude then longitude. Verify the place and hemisphere against a map. Ask only when the location or units are ambiguous. Use 1.5 km when no radius is given. Preserve a supplied radius exactly, including the one-mile default on a submitted map request. A radius measures distance from the center to the edge.
+Resolve the pin to WGS84 latitude then longitude. Verify the place and hemisphere against a map. Ask only when the location or units are ambiguous. If the user accepts the suggested radius, pass `--radius 1 --unit mi`. Preserve any supplied radius exactly. A radius measures distance from the center to the edge.
 
 For a US ZIP use the Census ZCTA as an approximate boundary. For GeoJSON, KML or KMZ validate the boundary and projection. Use an enclosing circle for a preliminary view only. Clip the final display and address selection to the requested polygon.
 

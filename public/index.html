@@ -95,7 +95,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
    <p id="rqStatus" role="status" hidden></p>
    <button class="go" type="submit">Send request</button>
   </form>
-  <p class="f">Your email stays private and is never shown on the map. <a href="https://github.com/Bruiserhq/lvha-watershed/tree/main/skill/watershed-map" target="_blank" rel="noopener">Or build one yourself on GitHub ↗</a></p>
+  <p class="f">Your email stays private and is never shown on the map. <a href="/build">Make yours with your own AI</a></p>
  </div>
  <div id="rqDone" hidden>
   <p class="reqLead">Thanks, we got your request. Your request is private.</p>
@@ -1210,7 +1210,7 @@ $('rqForm').onsubmit=async e=>{
  }
 };
 const buildBtn=document.createElement('button');
-buildBtn.textContent='Build this map';
+buildBtn.textContent='Make yours';
 buildBtn.onclick=()=>location.assign('/build');
 $('pv').append(buildBtn);
 const reqBtn=document.createElement('button');

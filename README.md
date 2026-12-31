@@ -51,9 +51,9 @@ Rebuild the additional assets with `python3 build/headwaters.py /path/to/cache` 
 
 ## Make one for another place
 
-Choose **Explore → Build this map** or open `/build`. Search for a town or ZIP area, use your location, enter coordinates or move the pin. Choose a radius from 0.1 to 30 miles. The browser downloads terrain tiles and computes approximate paths locally. Save map downloads an HTML file with the center coordinates and terrain. It still needs internet for Three.js. No email is required.
+Choose **Make yours** in the map footer or Explore. Download the [skill ZIP](public/watershed-map.zip), attach it to an AI coding assistant with Python and internet access, then paste the prompt from the guide. The assistant asks for a center and radius and builds the map in its own workspace. No location or email is needed to copy the prompt or download the skill.
 
-The place index comes from the [2024 Census Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html). The pin starts at a representative point, which can be far from downtown. The picker loads [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles. The terrain comes from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Tile requests reveal the viewed area to those services. The model fills depressions, clips paths at the circle and cannot distinguish open water from terrain. The radius uses a local approximation, with greater distortion at high latitudes and larger sizes.
+After editing the skill, run `python3 build/package_skill.py` to refresh the download and `python3 build/package_skill.py --check` to verify it.
 
 The [watershed-map skill](skill/watershed-map/SKILL.md) generates a circular 3D terrain map from a center and radius. Tap to trace water or hold to spread rain. The generator was tested in Berkeley. Address cards, infrastructure, gauges and historical reports require separate local records and checks.
 
