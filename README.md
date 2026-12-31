@@ -2,7 +2,7 @@
 
 An interactive relief model for exploring where hillside water could travel in Lucas Valley and Orris Terrace. Tap a hillside to compare a route with working drains (blue) and one with blocked drains (orange). Tap a home or search an address to see the hillside that could drain toward it. Select the place name to return to the overview.
 
-Clear, Drizzle, Rain and Downpour are illustrative controls. Stronger rain draws more sample paths. Each drain setting uses the same starting points at a given intensity. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. No simulated rainfall amount, depth, speed or probability is implied.
+Select a single point, then switch between the two paths from that point. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. No simulated rainfall amount, depth, speed or probability is implied.
 
 **Explore** holds the camera views, layers, local conditions, animation switch and community tools. Exposure colors, gauges and drainage infrastructure start hidden. The info button opens the sources. **Map limits** opens the full notice.
 

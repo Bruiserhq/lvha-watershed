@@ -63,10 +63,13 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh"><h1 id="nh">Assume this map is wrong.</h1><p>This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p><p>Colors estimate where water could go if drains fail. They can’t predict floods or slides. Never use this map to decide whether to stay or leave.</p><div class="em"><b>In an emergency, call <a href="tel:911">911</a>.</b>If you see or hear a slide, or officials tell you to leave, go right away. <a href="https://emergency.marincounty.gov/see-latest-alerts" target="_blank" rel="noopener">Check Marin County alerts</a> or <a href="https://emergency.marincounty.gov/pages/alertmarin" target="_blank" rel="noopener">sign up for AlertMarin</a>.</div><button class="go" id="ok" autofocus>OK, I understand</button><p class="f"><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">See how it was made on GitHub</a></p></dialog>
 <button id="mast" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
-<section id="weatherDesk" aria-label="Illustrative rain">
- <span id="hint" aria-live="polite">Tap a hillside or make it rain</span>
- <div id="compare" class="w" hidden><button aria-pressed="true">Drains working</button><button aria-pressed="false">Drains blocked</button></div>
- <div id="rain" class="w" role="group" aria-label="Simulated rain"></div>
+<section id="pathDesk" aria-label="Follow the water">
+ <span id="hint" aria-live="polite">Tap a hill to follow the water, or a home to see what drains toward it.</span>
+ <div id="compare" class="w" hidden>
+  <button aria-pressed="true">Drains working</button>
+  <button aria-pressed="false">Drains blocked</button>
+  <button id="endTrace" aria-label="Clear water path">×</button>
+ </div>
 </section>
 <div id="left"><div id="tl"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s" class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
 <ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
@@ -327,7 +330,7 @@ $('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();ret
  ${official}<p>${emergency}</p>
  <details class="so"><summary>Sources and how the colors work</summary>
  <p>Orange starts at 5 acres of steep hillside draining toward a home. Red starts at 20. These estimates don’t predict floods or slides.</p>
- <p>Rain shows a sample of routes, not measured rainfall or flood depth. Blocked drains show one possible downhill path from each point. The home estimate allows water to spread. Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
+ <p>Tap a hillside to trace one possible route. With drains blocked, the path follows the slope alone. The home estimate allows water to spread. Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
 +I('Terrain and slope',X('https://www.usgs.gov/3d-elevation-program','USGS 3D Elevation Program'))
 +I('Drainage and home colors',`Our rough calculation from USGS terrain (${X(B+'expose.py','exposure calculation')}, ${X(B+'flow3.py','flow routing')}), unverified`)
 +I('Ditches',M.area?`${X(C+'3abfefa82cdb464385cc36c8d4803f66/explore','City of San Rafael channels via Marin County')}, plus live neighbor marks`:`Neighbor reports traced from terrain, unconfirmed (${X(B+'ditches.py','traced lines')}), plus live neighbor marks`)
@@ -367,7 +370,55 @@ const wetSet=o=>{
 };
 $('an').setAttribute('aria-checked',anim);$('an').onclick=()=>{anim=!anim;AN.value=anim?1:0;$('an').setAttribute('aria-checked',anim);if(dots)dots.visible=anim&&(view3=='neon'||view3=='mesh');try{localStorage.setItem('anim',anim?'1':'0')}catch(e){}};
 const dg=new THREE.Group();sc.add(dg);const pinM=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.scale(2,2);const q=new Path2D('M16 30C16 30 6 18.500 6 12a10 10 0 0 1 20 0c0 6.500-10 18-10 18z');g.fillStyle='#8fd0ff';g.fill(q);g.lineWidth=2;g.strokeStyle='#07202f';g.stroke(q);g.beginPath();g.arc(16,12,3.5,0,7);g.fillStyle='#07202f';g.fill();const t=new THREE.CanvasTexture(k);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,sizeAttenuation:false,depthTest:false,transparent:true})})();
-const pour=(x,z)=>{clearDrops();let c=Math.floor((x-M.x0)/3),r=Math.floor((z-M.z0)/3),d=0;const P=[];for(let n=0;n<5000&&r>0&&c>0&&r<H3-1&&c<W3-1;n++){if(n%3==0)P.push(M.x0+(c+.5)*3,M.z0+(r+.5)*3);const q=code(r*W3+c);if(q>7)break;d+=q>3?4.243:3;r+=ST[q][0];c+=ST[q][1]}if(P.length<6){say('Try a point farther uphill.');return}const m=ribs([rib(P,M.area?2:6,[.04,.86,1],5)]);m.renderOrder=3;sc.add(m);drops.push(m);traceStart=performance.now();const{f}=failed(),V=[];let k=Math.floor((z-M.z0)/C)*W+Math.floor((x-M.x0)/C);for(let n=0;n<3000;n++){const i=k/W|0,j=k%W;V.push(M.x0+(j+.5)*C,M.z0+(i+.5)*C);if(!i||!j||i==H-1||j==W-1)break;let b=0,q=-1;for(let d=0;d<8;d++){const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?1.41421356:1);if(g>b){b=g;q=u}}if(q<0)break;k=q}if(V.length>6){const o=ribs([rib(V,M.area?1.6:4.5,[1,.52,.08],4)]);o.renderOrder=2;sc.add(o);drops.push(o)}const s=new THREE.Sprite(pinM);s.position.set(x,ht(x,z)+1,z);s.center.set(.5,.05);s.renderOrder=8;s.userData={a:1,px:32};dg.add(s);drops.push(s);say(`Blue: ditches and pipes working, ${ft(d*3.28084).replace('about ','')}. Orange: if they fail.`)};
+const pour=(x,z)=>{
+ clearDrops();
+ let c=Math.floor((x-M.x0)/3),r=Math.floor((z-M.z0)/3);
+ const paths=[[],[]],lengths=[0,0];
+ for(let n=0;n<5000&&r>0&&c>0&&r<H3-1&&c<W3-1;n++){
+  paths[0].push(M.x0+(c+.5)*3,M.z0+(r+.5)*3);
+  const q=code(r*W3+c);
+  if(q>7)break;
+  lengths[0]+=q>3?Math.SQRT2*3:3;
+  r+=ST[q][0];c+=ST[q][1];
+ }
+ if(paths[0].length<6){say('Try a point farther uphill.');return}
+ const {f}=failed();
+ let k=Math.floor((z-M.z0)/C)*W+Math.floor((x-M.x0)/C);
+ for(let n=0;n<3000;n++){
+  const i=k/W|0,j=k%W;
+  paths[1].push(M.x0+(j+.5)*C,M.z0+(i+.5)*C);
+  if(!i||!j||i==H-1||j==W-1)break;
+  let best=0,next=-1;
+  for(let d=0;d<8;d++){
+   const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?Math.SQRT2:1);
+   if(g>best){best=g;next=d}
+  }
+  if(next<0)break;
+  lengths[1]+=C*(next>3?Math.SQRT2:1);
+  k+=DI[next]*W+DJ[next];
+ }
+ const routes=paths.map((points,i)=>{
+  if(points.length<4)return null;
+  const width=Math.max(1.1,Math.min(7,ct.target.distanceTo(cam.position)*.0015));
+  const m=ribs([rib(points,width,i?[1,.52,.08]:[.04,.86,1],5)]);
+  m.renderOrder=3;sc.add(m);drops.push(m);return m;
+ });
+ const pin=new THREE.Sprite(pinM);
+ pin.position.set(x,ht(x,z)+1,z);pin.center.set(.5,.05);pin.renderOrder=8;
+ pin.userData={a:1,px:32};dg.add(pin);drops.push(pin);
+ const compare=$('compare');
+ compare.hidden=false;
+ function select(i){
+  routes.forEach((m,j)=>{
+   if(m)m.visible=i===j;
+   compare.children[j].setAttribute('aria-pressed',i===j);
+  });
+  $('hint').textContent=routes[i]?'Estimated path · '+ft(lengths[i]*3.28084):'No downhill path found here.';
+ }
+ for(let i=0;i<2;i++)compare.children[i].onclick=()=>select(i);
+ select(0);
+ traceStart=performance.now();
+};
 // camera
 const go=(p,t,ms)=>{const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
 const all=ms=>{
@@ -379,7 +430,7 @@ const zoom=f=>{const v=cam.position.clone().sub(ct.target).multiplyScalar(f),l=v
 const orb=(az,po)=>{const l=cam.position.distanceTo(ct.target),t=ct.target;go([t.x+l*Math.sin(po)*Math.sin(az),t.y+l*Math.cos(po),t.z+l*Math.sin(po)*Math.cos(az)],t.toArray(),600)};
 $('n').onclick=()=>orb(0,ct.getPolarAngle());$('d').onclick=()=>orb(ct.getAzimuthalAngle(),ct.getPolarAngle()>.15?.01:1.0);
 const VW=[['table','Relief',4],['sat','Satellite',1],['neon','Neon',2],['mesh','Mesh',0],['slope','Steepness',3]];
-const look=v=>{view3=v;const m=VW.find(q=>q[0]==v),dk=v=='neon'||v=='mesh';U.md.value=m[2];U.s.value=dk?0:1;GL.value=dk?1:0;base.visible=v=='table';backdrop.visible=!base.visible;sc.background=base.visible?null:dk?night:day;$('ks').hidden=v!='slope';if(dots)dots.visible=(dk||rainLevel>0)&&anim&&!blocked;[...$('ms').children].forEach((b,i)=>b.setAttribute('aria-pressed',VW[i][0]==v));paint()};
+const look=v=>{view3=v;const m=VW.find(q=>q[0]==v),dk=v=='neon'||v=='mesh';U.md.value=m[2];U.s.value=dk?0:1;GL.value=dk?1:0;base.visible=v=='table';backdrop.visible=!base.visible;sc.background=base.visible?null:dk?night:day;$('ks').hidden=v!='slope';if(dots)dots.visible=dk&&anim;[...$('ms').children].forEach((b,i)=>b.setAttribute('aria-pressed',VW[i][0]==v));paint()};
 // Close the four cut edges of the height field. The ground itself stays at surveyed elevations.
 const base=new THREE.Group();sc.add(base);
 {
@@ -400,76 +451,17 @@ const base=new THREE.Group();sc.add(base);
  const board=new THREE.Mesh(new THREE.BoxGeometry((W-1)*C,Math.abs(floor)*.21,(H-1)*C),new THREE.MeshBasicMaterial({color:0x182c2c}));
  board.position.set(M.x0+W*3,floor*1.1,M.z0+H*3);base.add(board);
 }
-let rainLevel=0,blocked=false,traceStart=0;
+let traceStart=0;
+const initialHint=$('hint').textContent;
+$('endTrace').onclick=()=>wetSet(false);
 function clearDrops(){
  for(const m of drops){m.parent.remove(m);if(!m.isSprite){m.geometry.dispose();m.material.dispose()}else if(m.material!==pinM){m.material.map.dispose();m.material.dispose()}}
- drops=[];
+ drops=[];traceStart=0;
+ $('compare').hidden=true;
+ $('hint').textContent=initialHint;
+ for(let i=0;i<2;i++)$('compare').children[i].onclick=null;
 }
-// Seed both scenarios at the same points. Follow the existing drainage raster or
-// the steepest descent of the filled terrain. These samples illustrate routes, not flow rates.
-const samples=new Map();
-function runoff(){
- const key=rainLevel*2+Number(blocked);
- if(samples.has(key))return samples.get(key);
- const lines=[],step=blocked?6:3,width=blocked?W:W3,height=blocked?H:H3;
- const surface=blocked?failed().f:null;
- let seed=5721;
- const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- for(let n=0;n<[0,45,150,370][rainLevel];n++){
-  let i=1+Math.floor(rand()*(height-2)),j=1+Math.floor(rand()*(width-2));
-  const path=[];
-  for(let t=0;t<1600&&i>0&&j>0&&i<height-1&&j<width-1;t++){
-   const k=i*width+j;
-   if(blocked||t%2===0)path.push(M.x0+(j+.5)*step,M.z0+(i+.5)*step);
-   if(blocked){
-    let best=0,next=-1;
-    for(let h=0;h<8;h++){
-     const g=(surface[k]-surface[k+DI[h]*width+DJ[h]])/(h>3?Math.SQRT2:1);
-     if(g>best){best=g;next=h}
-    }
-    if(next<0)break;
-    i+=DI[next];j+=DJ[next];
-   }else{
-    const dir=code(k);if(dir>7)break;
-    i+=ST[dir][0];j+=ST[dir][1];
-   }
-  }
-  if(path.length>6)lines.push(rib(path,(M.area ? 1.2 : 3.7)*(.7+.17*rainLevel),blocked?[1,.55,.12]:[.07,.79,1],4.5));
- }
- const m=ribs(lines);
- m.material.fragmentShader=`uniform float t,an;varying float k;varying vec3 h;
- void main(){
-   float pulse=an*pow(max(0.,cos(k*.03-t*3.)),5.);
-   gl_FragColor=vec4(mix(h,vec3(1.),pulse*.77),.88+pulse*.12);
- }`;
- m.renderOrder=2;m.frustumCulled=false;sc.add(m);samples.set(key,m);return m;
-}
-function updateRain(){
- for(const m of samples.values())m.visible=false;
- if(rainLevel)runoff().visible=true;
- dots.visible=anim&&!blocked&&(rainLevel>0||['mesh','neon'].includes(view3));
- streams.visible=!blocked;
- $('compare').hidden=!rainLevel;
- $('hint').textContent=rainLevel?'Sample paths · Tap a hill to compare':'Tap a hillside or make it rain';
- [...$('rain').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===rainLevel));
- [...$('compare').children].forEach((b,i)=>b.setAttribute('aria-pressed',!!i===blocked));
-}
-// A field of fine falling strokes, clipped by terrain and buildings.
-const shower=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xcaeeff,transparent:true,opacity:.32,depthWrite:false}));
-const rainLines=new THREE.BufferAttribute(new Float32Array(4500*6),3);
-shower.geometry.setAttribute('position',rainLines);shower.frustumCulled=false;sc.add(shower);
-function rainFrame(now){
- shower.visible=!!rainLevel&&anim;
- if(shower.visible){
-  const count=[0,650,1900,4500][rainLevel],a=rainLines.array;
-  const span=cam.position.distanceTo(ct.target)*1.35,top=span*.5;
-  for(let k=0;k<count;k++){
-   const x=ct.target.x+((k*.61803399)%1-.5)*span*1.65,z=ct.target.z+((k*.75487766)%1-.5)*span;
-   const y=ct.target.y+top*(1-((k*.41783+now*.00052)%1)*1.5);
-   const j=k*6;a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=x+span*.0005;a[j+4]=y-span*.004;a[j+5]=z;
-  }
-  rainLines.needsUpdate=true;shower.geometry.setDrawRange(0,count*2);
- }
+function traceFrame(now){
  if(traceStart){
   const f=anim?Math.min(1,(now-traceStart)/2400):1;
   for(const m of drops)if(!m.isSprite)m.geometry.setDrawRange(0,6*Math.ceil(m.geometry.index.count*f/6));
@@ -478,7 +470,7 @@ function rainFrame(now){
 }
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});$('ly').onclick=()=>{const o=$('lm').hidden;if(o&&phone()&&!dig)shut();lmo(o)};$('lx').onclick=()=>{lmo(false);$('vb').focus()};
-addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('vb').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click()});look(view3);
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('nt').open)return;if(cb){cbShut();$('cm').focus()}else if(cmOn)cmMode(false);else if(dig)digOff();else if(!$('pv').hidden){pvo(false);$('vb').focus()}else if(!$('lm').hidden){lmo(false);$('vb').focus()}else if(!$('c').hidden)$('cx').click();else if(!$('tip').hidden)$('tip').querySelector('button').click();else if(wet)wetSet(false)});look(view3);
 // Short camera moves, anchored to named features in the model.
 function resetView(){
  wetSet(false);if(dig)digOff();if(cmOn)cmMode(false);cbShut();clear();say('');lmo(false);pvo(false);
@@ -570,7 +562,7 @@ document.body.append($('pv'));
 const extras=document.createElement('div');extras.id='extras';$('pv').append(extras);
 for(const id of ['ly','cond','an','dt','cm']){
  const b=$(id);extras.append(b);b.classList.remove('w');
- b.addEventListener('click',()=>{if(id!='an')pvo(false);else updateRain()});
+ b.addEventListener('click',()=>{if(id!='an')pvo(false);});
 }
 $('vb').onclick=()=>{lmo(false);pvo($('pv').hidden)};
 $('ab').addEventListener('click',()=>pvo(false));
@@ -578,21 +570,10 @@ $('q').addEventListener('focus',()=>{pvo(false);lmo(false);wetSet(false)});
 document.addEventListener('pointerdown',e=>{
  if(!$('pv').contains(e.target)&&!$('vb').contains(e.target))pvo(false);
 });
-const cloud='M5 15a4 4 0 0 1 0-8 6.1 6.1 0 0 1 11.8 1.1A3.5 3.5 0 1 1 18 15H5Z';
-['Clear','Drizzle','Rain','Downpour'].forEach((name,i)=>{
- const b=document.createElement('button');
- const shape=i?`<path d="${cloud} ${['','M9 18l-.5 1m6-1-.5 1','M8 18l-1 3m6-3-1 3m6-3-1 3','M5 18l-1 4m5-4-1 4m5-4-1 4m5-4-1 4m5-4-1 4'][i]}"/>`:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>';
- b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${shape}</svg>${name}`;
- b.onclick=()=>{if(cmOn)cmMode(false);wetSet(false);rainLevel=i;if(!i)blocked=false;updateRain()};
- $('rain').append(b);
-});
-[...$('compare').children].forEach((b,i)=>b.onclick=()=>{wetSet(false);blocked=!!i;updateRain()});
-updateRain();
-
 const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route())all(1);
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimationFrame(loop);if(anim)T.value=now/1000;if(dots&&dots.visible)run(Math.min(.05,(now-(run.t||now))/1000));run.t=now;
  if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
- ct.update();rainFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ ct.update();traceFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
  const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-370,w,hh-174],[0,0,w,135]]:[[w-96,hh-240,w,hh]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}
  R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};
