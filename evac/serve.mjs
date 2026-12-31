@@ -1,13 +1,11 @@
-// Lightweight local preview server for the 3D evacuation simulator.
-// Serves /shared/* read-only from ../public and everything else from ./
+// Lightweight local preview server serving ../public (including /evac/).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.PORT || 8804);
-const EVAC_DIR = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = path.resolve(EVAC_DIR, '..', 'public');
+const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -30,12 +28,11 @@ function safeJoin(root, rel) {
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  let filePath = null;
-  if (urlPath.startsWith('/shared/')) {
-    filePath = safeJoin(PUBLIC_DIR, urlPath.slice('/shared/'.length));
-  } else {
-    filePath = safeJoin(EVAC_DIR, urlPath === '/' ? 'index.html' : urlPath);
+  if (urlPath === '/evac') {
+    res.writeHead(301, { Location: '/evac/' }); res.end(); return;
   }
+  const rel = urlPath.endsWith('/') ? urlPath + 'index.html' : urlPath;
+  const filePath = safeJoin(PUBLIC_DIR, rel);
   if (!filePath) {
     res.writeHead(403); res.end('Forbidden'); return;
   }
@@ -55,5 +52,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`3D evacuation preview serving on http://127.0.0.1:${PORT}/`);
+  console.log(`Watershed & evacuation preview serving on http://127.0.0.1:${PORT}/`);
 });

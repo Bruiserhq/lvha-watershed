@@ -12,6 +12,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:
 #backValley:hover,.passage:hover{text-decoration:underline;text-underline-offset:4px}
 #mast strong{display:block;font:normal clamp(36px,4vw,66px)/1.04 Georgia,serif;letter-spacing:-.04em}
 #mast small{display:block;margin:10px 0 0 3px;letter-spacing:.19em;font-size:11px;text-transform:uppercase;color:#dbede7;font-weight:600}
+#modeSwitch{display:inline-flex;align-items:center;gap:3px;margin-top:10px;padding:4px;border-radius:999px;background:#132627e8;box-shadow:0 0 0 1px #e0f0db40,0 8px 20px #04151570;text-shadow:none}
+.modeOpt{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#dbede7;white-space:nowrap;transition:background .15s,color .15s}
+.modeOpt svg.i{width:14px;height:14px;stroke-width:2}
+.modeOpt:hover{background:#35504f;color:var(--ink)}
+.modeOpt[aria-current=page]{background:#e9ecdc;color:#16302f}
 /* Search and map controls share a bottom edge. */
 :root{--dock:calc(40px + env(safe-area-inset-bottom));--popup:calc(var(--dock) + 72px)}
 #left{left:50%;right:auto;top:auto;bottom:calc(var(--dock) + var(--keyboard,0px));margin-left:-300px;width:600px;z-index:4;display:block}
@@ -26,7 +31,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:
 #ab{position:fixed;top:30px;right:3vw;width:46px;height:46px;border-radius:50%}
 #l{position:absolute;bottom:calc(100% + 10px);left:0;width:360px;max-height:min(48dvh,calc(100dvh - var(--keyboard,0px) - 128px));overscroll-behavior:contain}
 #l li{min-height:44px}
-#c{position:fixed;top:140px;left:3vw;width:355px;max-height:calc(100dvh - 265px);border-radius:18px;padding:22px}
+#c{position:fixed;top:158px;left:3vw;width:355px;max-height:calc(100dvh - 283px);border-radius:18px;padding:22px}
 :is(#c,#infoPanel) h1,#lm h2{font:normal 27px/1.15 Georgia,serif}
 :is(#c,#infoPanel) summary{cursor:pointer}#c .intro{font-size:17px;line-height:1.45}
 #pv,#lm{position:fixed;top:auto;bottom:var(--popup);right:calc(50% - 300px);left:auto;width:320px;overflow:auto;overscroll-behavior:contain;min-height:0;max-height:calc(100dvh - var(--popup) - 20px);z-index:6;background:#142829fa}
@@ -81,6 +86,9 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  #backValley{font-size:13px;gap:4px}
  body:has(#backValley:not([hidden])) #infoPanel{--panel-top:100px}
  #mast{left:16px;top:18px}#mast strong{font-size:33px}#mast small{font-size:9px;margin:6px 0 0 1px}
+ #modeSwitch{margin-top:6px;padding:3px;gap:2px}
+ .modeOpt{height:28px;padding:0 9px;font-size:10px;letter-spacing:.03em;gap:4px}
+ .modeOpt svg.i{width:12px;height:12px}
  #left{left:12px;right:12px;margin-left:0;width:auto}
  #tl{padding:5px;gap:2px}#tl #s{margin-right:2px;padding-left:10px}#tl #s svg{width:17px}
  #tl #vb,#tl #ly{flex-direction:column;gap:2px;padding:0 10px;font-size:12px;height:50px;border-radius:22px;min-width:64px}
@@ -99,7 +107,7 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
 :is(#c,#infoPanel) summary{padding-block:10px}
 #c .intro{margin-top:12px}
 #pv button:focus-visible{outline-offset:-2px}
-@media(max-width:365px){#mast strong{font-size:27px}#tl #vb,#tl #ly{padding:0 5px;min-width:53px}#tl #s svg{display:none}}
+@media(max-width:365px){#mast strong{font-size:27px}.modeOpt{padding:0 7px;font-size:9.5px}#tl #vb,#tl #ly{padding:0 5px;min-width:53px}#tl #s svg{display:none}}
 #compare #endTrace{width:44px;padding:0;font-size:22px}
 #hint{max-width:calc(100vw - 44px);margin:0 auto 10px;text-wrap:balance}
 @media(max-width:500px){#compare{gap:2px}#compare button{padding:0 10px;font-size:13px}}
@@ -271,7 +279,7 @@ body:has(#infoPanel:not([hidden])) #z{visibility:hidden}
  #infoPanel,#pv,#lm,.finding #tl{animation:none}
 }
 
-#coach{position:fixed;top:130px;left:3vw;z-index:4;display:flex;align-items:center;gap:7px;background:#081616ed;color:var(--ink);padding:0 0 0 12px;border-left:3px solid var(--ac);border-radius:3px;box-shadow:0 6px 14px #0003;font-size:14px;max-width:94vw;pointer-events:none}
+#coach{position:fixed;top:152px;left:3vw;z-index:4;display:flex;align-items:center;gap:7px;background:#081616ed;color:var(--ink);padding:0 0 0 12px;border-left:3px solid var(--ac);border-radius:3px;box-shadow:0 6px 14px #0003;font-size:14px;max-width:94vw;pointer-events:none}
 #coachText{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;padding:11px 0;line-height:1.45}
 #coachText b{font-weight:650;color:var(--ac);white-space:nowrap}
 #coach.rainCue #coachText{align-items:center;gap:9px 12px;font-weight:500}
@@ -286,7 +294,7 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
  body>#lightBtn{position:fixed;display:grid;place-items:center;top:16px;right:14px;width:46px;height:46px;background:var(--p);color:#ffd98a;border:1px solid var(--ln);border-radius:50%;z-index:3}
  body>#lightBtn[aria-pressed=true]{background:#f5df9e;color:#14272a}
  #coach.belowRidge{top:clamp(148px,21dvh,220px)}
- #coach{top:102px;left:14px;font-size:13px;max-width:calc(100vw - 28px)}
+ #coach{top:114px;left:14px;font-size:13px;max-width:calc(100vw - 28px)}
 }
 
 #birdRadio{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:12px;align-items:center;padding:6px 8px 6px 16px;border-radius:18px;font-size:14px}

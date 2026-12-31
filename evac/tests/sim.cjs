@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createSimulation, compareScenarios, forecastDistribution } = require('../sim.js');
-const { createFireModel } = require('../fire.js');
+const { createSimulation, compareScenarios, forecastDistribution } = require('../../public/evac/sim.js');
+const { createFireModel } = require('../../public/evac/fire.js');
 
-const net = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'network.json'), 'utf8'));
+const net = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'evac', 'data', 'network.json'), 'utf8'));
 
 // 1. Driver randomness & collision-free spacing variance
 const randSim = createSimulation(net, { gateOpen: true, occupancyPct: 75, staggerMin: 25, emergencyMode: 'active', seed: 2026 });

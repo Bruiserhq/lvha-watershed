@@ -1,4 +1,4 @@
-// Builds evac/data/network.json aligned to the exact UTM 10N (x, z) coordinates
+// Builds public/evac/data/network.json aligned to the exact UTM 10N (x, z) coordinates
 // used by public/data.js, public/headwaters.js, and public/roofs.bin.
 // Usage: node evac/build/fetch_osm.mjs
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const ROOT = process.cwd();
-const OUT_DIR = path.join(ROOT, 'evac', 'data');
+const OUT_DIR = path.join(ROOT, 'public', 'evac', 'data');
 const OUT_FILE = path.join(OUT_DIR, 'network.json');
 const CACHE_FILE = path.join(OUT_DIR, 'osm-raw.json');
 

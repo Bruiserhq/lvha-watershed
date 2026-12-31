@@ -9,6 +9,7 @@
   const $ = id => document.getElementById(id);
   const bin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const phone = () => window.innerWidth <= 760;
 
   const Hh = new Uint16Array(W * H);
   {
@@ -36,6 +37,21 @@
     return Xh[j * X.w + i] / 10;
   };
 
+  // Inverse UTM 10N GRS80 matching public/index.html for sky.js sun and star angles.
+  const geo = (x, z) => {
+    const E = (x + 537100 - 5e5) / 0.9996, N = (4209500 - z) / 0.9996;
+    const a = 6378137, f = 1 / 298.257222101, e = f * (2 - f), ep = e / (1 - e);
+    const e1 = (1 - Math.sqrt(1 - e)) / (1 + Math.sqrt(1 - e));
+    const mu = N / (a * (1 - e / 4 - 3 * e * e / 64 - 5 * e ** 3 / 256));
+    const p = mu + (1.5 * e1 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + 151 * e1 ** 3 / 96 * Math.sin(6 * mu);
+    const s = Math.sin(p), c = Math.cos(p), t = (s / c) ** 2, k = ep * c * c;
+    const n = a / Math.sqrt(1 - e * s * s), Rr = a * (1 - e) / (1 - e * s * s) ** 1.5, d = E / n;
+    return [
+      (p - n * s / c / Rr * (d * d / 2 - (5 + 3 * t + 10 * k - 4 * k * k - 9 * ep) * d ** 4 / 24)) * 180 / Math.PI,
+      -123 + (d - (1 + 2 * t + k) * d ** 3 / 6 + (5 - 2 * k + 28 * t - 3 * k * k + 8 * ep + 24 * t * t) * d ** 5 / 120) / c * 180 / Math.PI
+    ];
+  };
+
   const R = new THREE.WebGLRenderer({ antialias: true });
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   R.setSize(window.innerWidth, window.innerHeight);
@@ -47,23 +63,67 @@
   ct.enableDamping = true; ct.dampingFactor = 0.1; ct.maxPolarAngle = Math.PI * 0.485;
   ct.minDistance = 45; ct.maxDistance = 12000; ct.screenSpacePanning = false;
 
-  const sunDir = new THREE.Vector3(-0.42, 0.72, 0.55).normalize();
-  sc.add(new THREE.HemisphereLight(0xd9ecff, 0x3b453a, 0.56));
+  const hemiLight = new THREE.HemisphereLight(0xd9ecff, 0x3b453a, 0.58);
   const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.65);
-  dirLight.position.copy(sunDir).multiplyScalar(3000);
-  sc.add(dirLight);
+  dirLight.position.set(-1260, 2160, 1650);
+  sc.add(hemiLight, dirLight);
 
-  const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(26000, 28, 18),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false,
-      uniforms: { zenith: { value: new THREE.Color(0x4b7fa1) }, horizon: { value: new THREE.Color(0xcbdbe0) }, nadir: { value: new THREE.Color(0x1b2d30) } },
-      vertexShader: `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform vec3 zenith,horizon,nadir;varying vec3 vD;
-      void main(){float y=vD.y;vec3 c=y>=0.?mix(horizon,zenith,pow(clamp(y,0.,1.),.6)):mix(horizon,nadir,smoothstep(0.,-.25,y));gl_FragColor=vec4(c,1.);}`
-    })
-  );
-  skyDome.frustumCulled = false; skyDome.renderOrder = -10; sc.add(skyDome);
+  // Real-time sky dome, stars (BSC5), and sun sprite via shared /sky.js.
+  const [obsLat, obsLon] = geo(M.home[0], M.home[1]);
+  const skyGroup = new THREE.Group(); sc.add(skyGroup);
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uSunDir: { value: new THREE.Vector3(0, -1, 0) },
+      uDaylight: { value: 1 }, uTwilight: { value: 0 },
+      uZenith: { value: new THREE.Color(0x3d6c88) },
+      uHorizon: { value: new THREE.Color(0xb8ccd0) },
+      uNadir: { value: new THREE.Color(0x112124) },
+      uGlowColor: { value: new THREE.Color(0xffb478) }
+    },
+    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
+    vertexShader: `varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform vec3 uSunDir,uZenith,uHorizon,uNadir,uGlowColor;uniform float uDaylight,uTwilight;varying vec3 vDir;
+    void main(){vec3 d=normalize(vDir);float y=d.y;vec3 col=y>=0.?mix(uHorizon,uZenith,pow(clamp(y,0.,1.),.58)):mix(uHorizon,uNadir,smoothstep(0.,-.28,y));
+    float sunDot=max(0.,dot(d,normalize(uSunDir)));
+    float band=exp(-abs(y)*6.2)*smoothstep(-.35,.95,dot(normalize(vec3(d.x,0.,d.z)+vec3(1e-5,0.,0.)),normalize(vec3(uSunDir.x,0.,uSunDir.z)+vec3(1e-5,0.,0.))));
+    col+=uGlowColor*uTwilight*band*.55;
+    float mie=pow(sunDot,14.)*uDaylight*.22+pow(sunDot,6.)*uTwilight*.28;
+    col+=mix(vec3(1.,.96,.88),uGlowColor,uTwilight*.75)*mie*smoothstep(-.08,.12,y);
+    col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+    gl_FragColor=vec4(col,1.);}`
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(26000, 32, 24), skyMat);
+  skyDome.renderOrder = -10; skyDome.frustumCulled = false; skyGroup.add(skyDome);
+
+  const starGeo = new THREE.BufferGeometry();
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aColor;attribute float aSize,aPhase;uniform float uTime,uPixelRatio;varying vec3 vColor;varying float vAlpha;
+    void main(){vec3 d=normalize(position);float h=smoothstep(-.005,.12,d.y);
+    float tw=sin(uTime*1.3+aPhase)*.6+sin(uTime*2.1+aPhase*1.7)*.4;
+    vColor=aColor;vAlpha=h*(.88+.12*tw);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    gl_PointSize=aSize*uPixelRatio*(1.+.12*tw)*step(.001,h);}`,
+    fragmentShader: `uniform float uOpacity;varying vec3 vColor;varying float vAlpha;
+    void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;if(r>1.)discard;
+    float core=smoothstep(.58,0.,r)*.95+exp(-r*r*4.2)*.65;
+    float halo=exp(-r*r*1.8)*.32;
+    gl_FragColor=vec4(vColor*1.35,min(1.,(core+halo)*vAlpha*uOpacity));}`
+  });
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.renderOrder = -9; starPoints.frustumCulled = false; skyGroup.add(starPoints);
+
+  const sunSprite = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,254,245,1)'); gr.addColorStop(0.14, 'rgba(255,244,210,.96)');
+    gr.addColorStop(0.32, 'rgba(255,212,150,.48)'); gr.addColorStop(0.62, 'rgba(255,178,108,.14)');
+    gr.addColorStop(1, 'rgba(255,160,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false }));
+    sp.scale.set(2900, 2900, 1); sp.renderOrder = -8; sp.frustumCulled = false; return sp;
+  })();
+  skyGroup.add(sunSprite);
 
   // Wildfire GPU texture overlay shared by core terrain, backdrop, and sharp photo tiles.
   const F_COLS = window.EvacFire.COLS, F_ROWS = window.EvacFire.ROWS;
@@ -92,13 +152,15 @@
     sat: { value: satTex },
     tf: TF(),
     md: { value: 1 },
-    sunDir: { value: sunDir.clone() },
+    sunDir: { value: new THREE.Vector3(-0.42, 0.72, 0.55).normalize() },
+    daylight: { value: 1 },
+    twilight: { value: 0 },
     fogColor: { value: new THREE.Color(0xcbdbe0) },
     fireMap: { value: fireTex },
     fireBounds: { value: new THREE.Vector4(window.EvacFire.X0, window.EvacFire.Z0, 1 / (F_COLS * window.EvacFire.CELL), 1 / (F_ROWS * window.EvacFire.CELL)) }
   };
   if (west) {
-    U.outer = { value: new THREE.TextureLoader().load('/shared/headwaters.webp') };
+    U.outer = { value: new THREE.TextureLoader().load('/headwaters.webp') };
     U.coreUV = { value: new THREE.Vector3(W / M.w, H / M.h, pad / M.w) };
   }
 
@@ -109,9 +171,12 @@
     fragmentShader: `#ifdef HEADWATERS
     uniform sampler2D outer;uniform vec3 coreUV;
     #endif
-    uniform sampler2D sat,fireMap;uniform vec4 tf,fireBounds;uniform float md;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
+    uniform sampler2D sat,fireMap;uniform vec4 tf,fireBounds;uniform float md,daylight,twilight;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
     void main(){
-      vec3 m=normalize(n),sd=normalize(sunDir);float l=mix(.65,clamp(dot(m,sd),0.,1.),1.);
+      vec3 m=normalize(n),sd=normalize(sunDir);float l=mix(.62,clamp(dot(m,sd),0.,1.),1.);
+      vec3 warm=vec3(1.06,.95,.84),cool=vec3(.82,.89,.99);
+      vec3 sunTint=mix(mix(cool,vec3(1.),daylight),warm,twilight*.48);
+      float amb=mix(.62,1.,daylight);
       #ifdef HEADWATERS
       vec2 local=u*coreUV.xy-vec2(coreUV.z,0.);
       float inside=smoothstep(0.,.004,min(local.x,1.-local.y));
@@ -123,8 +188,12 @@
       if(md>3.5){
         float tone=dot(photo,vec3(.26,.6,.14));
         vec3 grass=mix(vec3(.29,.42,.33),vec3(.78,.75,.51),smoothstep(.09,.76,tone));
-        c=mix(vec3(.13,.23,.22),grass,smoothstep(-.2,.75,dot(m,sd))*.85+.15);
-      } else c=photo*(.76+.42*l);
+        grass=mix(grass,vec3(.79,.75,.57),.24*smoothstep(90.,370.,p.y));
+        c=mix(vec3(.095,.20,.19),grass,smoothstep(-.22,.72,dot(m,sd))*.86+.14)*sunTint*amb;
+        c+=vec3(.16,.08,.03)*twilight*.35;
+      } else {
+        c=photo*(.72+.46*l)*mix(vec3(1.),sunTint,.75)*amb;
+      }
       vec2 fuv=(p.xz-fireBounds.xy)*fireBounds.zw;
       if(fuv.x>=0.&&fuv.x<=1.&&fuv.y>=0.&&fuv.y<=1.){
         vec3 fm=texture2D(fireMap,fuv).rgb;
@@ -133,7 +202,7 @@
         vec3 flameCol=mix(vec3(1.,.24,.04),vec3(1.,.90,.28),smoothstep(.35,.95,fm.r));
         c=mix(c,flameCol,clamp(fm.r*1.1,0.,1.));
       }
-      float haze=smoothstep(7500.,23000.,d)*.42;
+      float haze=smoothstep(7500.,23000.,d)*.36;
       gl_FragColor=vec4(mix(c,fogColor,haze),1.);
     }`
   });
@@ -165,11 +234,85 @@
     sc.add(backdropMesh);
   }
 
+  let skyNow = null, mapLight = false;
+  const _cA = new THREE.Color(), _cB = new THREE.Color();
+  const _moonDir = new THREE.Vector3(-0.45, 0.58, 0.68).normalize();
+  const _lampDir = new THREE.Vector3(-0.65, 0.62, 0.44).normalize();
+  const _sunV = new THREE.Vector3();
+  const mixCol = (out, c1, c2, t) => { _cA.setHex(c1); _cB.setHex(c2); return out.copy(_cA).lerp(_cB, t); };
+
+  function syncTerrainLight() {
+    if (!skyNow) return;
+    const isNight = skyNow.daylight < 0.7, btn = $('lightBtn');
+    btn.hidden = !isNight;
+    const lit = isNight && mapLight;
+    btn.setAttribute('aria-pressed', String(lit));
+    const label = lit ? 'Return to night lighting' : 'Turn map light on';
+    btn.setAttribute('aria-label', label); btn.title = label;
+    if (lit) {
+      U.sunDir.value.copy(_lampDir); U.daylight.value = 1; U.twilight.value = 0;
+      hemiLight.intensity = 0.6; dirLight.intensity = 0.68;
+    } else {
+      _sunV.set(skyNow.sunDir[0], Math.max(skyNow.sunDir[1], 0.16), skyNow.sunDir[2]).normalize();
+      const sunBlend = Math.max(0, Math.min(1, (skyNow.sunAltDeg + 6) / 10));
+      U.sunDir.value.copy(_moonDir).lerp(_sunV, sunBlend).normalize();
+      U.daylight.value = skyNow.daylight; U.twilight.value = skyNow.twilight;
+      hemiLight.intensity = 0.42 + 0.2 * skyNow.daylight;
+      dirLight.intensity = 0.35 + 0.33 * skyNow.daylight;
+    }
+    dirLight.position.copy(U.sunDir.value).multiplyScalar(3000);
+  }
+  $('lightBtn').onclick = () => { mapLight = !mapLight; syncTerrainLight(); };
+
+  function syncSkyPalette() {
+    if (!skyNow) return;
+    const isRelief = U.md.value > 3, dl = skyNow.daylight, tw = skyNow.twilight;
+    skyMat.uniforms.uSunDir.value.set(...skyNow.sunDir);
+    skyMat.uniforms.uDaylight.value = dl;
+    skyMat.uniforms.uTwilight.value = tw;
+    if (isRelief) {
+      mixCol(skyMat.uniforms.uZenith.value, 0x061019, 0x3d6c88, dl);
+      mixCol(skyMat.uniforms.uHorizon.value, 0x122631, 0xb8ccd0, dl);
+      _cA.setHex(0x17253e); skyMat.uniforms.uZenith.value.lerp(_cA, tw * 0.55);
+      _cA.setHex(0x8c6858); skyMat.uniforms.uHorizon.value.lerp(_cA, tw * 0.62);
+      mixCol(skyMat.uniforms.uNadir.value, 0x0d1b1e, 0x112124, dl);
+      skyMat.uniforms.uGlowColor.value.setHex(0xf2a879);
+    } else {
+      mixCol(skyMat.uniforms.uZenith.value, 0x050b16, 0x2d6496, dl);
+      mixCol(skyMat.uniforms.uHorizon.value, 0x101f30, 0xd4e2ea, dl);
+      _cA.setHex(0x1d2d4e); skyMat.uniforms.uZenith.value.lerp(_cA, tw * 0.5);
+      _cA.setHex(0xc9895b); skyMat.uniforms.uHorizon.value.lerp(_cA, tw * 0.72);
+      skyMat.uniforms.uNadir.value.copy(skyMat.uniforms.uHorizon.value).multiplyScalar(0.55);
+      skyMat.uniforms.uGlowColor.value.setHex(0xffb275);
+    }
+    U.fogColor.value.copy(skyMat.uniforms.uHorizon.value);
+    starMat.uniforms.uOpacity.value = skyNow.starAlpha;
+    const sv = Math.max(0, Math.min(1, (skyNow.sunAltDeg + 2.5) / 3.5));
+    sunSprite.visible = sv > 0.01;
+    if (sunSprite.visible) {
+      sunSprite.position.set(skyNow.sunDir[0] * 24600, skyNow.sunDir[1] * 24600, skyNow.sunDir[2] * 24600);
+      const low = Math.max(0, Math.min(1, 1 - skyNow.sunAltDeg / 10));
+      mixCol(sunSprite.material.color, 0xfff7e6, 0xffb36b, low);
+      sunSprite.material.opacity = sv * 0.95;
+    }
+  }
+  function applySky(date) {
+    if (!window.SKY) return;
+    skyNow = window.SKY.skyState(date, obsLat, obsLon);
+    const rad = 25200, src = skyNow.stars.positions, scaled = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i++) scaled[i] = src[i] * rad;
+    starGeo.setAttribute('position', new THREE.BufferAttribute(scaled, 3));
+    starGeo.setAttribute('aColor', new THREE.BufferAttribute(skyNow.stars.colors, 3));
+    starGeo.setAttribute('aSize', new THREE.BufferAttribute(skyNow.stars.sizes, 1));
+    starGeo.setAttribute('aPhase', new THREE.BufferAttribute(skyNow.stars.phases, 1));
+    syncTerrainLight(); syncSkyPalette();
+  }
+
   // Sharp aerial tiles.
   const PT = 48 * C, PX = Math.ceil((W - 1) / 48), PY = Math.ceil((H - 1) / 48);
   const tiles = new Map(), TL = new THREE.TextureLoader(), V4 = new THREE.Vector3();
   let tq = 0, tb = 0, PH = null;
-  fetch('/shared/photo/tiles.json').then(r => r.ok ? r.json() : null).then(j => { if (j?.lv) PH = new Set(j.lv); }).catch(() => {});
+  fetch('/photo/tiles.json').then(r => r.ok ? r.json() : null).then(j => { if (j?.lv) PH = new Set(j.lv); }).catch(() => {});
   function tileMesh(i, j, tex) {
     const w = Math.min(48, W - 1 - i * 48), h = Math.min(48, H - 1 - j * 48);
     const q = new Uint32Array(w * h * 6);
@@ -189,7 +332,7 @@
   function sharp(now) {
     if (now - tq < 280 || !PH || U.md.value > 3) return;
     tq = now;
-    const p = cam.position, L = [], cap = window.innerWidth <= 760 ? 12 : 28;
+    const p = cam.position, L = [], cap = phone() ? 12 : 28;
     for (let j = 0; j < PY; j++) for (let i = 0; i < PX; i++) {
       if (!PH.has((i - photoOffset) + '_' + (j - photoOffset))) continue;
       const x = M.x0 + (i + 0.5) * PT, z = M.z0 + (j + 0.5) * PT;
@@ -200,11 +343,11 @@
       }
     }
     L.sort((a, b) => a[0] - b[0]);
-    for (const [d, i, j] of L.slice(0, cap)) {
+    for (const [, i, j] of L.slice(0, cap)) {
       const k = i + '_' + j;
       if (tb >= 4 || tiles.has(k)) continue;
       const t = { busy: 1 }; tiles.set(k, t); tb++;
-      TL.load(`/shared/photo/lv/${i - photoOffset}_${j - photoOffset}.webp`, tex => {
+      TL.load(`/photo/lv/${i - photoOffset}_${j - photoOffset}.webp`, tex => {
         tb--; t.busy = 0; tex.anisotropy = 8; t.o = tileMesh(i, j, tex); sc.add(t.o);
       }, undefined, () => { tb--; t.busy = 0; });
     }
@@ -252,7 +395,7 @@
     sc.add(homesMesh);
   }
   let shp = M.b.map(b => blockShape(b, 4.2)); buildHomes(shp);
-  fetch('/shared/roofs.bin').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
+  fetch('/roofs.bin').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
     if (!buf) return;
     const d = new DataView(buf); let o = 4; if (d.getUint32(0, true) !== M.b.length) return;
     const L = [0.35, 0.86, 0.37], out = [];
@@ -319,7 +462,7 @@
   }));
   smokePts.frustumCulled = false; smokePts.renderOrder = 7; sc.add(smokePts);
 
-  // Sculpted 3D vehicles (same geometry & rich color set).
+  // Sculpted 3D vehicles.
   function makeBox(cx, cy, cz, sx, sy, sz) { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(cx, cy, cz); return g; }
   function mergeGeos(geos) {
     let totalV = 0; const nonIdx = geos.map(g => { const ng = g.index ? g.toNonIndexed() : g; totalV += ng.attributes.position.count; return ng; });
@@ -397,11 +540,14 @@
     emgPool.push(g); sc.add(g);
   }
 
-  // Pulsing ground rings for active jams & closed gate.
+  // Subtle 3D ground rings for active jam heads (no floating text popups).
   const MAX_JAMS = 6;
   const jamRings = [];
   for (let i = 0; i < MAX_JAMS; i++) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(24, 38, 28), new THREE.MeshBasicMaterial({ color: 0xff3830, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(12, 19, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff3830, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false })
+    );
     ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 5;
     sc.add(ring); jamRings.push(ring);
   }
@@ -416,7 +562,7 @@
     g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 7; g.strokeStyle = 'rgba(8,18,21,0.9)'; g.lineJoin = 'round';
     g.strokeText(text, w / 2, h / 2 + 1);
-    g.fillStyle = kind === 'hwy' ? '#8be8dc' : kind === 'area' ? '#fff' : '#dce8e4';
+    g.fillStyle = kind === 'hwy' ? '#a4e1ed' : kind === 'area' ? '#faf6e9' : '#dce8e4';
     g.fillText(text, w / 2, h / 2 + 1);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(k), sizeAttenuation: false, depthTest: false, transparent: true }));
     sp.material.map.minFilter = THREE.LinearFilter;
@@ -432,40 +578,15 @@
   let activeHotspots = [];
   let hoveredEntity = null, pinnedInspect = false;
   let emgScreenBuf = [];
-  const gateArms = [], signalHeads = [], labelSprites = [], vehBuf = [], jamPinEls = [];
+  const gateArms = [], signalHeads = [], labelSprites = [], vehBuf = [];
   const raycaster = new THREE.Raycaster();
   const dummy = new THREE.Object3D(); dummy.rotation.order = 'YXZ';
+  const SPEED_STEPS = [1, 5, 15, 30];
 
   const cfg = {
     gateOpen: false, occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5,
     westOpen: false, highwayJam: 'normal', emergencyMode: 'light', windMph: 8, seed: 2026
   };
-
-  // Pre-build 6 reusable jam hotspot pin elements.
-  for (let i = 0; i < MAX_JAMS; i++) {
-    const el = document.createElement('button');
-    el.type = 'button'; el.className = 'jamPin'; el.hidden = true;
-    el.addEventListener('pointerenter', () => {
-      if (activeHotspots[i] && !pinnedInspect) {
-        hoveredEntity = { type: 'hotspot', data: activeHotspots[i] };
-        const r = el.getBoundingClientRect();
-        showInspect(r.left + r.width / 2, r.top, hoveredEntity, false);
-      }
-    });
-    el.addEventListener('pointerleave', () => { if (!pinnedInspect) hideInspect(); });
-    el.addEventListener('click', ev => {
-      ev.stopPropagation();
-      const h = activeHotspots[i];
-      if (!h) return;
-      if (window.innerWidth <= 760) {
-        pinnedInspect = true;
-        showInspect(0, 0, { type: 'hotspot', data: h }, true);
-      }
-      go([h.x - 90, gh(h.x, h.z) + 250, h.z + 290], [h.x, gh(h.x, h.z), h.z], 850);
-    });
-    $('jamPins').append(el);
-    jamPinEls.push(el);
-  }
 
   function buildRoadGeometry(edges, lift, widthOf) {
     const v = [], c = [], idx = [], edgeVertRange = [];
@@ -498,7 +619,6 @@
     roadMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }));
     roadMesh.userData = { normalEdges, edgeVertRange }; roadMesh.renderOrder = 1; sc.add(roadMesh);
 
-    // Bold glowing congestion overlay ribbon (1.65x width, only drawn on jammed/slow edges!).
     jamMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false }));
     jamMesh.renderOrder = 2.5; sc.add(jamMesh);
 
@@ -509,7 +629,7 @@
     const bp = [];
     for (let i = 0; i < net.boundary.length; i += 2) bp.push(net.boundary[i], gh(net.boundary[i], net.boundary[i + 1]) + 2.2, net.boundary[i + 1]);
     const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
-    const bLine = new THREE.Line(bGeo, new THREE.LineDashedMaterial({ color: 0x72e0cf, dashSize: 28, gapSize: 18 }));
+    const bLine = new THREE.Line(bGeo, new THREE.LineDashedMaterial({ color: 0xa4e1ed, dashSize: 28, gapSize: 18 }));
     bLine.computeLineDistances(); bLine.renderOrder = 3; sc.add(bLine);
 
     const postMat = new THREE.MeshLambertMaterial({ color: 0xffc83b });
@@ -524,7 +644,7 @@
       pivot.add(arm); grp.add(postL, postR, pivot); sc.add(grp);
       gateArms.push({ pivot, arm });
 
-      const gRing = new THREE.Mesh(new THREE.RingGeometry(12, 20, 24), new THREE.MeshBasicMaterial({ color: 0xff473e, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+      const gRing = new THREE.Mesh(new THREE.RingGeometry(12, 20, 24), new THREE.MeshBasicMaterial({ color: 0xff473e, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false }));
       gRing.rotation.x = -Math.PI / 2; gRing.position.set(gx, gy + 1.8, gz); gRing.renderOrder = 4;
       sc.add(gRing); gateRings.push(gRing);
     }
@@ -559,10 +679,27 @@
     if (!network) return;
     const p = network.meta.presets[name]; if (!p) return;
     const [tx, tz] = p.target, ty = gh(tx, tz), [ox, oy, oz] = p.eyeOffset;
-    const sPhone = window.innerWidth <= 760 && name === 'valley' ? 1.55 : 1;
+    const sPhone = phone() && name === 'valley' ? 1.55 : 1;
     const eye = [tx + ox * sPhone, ty + oy * sPhone, tz + oz * sPhone];
     if (instant) { fl = null; cam.position.set(...eye); ct.target.set(tx, ty, tz); ct.update(); }
     else go(eye, [tx, ty, tz], 900);
+  }
+
+  // 6-layer ridgeline header in Map limits modal (matches watershed map).
+  function drawRidges() {
+    const colors = ['#91a584', '#708f79', '#53786b', '#375c55', '#254440', '#162c2c'];
+    $('ridgeline').innerHTML = colors.map((fill, i) => {
+      const row = Math.round(H * (0.12 + i * 0.069)) * W;
+      const heights = Array.from({ length: 161 }, (_, n) => Hh[row + Math.round((W - 1) * n / 160)]);
+      const low = Math.min(...heights), range = Math.max(1, Math.max(...heights) - low);
+      const line = heights.map((h, n) => n * 3 + ',' + (75 + 8 * i - (h - low) / range * (31 - 2 * i)).toFixed(1)).join(' ');
+      return `<polygon fill="${fill}" points="0,113 ${line} 480,113"/>`;
+    }).join('');
+  }
+  function showLimits() {
+    if (!$('ridgeline').childElementCount) drawRidges();
+    $('aboutDlg').showModal();
+    $('aboutDlg').scrollTop = 0;
   }
 
   // Live evacuation time distribution card & SVG curve.
@@ -607,24 +744,24 @@
     let ticks = '';
     const step = maxMin <= 30 ? 10 : maxMin <= 70 ? 15 : 30;
     for (let m = 0; m <= maxMin; m += step) {
-      ticks += `<text x="${Xs(m).toFixed(1)}" y="${H2 - 5}" text-anchor="${m === 0 ? 'start' : m === maxMin ? 'end' : 'middle'}" font-size="9.5" fill="#90a8a2">${m}m</text>`;
+      ticks += `<text x="${Xs(m).toFixed(1)}" y="${H2 - 5}" text-anchor="${m === 0 ? 'start' : m === maxMin ? 'end' : 'middle'}" font-size="9.5" fill="#9db2ad">${m}m</text>`;
     }
     const medX = cur.median !== null ? Xs(cur.median / 60) : null;
     const meanX = cur.mean !== null ? Xs(cur.mean / 60) : null;
 
     $('distChart').innerHTML = `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Distribution of evacuation times">
       <defs>
-        <linearGradient id="dGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#72e0cf" stop-opacity="0.46"/><stop offset="100%" stop-color="#72e0cf" stop-opacity="0.04"/></linearGradient>
+        <linearGradient id="dGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a4e1ed" stop-opacity="0.46"/><stop offset="100%" stop-color="#a4e1ed" stop-opacity="0.04"/></linearGradient>
         <clipPath id="pClip"><rect x="0" y="0" width="${playX !== null ? playX.toFixed(1) : 0}" height="${H2}"/></clipPath>
       </defs>
-      <line x1="${L}" x2="${W2 - Ri}" y1="${baseY}" y2="${baseY}" stroke="rgba(255,255,255,0.18)"/>
-      ${ghost ? `<path d="${ghost}" fill="none" stroke="rgba(255,155,130,0.65)" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
+      <line x1="${L}" x2="${W2 - Ri}" y1="${baseY}" y2="${baseY}" stroke="rgba(231,238,224,0.2)"/>
+      ${ghost ? `<path d="${ghost}" fill="none" stroke="rgba(255,154,98,0.72)" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
       ${area ? `<path d="${area}" fill="url(#dGrad)"/>` : ''}
-      ${area && playX !== null && playX > L ? `<path d="${area}" fill="rgba(114,224,207,0.34)" clip-path="url(#pClip)"/>` : ''}
-      ${curve ? `<path d="${curve}" fill="none" stroke="#72e0cf" stroke-width="2.1"/>` : ''}
+      ${area && playX !== null && playX > L ? `<path d="${area}" fill="rgba(164,225,237,0.3)" clip-path="url(#pClip)"/>` : ''}
+      ${curve ? `<path d="${curve}" fill="none" stroke="#a4e1ed" stroke-width="2.1"/>` : ''}
       ${medX !== null && meanX !== null && Math.abs(meanX - medX) < 34
-        ? `<line x1="${medX.toFixed(1)}" x2="${medX.toFixed(1)}" y1="${T}" y2="${baseY}" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="2 2"/><text x="${(Math.min(medX, meanX) - 4).toFixed(1)}" y="11" text-anchor="end" font-size="9" font-weight="650" fill="#ffffff">${medX <= meanX ? 'Med' : 'Mean'}</text><line x1="${meanX.toFixed(1)}" x2="${meanX.toFixed(1)}" y1="${T + 2}" y2="${baseY}" stroke="#ffcf5c" stroke-width="1.4"/><text x="${(Math.max(medX, meanX) + 4).toFixed(1)}" y="11" text-anchor="start" font-size="9" font-weight="650" fill="#ffcf5c">${medX <= meanX ? 'Mean' : 'Med'}</text>`
-        : `${medX !== null ? `<line x1="${medX.toFixed(1)}" x2="${medX.toFixed(1)}" y1="${T}" y2="${baseY}" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="2 2"/><text x="${medX.toFixed(1)}" y="11" text-anchor="middle" font-size="9" font-weight="650" fill="#ffffff">Med</text>` : ''}${meanX !== null ? `<line x1="${meanX.toFixed(1)}" x2="${meanX.toFixed(1)}" y1="${T + 2}" y2="${baseY}" stroke="#ffcf5c" stroke-width="1.4"/><text x="${meanX.toFixed(1)}" y="11" text-anchor="middle" font-size="9" font-weight="650" fill="#ffcf5c">Mean</text>` : ''}`}
+        ? `<line x1="${medX.toFixed(1)}" x2="${medX.toFixed(1)}" y1="${T}" y2="${baseY}" stroke="#faf6e9" stroke-width="1.4" stroke-dasharray="2 2"/><text x="${(Math.min(medX, meanX) - 4).toFixed(1)}" y="11" text-anchor="end" font-size="9" font-weight="650" fill="#faf6e9">${medX <= meanX ? 'Med' : 'Mean'}</text><line x1="${meanX.toFixed(1)}" x2="${meanX.toFixed(1)}" y1="${T + 2}" y2="${baseY}" stroke="#ffcf5c" stroke-width="1.4"/><text x="${(Math.max(medX, meanX) + 4).toFixed(1)}" y="11" text-anchor="start" font-size="9" font-weight="650" fill="#ffcf5c">${medX <= meanX ? 'Mean' : 'Med'}</text>`
+        : `${medX !== null ? `<line x1="${medX.toFixed(1)}" x2="${medX.toFixed(1)}" y1="${T}" y2="${baseY}" stroke="#faf6e9" stroke-width="1.4" stroke-dasharray="2 2"/><text x="${medX.toFixed(1)}" y="11" text-anchor="middle" font-size="9" font-weight="650" fill="#faf6e9">Med</text>` : ''}${meanX !== null ? `<line x1="${meanX.toFixed(1)}" x2="${meanX.toFixed(1)}" y1="${T + 2}" y2="${baseY}" stroke="#ffcf5c" stroke-width="1.4"/><text x="${meanX.toFixed(1)}" y="11" text-anchor="middle" font-size="9" font-weight="650" fill="#ffcf5c">Mean</text>` : ''}`}
       ${playX !== null && playX > L + 1 ? `<line x1="${playX.toFixed(1)}" x2="${playX.toFixed(1)}" y1="${T - 2}" y2="${baseY}" stroke="#ff6b2b" stroke-width="2"/>` : ''}
       ${ticks}
     </svg>`;
@@ -650,6 +787,19 @@
   }
 
   // UI Sync helpers.
+  function syncPlayUI() {
+    $('playBtn').setAttribute('aria-pressed', String(running));
+    $('playLabel').textContent = running ? 'Pause' : 'Play';
+    $('playIcon').innerHTML = running
+      ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>'
+      : '<path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/>';
+  }
+
+  function syncSpeedUI() {
+    $('speedBtn').textContent = `${speedMult}x`;
+    document.querySelectorAll('.speeds button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === speedMult)));
+  }
+
   function updateOccMeta() {
     if (!network) return;
     const hEst = Math.round(network.homes.length * cfg.occupancyPct / 100);
@@ -660,10 +810,12 @@
   function syncGateUI() {
     $('gateClosed').setAttribute('aria-pressed', String(!cfg.gateOpen));
     $('gateOpen').setAttribute('aria-pressed', String(cfg.gateOpen));
+    $('gateQuickBtn').setAttribute('aria-pressed', String(cfg.gateOpen));
+    $('gateQuickLabel').textContent = phone() ? (cfg.gateOpen ? 'Open' : 'Gate') : (cfg.gateOpen ? 'Gate open' : 'Gate closed');
     $('gateHint').textContent = cfg.gateOpen ? 'Gate open (narrow, ~7 to 11 mph single file).' : 'Gate closed. Upper valley routes via Lucas Valley Rd.';
     const b = $('gateBadge');
     b.setAttribute('aria-pressed', String(cfg.gateOpen));
-    b.textContent = window.innerWidth <= 760
+    b.textContent = phone()
       ? (cfg.gateOpen ? 'Gate · Open' : 'Gate · Closed')
       : (cfg.gateOpen ? 'Idylberry gate · Open (narrow)' : 'Idylberry gate · Closed');
     if (connRibbon) connRibbon.material.color.setHex(cfg.gateOpen ? 0x36d7a8 : 0xff5b52);
@@ -673,6 +825,7 @@
   function syncFireUI() {
     const active = fire && fire.isActive();
     $('clearFireBtn').hidden = !active;
+    $('dropFireBtn').classList.toggle('hasFire', !!active);
     const p = $('fireStats');
     p.hidden = !active;
     if (active) {
@@ -685,15 +838,20 @@
   function setFireDropMode(on) {
     fireDropMode = !!on;
     $('dropFireBtn').setAttribute('aria-pressed', String(fireDropMode));
+    $('dropFireMenuBtn').setAttribute('aria-pressed', String(fireDropMode));
     $('fireBanner').hidden = !fireDropMode;
     document.body.classList.toggle('fireCursor', fireDropMode);
+    if (fireDropMode) { pvo(false); lmo(false); }
   }
+
+  const pvo = o => { $('pv').hidden = !o; $('vb').setAttribute('aria-expanded', String(o)); };
+  const lmo = o => { $('lm').hidden = !o; $('ly').setAttribute('aria-expanded', String(o)); };
 
   function resetSim(keepRunning = false) {
     if (fire) { fire.clear(); fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion(); }
     sim = window.EvacSim.createSimulation(network, cfg, fire);
     running = keepRunning;
-    $('playBtn').textContent = running ? 'Pause' : 'Play';
+    syncPlayUI();
     simAcc = 0;
     activeHotspots = [];
     updateHud(); updateOccMeta(); syncFireUI();
@@ -710,10 +868,9 @@
     $('mStop').textContent = String(s.stopped);
     $('emgStat').hidden = s.emgDispatched === 0;
     $('mEmg').textContent = `${s.emgArrived}/${s.emgDispatched}`;
-    if (sim.isDone() && running) { running = false; $('playBtn').textContent = 'Play'; }
+    if (sim.isDone() && running) { running = false; syncPlayUI(); }
   }
 
-  // Update bold glowing jam overlay geometry for all congested/fire-blocked road segments.
   function rebuildJamMesh(now) {
     if (!sim || !roadMesh || !jamMesh) return;
     const speeds = sim.getEdgeSpeeds();
@@ -778,7 +935,7 @@
       const [fx, fz] = sPts[i];
       for (let p = 0; p < 4 && ns < MAX_SMOKE; p++) {
         const age = ((i * 0.37 + p * 0.25 + tSec * 0.14) % 1);
-        const driftX = age * wind * 48; // blows EAST (+x) with westerly wind!
+        const driftX = age * wind * 48;
         const driftZ = Math.sin(i * 1.7 + p * 2.1 + tSec * 0.3) * age * 42;
         smokePos[ns * 3] = fx + driftX;
         smokePos[ns * 3 + 1] = gh(fx + Math.min(200, driftX * 0.4), fz) + 18 + age * 145;
@@ -790,7 +947,7 @@
     smokeGeo.setDrawRange(0, ns);
   }
 
-  // Hover & tap inspection engine.
+  // Hover & tap inspection engine (all jam detail lives here on rollover/tap).
   function formatQueueLen(m) {
     const ft = Math.round(m * 3.28084);
     return ft >= 1320 ? `${(ft / 5280).toFixed(2)} mi` : `${ft} ft`;
@@ -802,11 +959,11 @@
       return `<h4><span>${esc(h.name)}</span><span class="badge ${cls}">${h.severity === 'jam' ? 'Heavy jam' : 'Slowdown'}</span></h4>
         <p class="cause">${esc(h.cause)}</p>
         <dl>
-          <dt>Vehicles queued</dt><dd>${h.totalCars} (${h.stoppedCars} stopped)</dd>
-          <dt>Average speed</dt><dd>${h.avgMph} mph</dd>
-          <dt>Queue length</dt><dd>${formatQueueLen(h.queueMeters)}</dd>
-          <dt>Longest wait</dt><dd>${(h.maxWaitSec / 60).toFixed(1)} min</dd>
-        </dl><p class="footHint">Click pin to zoom in</p>`;
+          <div><dt>Vehicles queued</dt><dd>${h.totalCars} (${h.stoppedCars} stopped)</dd></div>
+          <div><dt>Average speed</dt><dd>${h.avgMph} mph</dd></div>
+          <div><dt>Queue length</dt><dd>${formatQueueLen(h.queueMeters)}</dd></div>
+          <div><dt>Longest wait</dt><dd>${(h.maxWaitSec / 60).toFixed(1)} min</dd></div>
+        </dl><p class="footHint">Click to zoom in</p>`;
     }
     if (ent.type === 'edge') {
       const s = ent.data;
@@ -814,12 +971,12 @@
         : s.avgMph < 8 ? '<span class="badge">Stopped</span>'
         : '<span class="badge slow">Slow</span>';
       return `<h4><span>${esc(s.name)}</span>${badge}</h4>
-        <p class="cause">${s.fireBlocked ? 'Closed by active wildfire' : s.isConnector ? 'Narrow single-file gate (~7–11 mph)' : 'Congested road segment'}</p>
+        <p class="cause">${s.fireBlocked ? 'Closed by active wildfire' : s.isConnector ? 'Narrow single-file gate (~7 to 11 mph)' : 'Congested road segment'}</p>
         <dl>
-          <dt>Vehicles on segment</dt><dd>${s.totalCars} (${s.stoppedCars} stopped)</dd>
-          <dt>Average speed</dt><dd>${s.avgMph.toFixed(1)} mph</dd>
-          <dt>Longest wait</dt><dd>${(s.maxWaitSec / 60).toFixed(1)} min</dd>
-        </dl>`;
+          <div><dt>Vehicles on segment</dt><dd>${s.totalCars} (${s.stoppedCars} stopped)</dd></div>
+          <div><dt>Average speed</dt><dd>${s.avgMph.toFixed(1)} mph</dd></div>
+          <div><dt>Longest wait</dt><dd>${(s.maxWaitSec / 60).toFixed(1)} min</dd></div>
+        </dl><p class="footHint">Click to zoom in</p>`;
     }
     if (ent.type === 'signal') {
       const s = ent.data;
@@ -827,8 +984,8 @@
       return `<h4><span>Stoplight</span><span class="badge ${st?.preempted ? 'emg' : 'ok'}">${st?.preempted ? 'Preempted' : 'Active'}</span></h4>
         <p class="cause">${st?.preempted ? 'Held green for approaching emergency unit' : '4-state cycle (green, yellow, all-red, red)'}</p>
         <dl>
-          <dt>Main road (E/W)</dt><dd>${st ? st.ewState.toUpperCase() : '–'}</dd>
-          <dt>Cross street (N/S)</dt><dd>${st ? st.nsState.toUpperCase() : '–'}</dd>
+          <div><dt>Main road (E/W)</dt><dd>${st ? st.ewState.toUpperCase() : '–'}</dd></div>
+          <div><dt>Cross street (N/S)</dt><dd>${st ? st.nsState.toUpperCase() : '–'}</dd></div>
         </dl>`;
     }
     if (ent.type === 'gate') {
@@ -836,9 +993,9 @@
       return `<h4><span>Idylberry gate</span><span class="badge ${cfg.gateOpen ? 'ok' : ''}">${cfg.gateOpen ? 'Open' : 'Closed'}</span></h4>
         <p class="cause">Mt Lassen Dr to Huckleberry Rd past Juvenile Hall</p>
         <dl>
-          <dt>Speed limit</dt><dd>${cfg.gateOpen ? '~7–11 mph single file' : 'Barricade closed'}</dd>
-          <dt>Cars crossed</dt><dd>${sum.connectorCrossings}</dd>
-          <dt>Avg gate speed</dt><dd>${(sum.connectorAvgMps * 2.23694).toFixed(1)} mph</dd>
+          <div><dt>Speed limit</dt><dd>${cfg.gateOpen ? '~7 to 11 mph single file' : 'Barricade closed'}</dd></div>
+          <div><dt>Cars crossed</dt><dd>${sum.connectorCrossings}</dd></div>
+          <div><dt>Avg gate speed</dt><dd>${(sum.connectorAvgMps * 2.23694).toFixed(1)} mph</dd></div>
         </dl><p class="footHint">Click badge to ${cfg.gateOpen ? 'close' : 'open'}</p>`;
     }
     if (ent.type === 'emg') {
@@ -846,8 +1003,8 @@
       return `<h4><span>${v.kind === 'fire' ? 'Fire Engine' : 'Sheriff SUV'} #${v.unitNum}</span><span class="badge emg">Inbound</span></h4>
         <p class="cause">Heading to ${esc(v.targetLabel || 'Upper Lucas Valley')}</p>
         <dl>
-          <dt>Speed</dt><dd>${(v.v * 2.23694).toFixed(1)} mph</dd>
-          <dt>Time en route</dt><dd>${(v.elapsedSec / 60).toFixed(1)} min</dd>
+          <div><dt>Speed</dt><dd>${(v.v * 2.23694).toFixed(1)} mph</dd></div>
+          <div><dt>Time en route</dt><dd>${(v.elapsedSec / 60).toFixed(1)} min</dd></div>
         </dl>`;
     }
     if (ent.type === 'fire') {
@@ -856,9 +1013,9 @@
       return `<h4><span>Active wildfire</span><span class="badge fire">Dry</span></h4>
         <p class="cause">${st.windMph} mph westerly wind blowing east</p>
         <dl>
-          <dt>Acres burned</dt><dd>${st.acresBurned}</dd>
-          <dt>Road segments cut</dt><dd>${blk}</dd>
-          <dt>Homes near fire</dt><dd>${st.threatenedHomes}</dd>
+          <div><dt>Acres burned</dt><dd>${st.acresBurned}</dd></div>
+          <div><dt>Road segments cut</dt><dd>${blk}</dd></div>
+          <div><dt>Homes near fire</dt><dd>${st.threatenedHomes}</dd></div>
         </dl>`;
     }
     return '';
@@ -871,9 +1028,9 @@
     tip.classList.toggle('pinned', pinned);
     tip.hidden = false;
     if (pinned && $('tipCloseBtn')) $('tipCloseBtn').onclick = () => hideInspect(true);
-    if (window.innerWidth > 760) {
-      const tx = Math.max(326, Math.min(window.innerWidth - 252, sx + 16));
-      const ty = Math.max(70, Math.min(window.innerHeight - 200, sy - 16));
+    if (!phone()) {
+      const tx = Math.max(16, Math.min(window.innerWidth - 266, sx + 16));
+      const ty = Math.max(76, Math.min(window.innerHeight - 230, sy - 16));
       tip.style.left = Math.round(tx) + 'px';
       tip.style.top = Math.round(ty) + 'px';
     }
@@ -881,6 +1038,7 @@
   function hideInspect(force = false) {
     if (pinnedInspect && !force) return;
     pinnedInspect = false; hoveredEntity = null; $('inspectTip').hidden = true;
+    document.body.classList.remove('hoverInspect');
   }
 
   function proj2D(x, y, z) {
@@ -889,23 +1047,23 @@
   }
   function inspectAt(sx, sy) {
     if (!sim || !network) return null;
-    // 1. Emergency vehicles
     for (const e of emgScreenBuf) {
-      if (Math.hypot(e.sx - sx, e.sy - sy) <= 24) return { type: 'emg', data: e.v };
+      if (Math.hypot(e.sx - sx, e.sy - sy) <= 26) return { type: 'emg', data: e.v };
     }
-    // 2. Stoplights
     for (const sh of signalHeads) {
       const p = proj2D(sh.x, sh.y, sh.z);
-      if (p.z < 1 && Math.hypot(p.x - sx, p.y - sy) <= 22) return { type: 'signal', data: sh };
+      if (p.z < 1 && Math.hypot(p.x - sx, p.y - sy) <= 24) return { type: 'signal', data: sh };
     }
-    // 3. Hotspots
     for (const h of activeHotspots) {
       const p = proj2D(h.x, gh(h.x, h.z) + 12, h.z);
-      if (p.z < 1 && Math.hypot(p.x - sx, p.y - sy) <= 32) return { type: 'hotspot', data: h };
+      if (p.z < 1 && Math.hypot(p.x - sx, p.y - sy) <= 34) return { type: 'hotspot', data: h };
     }
-    // 4. Congested / fire-blocked road edges
+    const [gx, gz] = network.meta.connectorCenter;
+    const gp = proj2D(gx, gh(gx, gz) + 8, gz);
+    if (gp.z < 1 && Math.hypot(gp.x - sx, gp.y - sy) <= 28) return { type: 'gate', data: {} };
+
     const speeds = sim.getEdgeSpeeds(), fb = sim.getFireBlocked();
-    let bestE = null, bestD = 16;
+    let bestE = null, bestD = 22;
     for (const e of network.edges) {
       if (!fb[e.id] && speeds[e.id] / e.vMax >= 0.58) continue;
       const p = e.pts;
@@ -916,17 +1074,17 @@
         const dx = b.x - a.x, dz = b.y - a.y, l2 = dx * dx + dz * dz;
         const t = l2 > 1 ? Math.max(0, Math.min(1, ((sx - a.x) * dx + (sy - a.y) * dz) / l2)) : 0;
         const d = Math.hypot(sx - (a.x + t * dx), sy - (a.y + t * dz));
-        if (d < bestD) { bestD = d; bestE = e.id; }
+        if (d < bestD) { bestD = d; bestE = e; }
       }
     }
-    if (bestE !== null) return { type: 'edge', data: sim.getEdgeStats(bestE) };
-    // 5. Active fire on terrain
+    if (bestE) return { type: 'edge', data: sim.getEdgeStats(bestE.id), edge: bestE };
+
     if (fire && fire.isActive()) {
       const rect = R.domElement.getBoundingClientRect();
       const ndc = new THREE.Vector2(((sx - rect.left) / rect.width) * 2 - 1, -((sy - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, cam);
       const hits = raycaster.intersectObject(terrainMesh, false);
-      if (hits.length && fire.dangerAt(hits[0].point.x, hits[0].point.z) >= 0.25) {
+      if (hits.length && fire.dangerAt(hits[0].point.x, hits[0].point.z) >= 0.2) {
         return { type: 'fire', data: {} };
       }
     }
@@ -936,6 +1094,7 @@
   R.domElement.addEventListener('pointermove', e => {
     if (e.buttons || fireDropMode || pinnedInspect) return;
     const hit = inspectAt(e.clientX, e.clientY);
+    document.body.classList.toggle('hoverInspect', Boolean(hit));
     if (hit) { hoveredEntity = hit; showInspect(e.clientX, e.clientY, hit, false); }
     else hideInspect();
   });
@@ -959,10 +1118,16 @@
       }
       return;
     }
-    if (window.innerWidth <= 760) {
-      const hit = inspectAt(e.clientX, e.clientY);
+    const hit = inspectAt(e.clientX, e.clientY);
+    if (phone()) {
       if (hit) { pinnedInspect = true; showInspect(e.clientX, e.clientY, hit, true); }
       else hideInspect(true);
+    } else if (hit?.type === 'hotspot') {
+      const h = hit.data;
+      go([h.x - 90, gh(h.x, h.z) + 250, h.z + 290], [h.x, gh(h.x, h.z), h.z], 850);
+    } else if (hit?.type === 'edge' && hit.edge) {
+      const p = hit.edge.pts, mi = ((p.length / 2) >> 1) * 2, ex = p[mi], ez = p[mi + 1];
+      go([ex - 90, gh(ex, ez) + 240, ez + 260], [ex, gh(ex, ez), ez], 850);
     }
   });
 
@@ -973,7 +1138,7 @@
     sim.onFireChanged();
     syncFireUI();
     scheduleForecast(true);
-    if (!running) { running = true; $('playBtn').textContent = 'Pause'; }
+    if (!running) { running = true; syncPlayUI(); }
   }
 
   // Main render & physics loop.
@@ -981,11 +1146,11 @@
   function updateScene(now) {
     const wantRot = cfg.gateOpen ? -1.35 : 0;
     for (const g of gateArms) g.pivot.rotation.x += (wantRot - g.pivot.rotation.x) * 0.14;
-    const gPulse = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(now * 0.005));
+    const gPulse = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.005));
     for (const r of gateRings) {
       r.visible = !cfg.gateOpen;
       r.material.opacity = gPulse;
-      r.scale.setScalar(1 + 0.35 * (0.5 + 0.5 * Math.sin(now * 0.005)));
+      r.scale.setScalar(1 + 0.32 * (0.5 + 0.5 * Math.sin(now * 0.005)));
     }
     if (!sim) return;
     const flash = Math.floor(now / 150) % 2 === 0;
@@ -1018,7 +1183,6 @@
       activeHotspots = sim.getHotspots();
     }
 
-    // Update sculpted 3D vehicles & store projected emergency positions for rollover.
     sim.getVehicles(vehBuf);
     emgScreenBuf = [];
     let nSed = 0, nSuv = 0, nBrk = 0, nEmg = 0;
@@ -1068,34 +1232,24 @@
     if (sedanBody.instanceColor) sedanBody.instanceColor.needsUpdate = true;
     if (suvBody.instanceColor) suvBody.instanceColor.needsUpdate = true;
 
-    // Position gate badge & de-cluttered jam hotspot pins.
-    const placed = [];
     if (network) {
       const [gx, gz] = network.meta.connectorCenter;
       const gp = proj2D(gx, gh(gx, gz) + 12, gz);
       const b = $('gateBadge');
-      const off = gp.z > 1 || gp.x < 40 || gp.x > window.innerWidth - 40 || gp.y < 40 || gp.y > window.innerHeight - 40;
+      const off = gp.z > 1 || gp.x < 40 || gp.x > window.innerWidth - 40 || gp.y < 60 || gp.y > window.innerHeight - 100;
       b.hidden = off;
-      if (!off) { b.style.left = Math.round(gp.x) + 'px'; b.style.top = Math.round(gp.y) + 'px'; placed.push([gp.x, gp.y]); }
+      if (!off) { b.style.left = Math.round(gp.x) + 'px'; b.style.top = Math.round(gp.y) + 'px'; }
       for (const sp of labelSprites) sp.visible = sp.userData.kind === 'area' || sp.userData.kind === 'hwy' || cam.position.distanceTo(sp.position) < 2800;
     }
-    const maxPins = window.innerWidth <= 760 ? 3 : 6;
+
     for (let i = 0; i < MAX_JAMS; i++) {
-      const el = jamPinEls[i], ring = jamRings[i], h = activeHotspots[i];
-      if (!h || i >= maxPins) { el.hidden = true; ring.visible = false; continue; }
-      const p = proj2D(h.x, gh(h.x, h.z) + 14, h.z);
-      const tooClose = placed.some(([px, py]) => Math.hypot(px - p.x, py - p.y) < 88);
-      const off = p.z > 1 || p.x < (window.innerWidth > 760 ? 330 : 35) || p.x > window.innerWidth - 40 || p.y < 76 || p.y > window.innerHeight - 86;
+      const ring = jamRings[i], h = activeHotspots[i];
+      if (!h) { ring.visible = false; continue; }
       ring.visible = true;
       ring.position.set(h.x, gh(h.x, h.z) + 2.0, h.z);
       ring.material.color.setHex(h.severity === 'jam' ? 0xff3830 : 0xffba30);
-      ring.scale.setScalar(1 + 0.25 * Math.sin(now * 0.006 + i));
-      if (off || tooClose) { el.hidden = true; continue; }
-      el.hidden = false;
-      el.className = 'jamPin' + (h.severity === 'jam' ? '' : ' slow');
-      el.textContent = h.severity === 'jam' ? `Jam · ${h.stoppedCars}` : `Slow · ${h.totalCars}`;
-      el.style.left = Math.round(p.x) + 'px'; el.style.top = Math.round(p.y) + 'px';
-      placed.push([p.x, p.y]);
+      ring.material.opacity = h.severity === 'jam' ? 0.55 : 0.38;
+      ring.scale.setScalar(1 + 0.22 * Math.sin(now * 0.005 + i));
     }
   }
 
@@ -1114,14 +1268,31 @@
       if (step >= 0.25) { sim.advance(step); simAcc -= step; updateHud(); }
       if (now - lastDistRefresh > 500) { lastDistRefresh = now; renderDistCard(); }
     }
-    ct.update(); skyDome.position.copy(cam.position);
+    ct.update();
+    skyGroup.position.copy(cam.position);
+    starMat.uniforms.uTime.value = now / 1000;
     sharp(now); updateScene(now);
     $('z2d').textContent = ct.getPolarAngle() > 0.18 ? '2D' : '3D';
+    $('n').firstChild.style.transform = `rotate(${ct.getAzimuthalAngle()}rad)`;
     R.render(sc, cam);
     requestAnimationFrame(loop);
   }
 
   const fmtMin = s => s === null || s === undefined ? 'n/a' : `${(s / 60).toFixed(1)} min`;
+  function openCompare() {
+    if (!network) return;
+    pvo(false); lmo(false);
+    $('compareBtn').disabled = true; $('compareBtn').textContent = 'Running both...';
+    setTimeout(() => {
+      try {
+        const snap = fire?.isActive() ? fire.snapshot() : null;
+        renderComparison(window.EvacSim.compareScenarios(network, cfg, 18000, snap, gh));
+        $('compareDlg').showModal();
+      } finally {
+        $('compareBtn').disabled = false; $('compareBtn').textContent = 'Compare Closed vs. Open';
+      }
+    }, 20);
+  }
   function renderComparison(res) {
     const c = res.closed, o = res.open;
     const diff = (a, b) => (a === null || b === null) ? 'n/a' : a - b > 0 ? `-${((a - b) / 60).toFixed(1)} min` : a - b < 0 ? `+${((b - a) / 60).toFixed(1)} min` : 'Same';
@@ -1157,21 +1328,44 @@
     let grid = '';
     for (const p of [0, 0.25, 0.5, 0.75, 1]) {
       const y = Ys(tot * p).toFixed(1);
-      grid += `<line x1="${L}" x2="${W2 - Ri}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,0.1)"/>`;
-      grid += `<text x="${L - 6}" y="${+y + 4}" text-anchor="end" font-size="10.5" fill="#9eb5ae">${Math.round(p * 100)}%</text>`;
+      grid += `<line x1="${L}" x2="${W2 - Ri}" y1="${y}" y2="${y}" stroke="rgba(231,238,224,0.12)"/>`;
+      grid += `<text x="${L - 6}" y="${+y + 4}" text-anchor="end" font-size="10.5" fill="#a8bcb6">${Math.round(p * 100)}%</text>`;
     }
     const maxM = Math.ceil(maxT / 60 / 15) * 15;
     for (let m = 0; m <= maxM; m += Math.max(15, Math.round(maxM / 5 / 15) * 15)) {
       if (m * 60 > maxT) break;
-      grid += `<text x="${Xs(m * 60).toFixed(1)}" y="${H2 - 10}" text-anchor="middle" font-size="10.5" fill="#9eb5ae">${m}m</text>`;
+      grid += `<text x="${Xs(m * 60).toFixed(1)}" y="${H2 - 10}" text-anchor="middle" font-size="10.5" fill="#a8bcb6">${m}m</text>`;
     }
     $('cmpChart').innerHTML = `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Clearance curve comparing closed versus open narrow gate">${grid}<path d="${pathOf(c.samples)}" fill="none" stroke="#ff695e" stroke-width="2.5" stroke-dasharray="6 4"/><path d="${pathOf(o.samples)}" fill="none" stroke="#36d7a8" stroke-width="2.5"/><g font-size="11" font-weight="600"><line x1="${W2 - 180}" x2="${W2 - 160}" y1="11" y2="11" stroke="#ff695e" stroke-width="2.5" stroke-dasharray="5 3"/><text x="${W2 - 154}" y="14.5" fill="#ffb3ad">Closed</text><line x1="${W2 - 95}" x2="${W2 - 75}" y1="11" y2="11" stroke="#36d7a8" stroke-width="2.5"/><text x="${W2 - 69}" y="14.5" fill="#a7f6dc">Open</text></g></svg>`;
   }
 
+  function setMapStyle(style) {
+    const isRelief = style === 'relief';
+    U.md.value = isRelief ? 4 : 1;
+    document.querySelectorAll('#ms button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === style)));
+    for (const t of tiles.values()) if (t.o) t.o.visible = !isRelief;
+    syncSkyPalette();
+  }
+
   // Event bindings.
+  $('toWaterMode').addEventListener('click', () => {
+    try { sessionStorage.setItem('lvhaCam', JSON.stringify({ p: cam.position.toArray(), t: ct.target.toArray(), ts: Date.now() })); } catch {}
+  });
+  $('overview').onclick = () => preset('valley');
+  $('vb').onclick = () => { lmo(false); pvo($('pv').hidden); };
+  $('ly').onclick = () => { pvo(false); lmo($('lm').hidden); };
+  $('lx').onclick = () => { lmo(false); $('ly').focus(); };
+
+  document.addEventListener('pointerdown', e => {
+    const inside = id => $(id).contains(e.target);
+    if (!inside('pv') && !inside('vb')) pvo(false);
+    if (!inside('lm') && !inside('ly')) lmo(false);
+  }, true);
+
   function setGate(open) { cfg.gateOpen = !!open; syncGateUI(); if (sim) sim.setGateOpen(cfg.gateOpen); scheduleForecast(true); }
   $('gateClosed').onclick = () => setGate(false);
   $('gateOpen').onclick = () => setGate(true);
+  $('gateQuickBtn').onclick = () => setGate(!cfg.gateOpen);
   $('gateBadge').onclick = () => setGate(!cfg.gateOpen);
   $('gateBadge').addEventListener('pointerenter', () => {
     if (pinnedInspect) return;
@@ -1181,6 +1375,7 @@
   $('gateBadge').addEventListener('pointerleave', () => { if (!pinnedInspect) hideInspect(); });
 
   $('dropFireBtn').onclick = () => setFireDropMode(!fireDropMode);
+  $('dropFireMenuBtn').onclick = () => setFireDropMode(!fireDropMode);
   $('clearFireBtn').onclick = () => {
     setFireDropMode(false);
     if (fire) { fire.clear(); fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion(); }
@@ -1202,11 +1397,14 @@
       resetSim(running);
     };
   });
-  $('sendFireBtn').onclick = () => {
+  const sendEngineNow = () => {
     if (!sim) return;
     sim.dispatchEmergency('fire');
-    if (!running) { running = true; $('playBtn').textContent = 'Pause'; }
+    if (!running) { running = true; syncPlayUI(); }
+    pvo(false);
   };
+  $('sendFireBtn').onclick = sendEngineNow;
+  $('pvSendFireBtn').onclick = sendEngineNow;
 
   $('distToggle').onclick = () => {
     const collapsed = $('distCard').classList.toggle('collapsed');
@@ -1220,18 +1418,22 @@
     distMode = 'drive'; $('distModeExit').setAttribute('aria-pressed', 'false'); $('distModeDrive').setAttribute('aria-pressed', 'true'); renderDistCard();
   };
   $('newDrawBtn').onclick = () => { cfg.seed = (cfg.seed + 137) % 100000; resetSim(running); };
+  $('distCmpBtn').onclick = openCompare;
 
   $('playBtn').onclick = () => {
     if (!sim) return;
     if (sim.isDone()) resetSim(true);
-    else { running = !running; $('playBtn').textContent = running ? 'Pause' : 'Play'; }
+    else { running = !running; syncPlayUI(); }
   };
   $('resetBtn').onclick = () => resetSim(false);
+  $('resetMenuBtn').onclick = () => resetSim(false);
+  $('speedBtn').onclick = () => {
+    const i = SPEED_STEPS.indexOf(speedMult);
+    speedMult = SPEED_STEPS[(i + 1) % SPEED_STEPS.length];
+    syncSpeedUI();
+  };
   document.querySelectorAll('.speeds button').forEach(btn => {
-    btn.onclick = () => {
-      speedMult = Number(btn.dataset.speed);
-      document.querySelectorAll('.speeds button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    };
+    btn.onclick = () => { speedMult = Number(btn.dataset.speed); syncSpeedUI(); };
   });
 
   $('occSlider').oninput = e => { cfg.occupancyPct = Number(e.target.value); $('occVal').textContent = cfg.occupancyPct + '%'; updateOccMeta(); scheduleForecast(false); };
@@ -1246,73 +1448,86 @@
   $('hwyNorm').onclick = () => { cfg.highwayJam = 'normal'; $('hwyNorm').setAttribute('aria-pressed', 'true'); $('hwyHeavy').setAttribute('aria-pressed', 'false'); resetSim(running); };
   $('hwyHeavy').onclick = () => { cfg.highwayJam = 'heavy'; $('hwyNorm').setAttribute('aria-pressed', 'false'); $('hwyHeavy').setAttribute('aria-pressed', 'true'); resetSim(running); };
 
-  $('bgBtn').onclick = () => {
-    const isSat = U.md.value < 3; U.md.value = isSat ? 4 : 1;
-    $('bgBtn').setAttribute('aria-pressed', String(!isSat)); $('bgBtn').textContent = isSat ? 'Relief' : 'Satellite';
-    for (const t of tiles.values()) if (t.o) t.o.visible = !isSat;
+  document.querySelectorAll('#ms button').forEach(btn => { btn.onclick = () => setMapStyle(btn.dataset.style); });
+  document.querySelectorAll('#pv [data-view]').forEach(btn => { btn.onclick = () => { pvo(false); preset(btn.dataset.view); }; });
+
+  const orb = (az, po) => {
+    const l = cam.position.distanceTo(ct.target), t = ct.target;
+    go([t.x + l * Math.sin(po) * Math.sin(az), t.y + l * Math.cos(po), t.z + l * Math.sin(po) * Math.cos(az)], t.toArray(), 600);
   };
-  document.querySelectorAll('#views button').forEach(btn => { btn.onclick = () => preset(btn.dataset.view); });
+  $('n').onclick = () => orb(0, ct.getPolarAngle());
+  $('z2d').onclick = () => orb(ct.getAzimuthalAngle(), ct.getPolarAngle() > 0.18 ? 0.04 : 0.92);
   $('zIn').onclick = () => { const v = cam.position.clone().sub(ct.target).multiplyScalar(0.65); go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350); };
   $('zOut').onclick = () => { const v = cam.position.clone().sub(ct.target).multiplyScalar(1.55); go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350); };
-  $('z2d').onclick = () => {
-    const l = cam.position.distanceTo(ct.target), t = ct.target, po = ct.getPolarAngle() > 0.18 ? 0.04 : 0.92, az = ct.getAzimuthalAngle();
-    go([t.x + l * Math.sin(po) * Math.sin(az), t.y + l * Math.cos(po), t.z + l * Math.sin(po) * Math.cos(az)], t.toArray(), 550);
-  };
 
-  $('compareBtn').onclick = () => {
-    if (!network) return;
-    $('compareBtn').disabled = true; $('compareBtn').textContent = 'Running both...';
-    setTimeout(() => {
-      try {
-        const snap = fire?.isActive() ? fire.snapshot() : null;
-        renderComparison(window.EvacSim.compareScenarios(network, cfg, 18000, snap, gh));
-        $('compareDlg').showModal();
-      } finally {
-        $('compareBtn').disabled = false; $('compareBtn').textContent = 'Compare Closed vs. Open';
-      }
-    }, 20);
-  };
+  $('compareBtn').onclick = openCompare;
+  $('pvCompareBtn').onclick = openCompare;
   $('cmpClose').onclick = () => $('compareDlg').close();
-  $('aboutBtn').onclick = () => $('aboutDlg').showModal();
-  $('limitsLink').onclick = () => $('aboutDlg').showModal();
+  $('ab').onclick = showLimits;
+  $('limitsLink').onclick = showLimits;
   $('aboutClose').onclick = () => $('aboutDlg').close();
   $('aboutOk').onclick = () => $('aboutDlg').close();
-  $('drawerBtn').onclick = () => { document.body.classList.add('drawerOpen'); $('drawerBtn').setAttribute('aria-expanded', 'true'); };
-  $('panelClose').onclick = () => { document.body.classList.remove('drawerOpen'); $('drawerBtn').setAttribute('aria-expanded', 'false'); };
+  $('aboutDlg').addEventListener('close', () => {
+    $('aboutOk').textContent = 'Back to map';
+    try { sessionStorage.setItem('lvhaSeenLimits', '1'); } catch {}
+  });
+  $('aboutDlg').onclick = e => {
+    if (e.target !== $('aboutDlg')) return;
+    const r = $('aboutDlg').getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('aboutDlg').close();
+  };
 
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (fireDropMode) setFireDropMode(false);
-      else if (pinnedInspect) hideInspect(true);
-    }
+    if (e.key !== 'Escape' || $('aboutDlg').open || $('compareDlg').open) return;
+    if (fireDropMode) setFireDropMode(false);
+    else if (pinnedInspect) hideInspect(true);
+    else if (!$('pv').hidden) { pvo(false); $('vb').focus(); }
+    else if (!$('lm').hidden) { lmo(false); $('ly').focus(); }
   });
   ct.addEventListener('start', () => { fl = null; if (!pinnedInspect) hideInspect(); });
   window.addEventListener('resize', () => {
     R.setSize(window.innerWidth, window.innerHeight);
     cam.aspect = window.innerWidth / window.innerHeight;
-    cam.setViewOffset(window.innerWidth, window.innerHeight, window.innerWidth > 760 ? -145 : 0, 0, window.innerWidth, window.innerHeight);
     cam.updateProjectionMatrix();
     syncGateUI();
   });
 
   async function init() {
-    if (window.innerWidth <= 760) {
+    if (phone()) {
       $('distCard').classList.add('collapsed');
       $('distToggle').setAttribute('aria-expanded', 'false');
       $('distChevron').textContent = '+';
     }
-    cam.setViewOffset(window.innerWidth, window.innerHeight, window.innerWidth > 760 ? -145 : 0, 0, window.innerWidth, window.innerHeight);
     cam.updateProjectionMatrix();
-    const res = await fetch('data/network.json');
+    applySky(window.SKY ? window.SKY.parseSkyTime(location.search) : new Date());
+    const res = await fetch('/evac/data/network.json');
     if (!res.ok) throw new Error('Failed to load road network');
     network = await res.json();
     fire = window.EvacFire.createFireModel({ getHeight: gh, network, windMph: cfg.windMph, seed: cfg.seed });
     build3DNetwork(network);
-    preset('valley', true);
-    syncGateUI();
+
+    let fromSwitch = false, seenLimits = false;
+    try {
+      seenLimits = sessionStorage.getItem('lvhaSeenLimits') === '1';
+      const raw = sessionStorage.getItem('lvhaCam');
+      if (raw) {
+        sessionStorage.removeItem('lvhaCam');
+        const saved = JSON.parse(raw);
+        if (saved && Array.isArray(saved.p) && Array.isArray(saved.t) && Date.now() - saved.ts < 15000) {
+          cam.position.set(saved.p[0], saved.p[1], saved.p[2]);
+          ct.target.set(saved.t[0], saved.t[1], saved.t[2]);
+          ct.update();
+          fromSwitch = true;
+        }
+      }
+    } catch {}
+    if (!fromSwitch) preset('valley', true);
+
+    syncGateUI(); syncSpeedUI(); syncPlayUI();
     resetSim(false);
     $('loading').remove();
-    $('aboutDlg').showModal();
+    if (!(fromSwitch && seenLimits)) showLimits();
+
     window.__evac = {
       state: () => sim && sim.getSummary(),
       signals: () => sim && sim.getSignalStates(),
@@ -1321,9 +1536,14 @@
       dropFire: (x, z) => dropFireAt(x, z),
       clearFire: () => $('clearFireBtn').click(),
       inspectAt: (sx, sy) => inspectAt(sx, sy),
+      proj2D,
       setGate,
-      play: () => { running = true; $('playBtn').textContent = 'Pause'; },
-      pause: () => { running = false; $('playBtn').textContent = 'Play'; },
+      setMapStyle,
+      setSky: d => applySky(d instanceof Date ? d : new Date(d)),
+      openControls: () => { pvo(false); lmo(true); },
+      closeControls: () => lmo(false),
+      play: () => { running = true; syncPlayUI(); },
+      pause: () => { running = false; syncPlayUI(); },
       advance: sec => { if (sim) { sim.advance(sec); activeHotspots = sim.getHotspots(); rebuildJamMesh(performance.now()); updateHud(); renderDistCard(); } },
       sendFire: () => { if (sim) { sim.dispatchEmergency('fire'); sim.dispatchEmergency('sheriff'); } },
       preset: name => preset(name, true),
