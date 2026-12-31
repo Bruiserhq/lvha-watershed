@@ -297,55 +297,59 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
  body:has(#birdRadio:not([hidden])) #tip{top:155px}
 }
 
-/* Floating white animated gesture icons: zero boxes, zero pills. */
-#gestureHints{display:flex;align-items:flex-end;justify-content:center;margin:0 auto 12px;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease;filter:drop-shadow(0 2px 6px #000d)}
-body.showHints #gestureHints{opacity:1;transform:none}
-body.previewing #gestureHints,#pathDesk:has(#compare:not([hidden])) #gestureHints,body:has(#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints,body.card #gestureHints{opacity:0;pointer-events:none}
-.deskIcons,.touchIcons{display:flex;align-items:flex-end;justify-content:center;gap:28px}
+/* Floating white animated gesture icons positioned in the upper screen: zero boxes, zero pills. */
+#gestureHints{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:3;display:flex;align-items:flex-end;justify-content:center;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;opacity:0;transition:opacity .45s ease,transform .45s ease;filter:drop-shadow(0 2px 6px #000d)}
+body.showHints #gestureHints{opacity:1;transform:translateX(-50%)}
+body:is(.previewing,.spread,.finding,.card) #gestureHints,body:has(#birdRadio:not([hidden]),#compare:not([hidden]),#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints{opacity:0;pointer-events:none}
+.deskIcons,.touchIcons{display:flex;align-items:flex-end;justify-content:center;gap:26px}
 .touchIcons{display:none}
-.gItem{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;opacity:.42;transition:opacity .3s ease,transform .3s ease}
+.gItem{--g-rest:.58;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;opacity:var(--g-rest);transition:opacity .3s ease,transform .3s ease}
 .gItem svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-.gItem>span{font-size:11px;font-weight:500;letter-spacing:.04em;color:#f3f8f6;white-space:nowrap;text-shadow:0 1px 4px #000}
-.gItem .lbtn,.gItem .dot,.gItem .wheel,.gItem .mover{transform-box:fill-box;transform-origin:center}
+.gShift svg{width:44px}
+.gItem>span{font-size:11px;font-weight:500;letter-spacing:.03em;color:#f3f8f6;white-space:nowrap;text-shadow:0 1px 4px #000;line-height:1.15}
+.gItem>small{font-size:9.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#c7dad2;opacity:.86;white-space:nowrap;line-height:1;text-shadow:0 1px 4px #000}
+.gItem .lbtn,.gItem .dot,.gItem .mover,.gItem .pair,.gItem .shiftKey{transform-box:fill-box;transform-origin:center}
 .gItem .ring,.gItem .halo{transform-box:fill-box;transform-origin:center;opacity:0;stroke-width:1.35}
-.gItem .lbtn{fill:#fff;fill-opacity:0;stroke:none}
-.gItem .dot,.gItem .wheel,.tDrag .mover{fill:#fff;stroke:none}
+.gItem .lbtn,.gItem .shiftKey{fill:#fff;fill-opacity:0}
+.gItem .lbtn{stroke:none}
+.gItem .dot,.tDrag .mover{fill:#fff;stroke:none}
 .gItem .rain{opacity:0;stroke-width:1.6}
 .gItem .track,.gItem .arc{opacity:.78;stroke-width:1.5}
-.gDrag .lbtn{fill-opacity:.9}
+.gDrag .lbtn,.gShift .lbtn{fill-opacity:.9}
 #hint:empty{display:none}
 body.card:has(#c .intro) #pathDesk{display:block;pointer-events:none}
 #c .zoneNote,#c .slopeNote{font-size:14px;line-height:1.4;color:#d4e4de;margin:9px 0}
 #c .slopeNote{border-left:3px solid #c69dea;padding-left:10px}
+@media(max-width:1080px){
+ #gestureHints{top:96px;left:auto;right:3vw;transform:translateY(-6px)}
+ body.showHints #gestureHints{transform:none}
+}
 @media(max-width:760px),(pointer:coarse){
+ #gestureHints{top:174px;left:50%;right:auto;transform:translateX(-50%) translateY(-6px);filter:drop-shadow(0 1px 2px #000) drop-shadow(0 2px 8px rgba(0,0,0,.95))}
+ body.showHints #gestureHints{transform:translateX(-50%)}
  .deskIcons{display:none}
- .touchIcons{display:flex;gap:24px}
- #gestureHints{margin-bottom:8px}
- .gItem svg{width:36px;height:36px}
+ .touchIcons{display:flex;gap:22px}
+ .touchIcons .gItem{--g-rest:.78}
+ .touchIcons .gItem svg{width:34px;height:34px;stroke-width:2.1}
+ .touchIcons .gItem>span,.touchIcons .gItem>small{color:#fff;opacity:.96;text-shadow:0 1px 3px #000,0 2px 7px #000}
  body.card:has(#c .intro) #pathDesk{bottom:auto;top:106px}
  body.card:has(#birdRadio:not([hidden])) #pathDesk{top:154px}
 }
-@media(max-width:360px){.touchIcons{gap:16px}}
+@media(max-width:360px){
+ .touchIcons{gap:14px}
+ .gItem svg{width:30px;height:30px}
+}
 @media(max-height:465px){body.card:has(#c .intro) #pathDesk{display:none}}
 @media(prefers-reduced-motion:reduce){.gItem{opacity:.82}}
 @media(prefers-reduced-motion:no-preference){
- body.showHints .deskIcons .gItem{animation:g-beat4 8.8s ease-in-out infinite}
- body.showHints .deskIcons .gClick{animation-delay:0s}
- body.showHints .deskIcons .gHold{animation-delay:2.2s}
- body.showHints .deskIcons .gDrag{animation-delay:4.4s}
- body.showHints .deskIcons .gNav{animation-delay:6.6s}
+ body.showHints :is(.deskIcons,.touchIcons) .gItem{animation:g-beat4 8.8s ease-in-out infinite}
+ body.showHints :is(.gClick,.tTap){animation-delay:0s}
+ body.showHints :is(.gHold,.tHold){animation-delay:2.2s}
+ body.showHints :is(.gDrag,.tDrag){animation-delay:4.4s}
+ body.showHints :is(.gShift,.tTilt){animation-delay:6.6s}
  @keyframes g-beat4{
   0%,22%{opacity:1;transform:translateY(-2px) scale(1.06)}
-  27%,96%{opacity:.42;transform:none}
-  100%{opacity:1;transform:translateY(-2px) scale(1.06)}
- }
- body.showHints .touchIcons .gItem{animation:g-beat3 6.6s ease-in-out infinite}
- body.showHints .touchIcons .tTap{animation-delay:0s}
- body.showHints .touchIcons .tHold{animation-delay:2.2s}
- body.showHints .touchIcons .tDrag{animation-delay:4.4s}
- @keyframes g-beat3{
-  0%,30%{opacity:1;transform:translateY(-2px) scale(1.06)}
-  36%,96%{opacity:.42;transform:none}
+  27%,96%{opacity:var(--g-rest,.58);transform:none}
   100%{opacity:1;transform:translateY(-2px) scale(1.06)}
  }
  body.showHints .gClick .lbtn{animation:g-click-btn 8.8s ease-out infinite}
@@ -385,59 +389,64 @@ body.card:has(#c .intro) #pathDesk{display:block;pointer-events:none}
  body.showHints .gDrag .mover{animation:g-drag-move 8.8s ease-in-out 4.4s infinite}
  @keyframes g-drag-move{
   0%,22%,100%{transform:translateX(0)}
-  5%{transform:translateX(-7px)}
-  14%{transform:translateX(7px)}
+  5%{transform:translateX(-6px)}
+  14%{transform:translateX(6px)}
  }
- body.showHints .gNav .wheel{animation:g-wheel 8.8s ease-in-out 6.6s infinite}
- @keyframes g-wheel{
-  0%,22%,100%{transform:translateY(0)}
-  6%{transform:translateY(-2.4px)}
-  14%{transform:translateY(2.8px)}
+ body.showHints .gShift .shiftKey{animation:g-shift-key 8.8s ease-in-out 6.6s infinite}
+ @keyframes g-shift-key{
+  0%,2%,22%,100%{fill-opacity:0}
+  4%,19%{fill-opacity:.95}
  }
- body.showHints .gNav .arc{animation:g-arc 8.8s ease-in-out 6.6s infinite;transform-box:fill-box;transform-origin:center}
- @keyframes g-arc{
-  0%,22%,100%{transform:scaleX(1)}
-  8%{transform:scaleX(1.08)}
-  16%{transform:scaleX(.95)}
+ body.showHints .gShift .mover{animation:g-shift-move 8.8s ease-in-out 6.6s infinite}
+ @keyframes g-shift-move{
+  0%,22%,100%{transform:translate(0,0) rotate(0deg)}
+  6%{transform:translate(-3px,-1px) rotate(-10deg)}
+  15%{transform:translate(4px,-1px) rotate(12deg)}
  }
- body.showHints .tTap .dot{animation:t-tap-dot 6.6s ease-out infinite}
+ body.showHints .tTap .dot{animation:t-tap-dot 8.8s ease-out infinite}
  @keyframes t-tap-dot{
   0%,10%,22%,100%{transform:scale(1)}
   4%{transform:scale(.76)}
   14%{transform:scale(.82)}
  }
- body.showHints .tTap .ring{animation:t-tap-ring 6.6s ease-out infinite}
+ body.showHints .tTap .ring{animation:t-tap-ring 8.8s ease-out infinite}
  @keyframes t-tap-ring{
   0%,2%{opacity:0;transform:scale(.5)}
   5%{opacity:.95;transform:scale(.85)}
   18%{opacity:0;transform:scale(2.1)}
   100%{opacity:0}
  }
- body.showHints .tHold .dot{animation:t-hold-dot 6.6s ease-in-out 2.2s infinite}
+ body.showHints .tHold .dot{animation:t-hold-dot 8.8s ease-in-out 2.2s infinite}
  @keyframes t-hold-dot{
-  0%,30%,100%{transform:scale(1)}
-  6%,24%{transform:scale(1.18)}
+  0%,22%,100%{transform:scale(1)}
+  5%,18%{transform:scale(1.18)}
  }
- body.showHints .tHold .halo{animation:t-hold-halo 6.6s ease-out 2.2s infinite}
+ body.showHints .tHold .halo{animation:t-hold-halo 8.8s ease-out 2.2s infinite}
  @keyframes t-hold-halo{
   0%,3%{opacity:0;transform:scale(.6)}
-  8%{opacity:.9;transform:scale(1.1)}
-  24%{opacity:0;transform:scale(2.1)}
+  7%{opacity:.9;transform:scale(1.1)}
+  20%{opacity:0;transform:scale(2.1)}
   100%{opacity:0}
  }
- body.showHints .tHold .rain{animation:t-rain 6.6s linear 2.2s infinite}
+ body.showHints .tHold .rain{animation:t-rain 8.8s linear 2.2s infinite}
  body.showHints .tHold .r2{animation-delay:2.48s}
  body.showHints .tHold .r3{animation-delay:2.76s}
  @keyframes t-rain{
   0%,4%{opacity:0;transform:translateY(-3px)}
   9%{opacity:.95;transform:translateY(0)}
-  24%{opacity:0;transform:translateY(5px)}
+  22%{opacity:0;transform:translateY(5px)}
   100%{opacity:0}
  }
- body.showHints .tDrag .mover{animation:t-drag-move 6.6s ease-in-out 4.4s infinite}
+ body.showHints .tDrag .mover{animation:t-drag-move 8.8s ease-in-out 4.4s infinite}
  @keyframes t-drag-move{
-  0%,30%,100%{transform:translateX(0)}
-  7%{transform:translateX(-11px)}
-  19%{transform:translateX(11px)}
+  0%,22%,100%{transform:translateX(0)}
+  6%{transform:translateX(-11px)}
+  15%{transform:translateX(11px)}
+ }
+ body.showHints .tTilt .pair{animation:t-tilt-pair 8.8s ease-in-out 6.6s infinite}
+ @keyframes t-tilt-pair{
+  0%,22%,100%{transform:rotate(0deg)}
+  6%{transform:rotate(-20deg)}
+  15%{transform:rotate(20deg)}
  }
 }
