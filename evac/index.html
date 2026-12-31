@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lucas Valley Evacuation Simulator</title>
+<title>Lucas Valley 3D Evacuation Simulator</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="map" aria-label="Interactive evacuation traffic map"></canvas>
+<div id="view" aria-label="3D evacuation traffic map"></div>
 
 <header id="hud">
   <div id="metrics" aria-live="polite">
@@ -15,9 +15,10 @@
     <div class="stat"><span>Cleared</span><strong id="mPct">0%</strong></div>
     <div class="stat"><span>Upper LV</span><strong id="mUpper">0%</strong></div>
     <div class="stat"><span>Stopped</span><strong id="mStop">0</strong></div>
+    <div class="stat emgStat" id="emgStat" hidden><span>Units in</span><strong id="mEmg">0</strong></div>
   </div>
   <div id="topBtns">
-    <button id="bgBtn" type="button" aria-pressed="true" title="Switch map background">Satellite</button>
+    <button id="bgBtn" type="button" aria-pressed="true" title="Switch map style">Satellite</button>
     <button id="aboutBtn" type="button" aria-label="About and limits" title="About and limits">i</button>
   </div>
 </header>
@@ -28,21 +29,34 @@
   <div class="head">
     <div>
       <h1>Lucas Valley</h1>
-      <p class="sub">Evacuation · West of Miller Creek Rd</p>
+      <p class="sub">3D Evacuation · West of Miller Creek Rd</p>
     </div>
     <button id="panelClose" type="button" aria-label="Close controls">×</button>
   </div>
 
   <div class="gateBox">
     <div class="labelRow">
-      <span class="label">Idylberry gate</span>
-      <span class="micro">Mt Lassen to Huckleberry</span>
+      <span class="label">Idylberry gate <span class="tag">Narrow</span></span>
+      <span class="micro">Mt Lassen to Huckleberry · single file, slow</span>
     </div>
     <div class="seg" role="group" aria-label="Idylberry gate">
       <button id="gateClosed" type="button" aria-pressed="true">Closed</button>
       <button id="gateOpen" type="button" aria-pressed="false">Open</button>
     </div>
-    <p id="gateHint" class="hint">Upper valley cars route via Lucas Valley Rd.</p>
+    <p id="gateHint" class="hint">Gate closed. Upper valley routes via Lucas Valley Rd.</p>
+  </div>
+
+  <div class="emgBox">
+    <div class="labelRow">
+      <span class="label">Emergency units inbound</span>
+      <span class="micro">Fire engines &amp; sheriff SUVs from Marinwood / 101</span>
+    </div>
+    <div class="seg three" role="group" aria-label="Emergency vehicle frequency">
+      <button type="button" data-emg="off" aria-pressed="false">Off</button>
+      <button type="button" data-emg="light" aria-pressed="true">Light</button>
+      <button type="button" data-emg="active" aria-pressed="false">Active</button>
+    </div>
+    <button id="sendFireBtn" class="fireBtn" type="button">+ Send fire engine now</button>
   </div>
 
   <div class="playRow">
@@ -50,8 +64,9 @@
     <button id="resetBtn" type="button">Reset</button>
     <div class="speeds" role="group" aria-label="Simulation speed">
       <button type="button" data-speed="1" aria-pressed="false">1x</button>
-      <button type="button" data-speed="10" aria-pressed="false">10x</button>
-      <button type="button" data-speed="30" aria-pressed="true">30x</button>
+      <button type="button" data-speed="5" aria-pressed="false">5x</button>
+      <button type="button" data-speed="15" aria-pressed="true">15x</button>
+      <button type="button" data-speed="30" aria-pressed="false">30x</button>
     </div>
   </div>
 
@@ -64,7 +79,7 @@
   <div class="field">
     <label for="stagSlider">Departure stagger <output id="stagVal">30 min</output></label>
     <input id="stagSlider" type="range" min="10" max="60" step="5" value="30">
-    <span class="micro">Spread out over time instead of all leaving at once.</span>
+    <span class="micro">Spread out over time instead of leaving at once.</span>
   </div>
 
   <details class="more">
@@ -91,18 +106,25 @@
 
   <button id="compareBtn" class="compareBtn" type="button">Compare Closed vs. Open</button>
 
-  <div class="legend" aria-label="Map legend">
-    <span><i class="dot fast"></i>Moving</span>
-    <span><i class="dot slow"></i>Slow</span>
-    <span><i class="dot stop"></i>Stopped</span>
-    <span><i class="line zone"></i>Miller Creek line</span>
+  <div class="legend" aria-label="Legend">
+    <span><i class="sw fire"></i>Fire engine</span>
+    <span><i class="sw sheriff"></i>Sheriff SUV</span>
+    <span><i class="sw brake"></i>Braking</span>
+    <span><i class="ln zone"></i>Miller Creek line</span>
   </div>
 </aside>
 
-<div id="zoomBox" aria-label="Zoom controls">
+<nav id="views" aria-label="Camera views">
+  <button type="button" data-view="valley">Valley</button>
+  <button type="button" data-view="gate">Gate</button>
+  <button type="button" data-view="signal">Stoplight</button>
+  <button type="button" data-view="hwy">US-101</button>
+</nav>
+
+<div id="zoomBox" aria-label="Camera controls">
   <button id="zIn" type="button" aria-label="Zoom in">+</button>
   <button id="zOut" type="button" aria-label="Zoom out">−</button>
-  <button id="zFit" type="button" aria-label="Fit valley">Fit</button>
+  <button id="z2d" type="button" aria-label="Toggle 2D or 3D tilt">2D</button>
 </div>
 
 <button id="gateBadge" type="button" aria-pressed="false" hidden></button>
@@ -120,36 +142,41 @@
   <p id="cmpMeta" class="micro"></p>
   <div id="cmpCards" class="cmpCards"></div>
   <div id="cmpChart"></div>
-  <p class="cmpNote">Same random seed, same households, and same departure schedule for both runs. Relative differences are more reliable than exact minutes.</p>
+  <p class="cmpNote">Same random seed, households, traffic lights, narrow gate crawl, and emergency dispatches for both runs. Relative differences are more reliable than exact minutes.</p>
 </dialog>
 
 <dialog id="aboutDlg" aria-labelledby="aboutTitle">
   <div class="dlgHead">
-    <h2 id="aboutTitle">About this simulator</h2>
+    <h2 id="aboutTitle">About this 3D simulator</h2>
     <button id="aboutClose" type="button" aria-label="Close about dialog">×</button>
   </div>
-  <p class="lead">A planning illustration for the Lucas Valley emergency committee. It is not an official Marin County evacuation time estimate, and real evacuation times will differ.</p>
+  <p class="lead">A planning illustration for the Lucas Valley emergency committee, built on the same 3D terrain and buildings as the watershed map. It is not an official Marin County evacuation estimate.</p>
   <h3>What is included</h3>
   <ul>
-    <li>Every mapped address west of Miller Creek Rd (Upper Lucas Valley, Lower Lucas Valley, and Marinwood west of Miller Creek Rd), from <a href="https://www.marinmap.org/" target="_blank" rel="noopener">Marin County</a> records.</li>
-    <li>Drivable roads, traffic lights, and US-101 ramps from <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
-    <li>Individual cars driven by standard <a href="https://en.wikipedia.org/wiki/Intelligent_driver_model" target="_blank" rel="noopener">Intelligent Driver Model</a> car-following rules with safe spacing, merges, and traffic light queues.</li>
-    <li>Toggleable Idylberry Rd connector between Mt Lassen Dr and Huckleberry Rd past Juvenile Hall.</li>
+    <li>1,178 mapped homes west of Miller Creek Rd (Upper Lucas Valley, Lower Lucas Valley, and Marinwood west of Miller Creek Rd), from <a href="https://www.marinmap.org/" target="_blank" rel="noopener">Marin County</a> records.</li>
+    <li>Drivable roads, traffic signals, and US-101 ramps from <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
+    <li>Individual sedans, SUVs, fire engines, and sheriff SUVs using standard <a href="https://en.wikipedia.org/wiki/Intelligent_driver_model" target="_blank" rel="noopener">Intelligent Driver Model</a> spacing (~2-second headway, generous stopped gap, brake lights, and 4-state stoplights).</li>
+    <li>Narrow, single-file Idylberry gate between Mt Lassen Dr and Huckleberry Rd (~7 to 11 mph crawl).</li>
+    <li>Inbound emergency vehicles with flashing roof lights that preempt traffic lights and slow opposing traffic on narrow roads.</li>
   </ul>
   <h3>What is not included</h3>
   <ul>
-    <li>Marinwood homes east of Miller Creek Rd, Terra Linda, or regional traffic already on US-101 beyond the simple traffic toggle.</li>
-    <li>Fire, smoke, downed trees, parked cars narrowing lanes, crashes, or oncoming emergency trucks.</li>
-    <li>People evacuating on foot or by bike, or residents choosing non-standard routes.</li>
+    <li>Marinwood east of Miller Creek Rd, Terra Linda, or regional background traffic already on US-101 beyond the simple toggle.</li>
+    <li>Fire, smoke, downed trees, parked cars narrowing streets, crashes, or pedestrians and cyclists.</li>
   </ul>
-  <p class="micro">Satellite imagery from the <a href="https://basemap.nationalmap.gov/" target="_blank" rel="noopener">USGS National Map</a>. Use this to compare options side by side, not to predict exact minutes in a real emergency.</p>
+  <p class="micro">Aerial imagery and terrain from the <a href="https://basemap.nationalmap.gov/" target="_blank" rel="noopener">USGS National Map</a>. Drag to pan, Shift-drag (or right-drag) to tilt and rotate.</p>
   <div class="dlgFoot">
-    <button id="aboutOk" class="primary" type="button">Open simulator</button>
+    <button id="aboutOk" class="primary" type="button">Open 3D simulator</button>
   </div>
 </dialog>
 
-<div id="loading">Loading road network...</div>
+<div id="loading">Loading 3D valley, buildings, and roads...</div>
 
+<script src="/shared/data.js"></script>
+<script src="/shared/headwaters.js"></script>
+<script src="/shared/sky.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="sim.js"></script>
 <script src="app.js"></script>
 </body>
