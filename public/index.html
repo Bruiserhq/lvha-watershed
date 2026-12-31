@@ -43,8 +43,6 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 #cb{position:fixed;z-index:5;width:320px;padding:18px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}#cb h1{font-size:17px;margin:0 40px 2px 0;font-weight:650;line-height:1.3}#cb p{margin:0 0 12px}#cb .tx{white-space:pre-wrap;overflow-wrap:anywhere}#cb .bx{position:absolute;right:6px;top:6px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 #cb label{display:block;font-size:13px;color:var(--mut);margin:0 0 10px}#cb input,#cb select,#cb textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:#0d1317;border:1px solid #ffffff40;border-radius:10px;padding:0 12px;height:44px}#cb textarea{height:88px;padding:10px 12px;resize:vertical}#cb .go{width:100%}#cb .go:disabled{opacity:.5}#cb .er{color:#ffb4a9}#cb .nv{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);margin-top:12px;padding-top:4px;font-size:13px;color:var(--mut)}#cb .nv button{min-width:44px;min-height:44px;color:var(--ac)}
 .so{margin:10px 0 0!important;font-size:13px}.so summary{font-size:13px;color:var(--mut);font-weight:500!important}.so ul{list-style:none;margin:0;padding:0}.so li{padding:9px 0;border-top:1px solid var(--ln);color:var(--mut);line-height:1.45}.so li span{display:block;color:var(--ink);font-weight:600}.so b{color:var(--ink);font-weight:500}.qs{min-height:44px;font-size:13px;color:var(--ac);text-decoration:underline;text-underline-offset:3px}
-/* opening notice */
-dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;color:var(--ink);background:#151d23;border-radius:22px;box-shadow:0 0 0 1px var(--ln),0 30px 80px #000a}dialog::backdrop{background:#05090ccc;backdrop-filter:blur(6px)}dialog h1{font-size:25px;line-height:1.2;letter-spacing:-.015em;margin:0 0 12px;font-weight:680;text-wrap:balance}dialog p{margin:0 0 12px;color:#d3dce1}dialog .em{background:#3a1715;border-radius:14px;padding:14px 16px;margin:18px 0;color:#ffe3df}dialog .em b{display:block;font-size:17px;color:#fff;margin-bottom:2px}dialog .em a{color:#fff}dialog .go{width:100%;min-height:50px;font-size:16px;margin:6px 0 16px}dialog .f{text-align:center}
 @media(max-width:1080px){#k{bottom:112px}#c{max-height:calc(100dvh - 270px)}}
 @media(max-width:760px){#left{left:12px;right:12px;top:12px;width:auto}#tr{left:12px;right:12px;top:74px;justify-content:space-between;z-index:2}#tr button{height:44px;padding:0 14px}#lm{left:0;right:0;top:auto;bottom:0;width:auto;max-height:72dvh;border-radius:22px 22px 0 0;z-index:6;padding-bottom:24px}#bar{bottom:40px}#bar>button{padding:0 13px}#k{left:12px;bottom:106px}#z{right:12px;bottom:106px}#tip{bottom:auto;top:130px}#ft .o{display:none}#ft{gap:22px}
 #c{position:fixed;left:0;right:0;bottom:0;border-radius:22px 22px 0 0;max-height:54dvh;z-index:5}body.card #bar,body.card #z,body.card #k,body.card #ft{display:none}}
@@ -58,7 +56,30 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
 #c .so summary:before{content:'▸'}#c .so[open] summary:before{content:'▾'}
 </style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
-<dialog id="nt" aria-labelledby="nh"><h1 id="nh">Assume this map is wrong.</h1><p>This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p><p>Colors estimate where water could go if drains fail. They can’t predict floods or slides. Never use this map to decide whether to stay or leave.</p><div class="em"><b>In an emergency, call <a href="tel:911">911</a>.</b>If you see or hear a slide, or officials tell you to leave, go right away. <a href="https://emergency.marincounty.gov/see-latest-alerts" target="_blank" rel="noopener">Check Marin County alerts</a> or <a href="https://emergency.marincounty.gov/pages/alertmarin" target="_blank" rel="noopener">sign up for AlertMarin</a>.</div><button class="go" id="ok" autofocus>OK, I understand</button><p class="f"><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">See how it was made on GitHub</a></p></dialog>
+<dialog id="nt" aria-labelledby="nh">
+ <header>
+  <svg id="ridgeline" viewBox="0 0 480 112" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <span>Map limits</span>
+  <button id="closeLimits" aria-label="Close map limits" autofocus><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ </header>
+ <div class="notice">
+  <h1 id="nh">Assume this map is wrong.</h1>
+  <p>This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p>
+  <p>Colors estimate where water could go if drains fail. They can’t predict floods or slides. <strong>Never use this map to decide whether to stay or leave.</strong></p>
+  <section aria-labelledby="emergency">
+   <h2 id="emergency">In an emergency, call <a href="tel:911">911</a>.</h2>
+   <p>If you see or hear a slide, or officials tell you to leave, go right away.</p>
+   <div class="resources">
+    <a href="https://emergency.marincounty.gov/see-latest-alerts" target="_blank" rel="noopener">Marin County alerts <span aria-hidden="true">↗</span></a>
+    <a href="https://emergency.marincounty.gov/pages/alertmarin" target="_blank" rel="noopener">Sign up for AlertMarin <span aria-hidden="true">↗</span></a>
+   </div>
+  </section>
+  <footer>
+   <a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">Code on GitHub <span aria-hidden="true">↗</span></a>
+   <button id="ok">Back to map</button>
+  </footer>
+ </div>
+</dialog>
 <button id="mast" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
 <section id="pathDesk" aria-label="Follow the water">
  <span id="hint" aria-live="polite">Tap a hill for rain. Hold and drag to paint. Tap a home to explore.</span>
@@ -678,8 +699,27 @@ const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h)
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
 $('mast').onclick=()=>{resetView();clearDrops();all()};
-$('limits').onclick=()=>$('nt').showModal();
-$('ok').onclick=()=>$('nt').close();
+// Layer six east-west slices of the selected area's elevation grid.
+function drawRidges(){
+ const colors=['#91a584','#708f79','#53786b','#375c55','#254440','#162c2c'];
+ $('ridgeline').innerHTML=colors.map((fill,i)=>{
+  const row=Math.round(H*(.12+i*.069))*W;
+  const heights=Array.from({length:161},(_,n)=>Hh[row+Math.round((W-1)*n/160)]);
+  const low=Math.min(...heights),range=Math.max(1,Math.max(...heights)-low);
+  const line=heights.map((h,n)=>n*3+','+(75+8*i-(h-low)/range*(31-2*i)).toFixed(1)).join(' ');
+  return `<polygon fill="${fill}" points="0,113 ${line} 480,113"/>`;
+ }).join('');
+}
+$('limits').onclick=()=>{
+ if(!$('ridgeline').childElementCount)drawRidges();
+ $('nt').showModal();$('nt').scrollTop=0;
+};
+$('closeLimits').onclick=$('ok').onclick=()=>$('nt').close();
+$('nt').onclick=e=>{
+ if(e.target!==$('nt'))return;
+ const r=$('nt').getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('nt').close();
+};
 $('kh').hidden=true;
 $('vb').lastChild.textContent='Explore';
 document.body.append($('ab'),$('pv'));
