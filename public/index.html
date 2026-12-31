@@ -1471,7 +1471,7 @@ function remember(bit){
 function hideCoach(){
  clearTimeout(coachTimer);clearTimeout(hideTimer);coach.hidden=true;
 }
-// The opening rain controls appear on every overview, even for returning visitors.
+// The opening controls appear on every overview, even for returning visitors.
 function nudge(step){
  hideCoach();
  if(step && (tips&step))return;
@@ -1489,20 +1489,17 @@ function nudge(step){
    const tap=touchInput.matches||phone();
    hint(tap?'Tap':'Click','Trace a raindrop');
    hint(tap?'Touch and hold':'Click and hold','Make it rain');
-  }
-  if(step===1){
-   if(phone())hint('Drag','to pan. Use two fingers to turn.');
-   else hint('Drag','to pan.');
+   hint('Drag','Pan the map');
+   hint(tap?'Two-finger drag':'Shift + drag','Rotate and tilt');
+   hint(tap?'Pinch':'Mouse wheel','Zoom');
   }
   if(step===2)hint('Hold and drag','to paint a shower.');
   if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.');
-  if(step===8||(step===1&&!phone()&&!(tips&8))){
-   hint('Shift + drag','to rotate and tilt.');
-   remember(8);
-  }
-  coach.hidden=false;if(step)remember(step);
-  hideTimer=setTimeout(()=>{hideCoach();if(step===0)nudge(1)},6500);
- },step===0?0:step===1?350:900);
+  if(step===8)hint('Shift + drag','to rotate and tilt.');
+  coach.hidden=false;
+  if(step)remember(step);
+  hideTimer=setTimeout(hideCoach,step===0?10000:6500);
+ },step===0?0:900);
 }
 coach.querySelector('button').onclick=()=>{remember(15);hideCoach()};
 document.addEventListener('pointerdown',e=>{
@@ -1557,7 +1554,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 $('ly').addEventListener('click',()=>finishPreview(true),true);
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')finishPreview(e.target===$('ly'))},true);
-canvas.addEventListener('wheel',()=>finishPreview(),{passive:true});
+canvas.addEventListener('wheel',()=>{finishPreview();hideCoach()},{passive:true});
 const route=()=>{finishPreview();
  if(west&&location.hash==='#big-rock-ridge'){
   resetView();
