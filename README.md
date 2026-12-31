@@ -41,7 +41,7 @@ Each comment is screened by Llama Guard on Cloudflare Workers AI. Comments with 
 
 ## Orris Terrace
 
-A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it from **Explore > Orris Terrace**, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
+A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open the water tank at 999 Old Lucas Valley Rd and select **Go to Orris Terrace**, or visit `?area=orris` directly. **Return to Lucas Valley** stays below the Orris Terrace title. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
 
 ## Update it
 

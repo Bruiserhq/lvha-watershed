@@ -80,7 +80,10 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
   </footer>
  </div>
 </dialog>
-<button id="mast" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
+<div id="mast">
+ <button id="overview" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
+ <a id="backValley" href="./" hidden><span aria-hidden="true">←</span> Return to Lucas Valley</a>
+</div>
 <section id="pathDesk" aria-label="Follow the water">
  <span id="hint" aria-live="polite">Tap for raindrop. Hold for shower.</span>
  <div id="compare" class="w" hidden>
@@ -189,8 +192,7 @@ M.labs.forEach(l=>put(l[0],l[1],l[2],14,near));M.places.filter(l=>!l[0].includes
 // address lookup
 const AB={mt:'mount',dr:'drive',ct:'court',rd:'road',ln:'lane',cir:'circle',ter:'terrace',wy:'way',ave:'avenue',av:'avenue',st:'street',pl:'place'},norm=s=>s.toLowerCase().replace(/,.*$/,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>AB[w]||w);
 const A=M.addr.map((a,i)=>({i,t:a[0],k:norm(a[0]),x:a[1],z:a[2],b:a[3],r:a[4],m:a[5],e:a[6],g:a[7],lv:a[8],up:a[9]||0,x10:a[10]||0,slug:norm(a[0]).join('-')}));
-const OS=norm('1 Orris Ter').slice(1).join('-');
-const find=q=>{const w=norm(q);if(!w.length)return[];return A.filter(a=>w.every((t,i)=>/^\d/.test(t)&&i==0?(w.length>1?a.k[0]==t:a.k[0].startsWith(t)):a.k.slice(1).some(k=>k.startsWith(t)))).sort((a,b)=>b.lv-a.lv||a.k.slice(1).join().localeCompare(b.k.slice(1).join())||parseInt(a.k[0])-parseInt(b.k[0])).slice(0,8).concat(!M.area&&w.some(t=>t.length>2&&'orris'.startsWith(t))?[{t:'Orris Terrace area',go:(/^\d+$/.test(w[0])?'?area=orris#'+w[0]+'-'+OS:'?area=orris')}]:[])};
+const find=q=>{const w=norm(q);if(!w.length)return[];return A.filter(a=>w.every((t,i)=>/^\d/.test(t)&&i==0?(w.length>1?a.k[0]==t:a.k[0].startsWith(t)):a.k.slice(1).some(k=>k.startsWith(t)))).sort((a,b)=>b.lv-a.lv||a.k.slice(1).join().localeCompare(b.k.slice(1).join())||parseInt(a.k[0])-parseInt(b.k[0])).slice(0,8)};
 const ST=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]],code=k=>k&1?D[k>>1]>>4:D[k>>1]&15;
 // Overwhelmed case: no ditches, pipes, curbs or gutters. Water spreads to every lower neighbor on the 6 m ground surface.
 // build/expose.py runs the same steps for the acreage and colors.
@@ -301,12 +303,14 @@ const cite=(a,h)=>{const[la,lo]=geo(a.x,a.z).map(v=>v.toFixed(6)),A1=(u,t)=>`<a 
  if(M.area)L.push(['FEMA flood rating',`FEMA flood map. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
  L.push(['Address',`${A1(CTY+new URLSearchParams({where:`Formatted LIKE '${a.t.toUpperCase().replace(/'/g,"''")}%'`,outFields:'Formatted,Parcel,Lat_Y,Long_X,UpdateDate',returnGeometry:'false',f:'html'}),'Marin County address record')}`]);
  return`<details class="so"><summary>Sources</summary><ul>${L.map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`};
-const pick=(a,jump)=>{if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(a.go){location.href=location.pathname+a.go;return}if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
+const pick=(a,jump)=>{if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
  pin=lb(a.t,17,1);pin.position.set(a.x,ht(a.x,a.z)+6,a.z);pin.renderOrder=9;sc.add(pin);if(a.b>=0)lift(a)
  const ac=upslope(a),h=past(a),near=!a.up&&a.r<=60,by=!a.up&&!near&&a.r<=150,acs=ac<1?'less than 1 acre':(ac<10?ac.toFixed(1).replace(/\.0$/,''):Math.round(ac))+(ac.toFixed(1)=='1.0'?' acre':' acres');
  const head=ac>=20?'Most exposed if drains fail':ac>=5?'Exposed if drains fail':near?'Beside a ditch or hillside channel':a.up?'On higher ground above Rubicon Creek':by?'Near a ditch or hillside channel':h?'Past mud or flooding on this street':ac>=1?'Some hillside water if drains fail':'Little hillside water reaches here';
  const why=ac>=5?'If ditches and pipes clog or overflow, water from the purple area can reach this home or its yard.':near?'Hill water runs right by this address. If the channel overflows, water and mud can reach it.':by?'A ditch or hillside channel runs close by. If it overflows or changes course, water and mud could reach this address.':h?'The ground slopes most hill water elsewhere, but this street has been hit before.':ac>=1?'If ditches and pipes clog or overflow, some water from the purple area can reach this address.':'Even with ditches and pipes blocked, the ground carries most hill water elsewhere. Street flooding can still happen.';
- card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach this home or yard.</p><button class="go" id="showSlope">Show me how</button><details><summary>More about this home</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
+ const tank=!M.area&&a.slug==='999-old-lucas-valley-road';
+ const passage=tank?'<a class="passage" href="?area=orris">Go to Orris Terrace <span aria-hidden="true">→</span></a>':'';
+ card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach ${tank?'the water tank':'this home or yard'}.</p><button class="go" id="showSlope">Show me how</button>${passage}<details><summary>More about this ${tank?'site':'home'}</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
  try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
 const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
 // stations and sensors
@@ -743,10 +747,9 @@ function scene(x,z,y,back,caption){
  say(caption);
 }
 const views=M.area?[
- ['Orris Terrace',()=>all()],
+ ['The whole hillside',()=>all()],
  ['From the hill',()=>scene(2860,2340,220,-420,'Look downhill toward Gallinas Creek.')],
- ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')],
- ['Lucas Valley',()=>location.href=location.pathname]
+ ['Gallinas Creek',()=>scene(2980,2540,170,180,'Follow the creek along the foot of the hill.')]
 ]:[
  ['The whole valley',()=>all()],
  ['From Big Rock Ridge',()=>{go([-180,gh(-180,-1590)+190,-1590],[330,60,-30]);say('Look south, from the ridge toward the homes.')}],
@@ -754,8 +757,7 @@ const views=M.area?[
  ...M.places.filter(p=>p[0].includes('slide')).map(([name,x,z])=>[name,()=>{
    scene(x,z,240,300,name+' · Approximate location. The records describe streets, not individual homes.');
    const marker=lb(name,15,true);marker.position.set(x,ht(x,z)+5,z);dg.add(marker);drops.push(marker);
- }]),
- ['Orris Terrace',()=>location.href=location.pathname+'?area=orris']
+ }])
 ];
 function groupTitle(text){
  const h=document.createElement('h3');h.textContent=text;$('pv').append(h);
@@ -763,7 +765,6 @@ function groupTitle(text){
 views.forEach(([name,action],i)=>{
  if(!i)groupTitle('Views');
  if(!M.area&&i===3)groupTitle('Past slides');
- if(i===views.length-1)groupTitle('Switch area');
  const b=document.createElement('button');
  b.textContent=name;
  b.onclick=()=>{resetView();action()};$('pv').append(b);
@@ -892,7 +893,11 @@ R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
-$('mast').onclick=()=>{resetView();clearDrops();all()};
+if(M.area){
+ $('overview').querySelector('small').hidden=true;
+ $('backValley').hidden=false;
+}
+$('overview').onclick=()=>{resetView();clearDrops();all()};
 // Layer six east-west slices of the selected area's elevation grid.
 function drawRidges(){
  const colors=['#91a584','#708f79','#53786b','#375c55','#254440','#162c2c'];

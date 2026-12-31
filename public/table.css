@@ -5,6 +5,11 @@ body{background:radial-gradient(ellipse at 50% 47%,#435954 0%,#223735 48%,#101e2
 ::selection{background:#b1e8f4;color:#14272a}
 button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 #mast{position:fixed;left:3vw;top:30px;text-align:left;text-shadow:0 2px 12px #071818ad}
+#overview{display:block;text-align:left;text-shadow:inherit}
+#backValley,.passage{display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;font-size:15px;font-weight:600;text-decoration:none}
+#backValley{color:var(--ink)}
+#backValley span,.passage span{font-size:20px;color:var(--ac)}
+#backValley:hover,.passage:hover{text-decoration:underline;text-underline-offset:4px}
 #mast strong{display:block;font:normal clamp(36px,4vw,66px)/1.04 Georgia,serif;letter-spacing:-.04em}
 #mast small{display:block;margin:10px 0 0 3px;letter-spacing:.19em;font-size:11px;text-transform:uppercase;color:#dbede7;font-weight:600}
 /* Search and map controls share a bottom edge. */
@@ -68,6 +73,8 @@ body:has(#pv:not([hidden]),#lm:not([hidden]),#l:not([hidden]),#cb:not([hidden]))
 body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none}
 @media(max-width:1200px){body.card #pathDesk{display:none}}
 @media(max-width:760px){
+ #backValley{font-size:13px;gap:4px}
+ body:has(#backValley:not([hidden])) #infoPanel{--panel-top:100px}
  #mast{left:16px;top:18px}#mast strong{font-size:33px}#mast small{font-size:9px;margin:6px 0 0 1px}
  #left{left:12px;right:12px;margin-left:0;width:auto}
  #tl{padding:5px;gap:2px}#tl #s{margin-right:2px;padding-left:10px}#tl #s svg{width:17px}
