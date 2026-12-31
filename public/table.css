@@ -130,3 +130,16 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  #nt[open]{animation:notice-in .22s ease-out}
  @keyframes notice-in{from{opacity:0;transform:translateY(8px)}}
 }
+
+/* The opening preview points to the control that restores the overlays. */
+#allData{padding:0 6px 4px;margin:4px 0 6px;border-bottom:1px solid var(--ln);font-weight:600}
+#k #kh{display:grid;gap:5px}
+#kh span{display:flex;align-items:center;gap:9px}
+#kh span i{border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ #tl #ly.invite{animation:layer-pulse 1.15s ease-in-out 2}
+ @keyframes layer-pulse{
+  0%,100%{box-shadow:0 0 0 0 #a4e1ed00}
+  45%{background:#a4e1ed;color:#14272a;box-shadow:0 0 0 7px #a4e1ed38;transform:scale(1.04)}
+ }
+}
