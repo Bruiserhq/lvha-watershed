@@ -1,0 +1,2 @@
+# A tabletop watershed
+A sculpted relief map on deep green slate, with warm ivory roofs, directional shade, fine contours and blue streams. Use a serif place name, quiet system controls, and a runoff comparison for the painted area. Let visitors tap terrain directly and reveal details on demand. Keep motion optional. Show the paths fed by the brush, one drain setting at a time. Keep wildlife incidental and unlabeled.

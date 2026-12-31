@@ -1,6 +1,10 @@
 # Lucas Valley watershed map
 
-A 3D map of Lucas Valley for the LVHA Emergency Response Committee and Board. Search an address to see the ditches, channels and storm pipes near it, with live weather stations, hill sensors and creek gauges.
+An interactive relief model for exploring where hillside water could travel in Lucas Valley and Orris Terrace. Tap a hillside to trace one water path. Hold to form a cloud. The longer you hold, the wider the cloud grows and the harder it rains. Drag while holding to paint across ridges. Drag immediately to pan. Tap a home or search an address to see the hillside that could drain toward it. Select the place name to return to the overview.
+
+Rain is strongest at the center and tapers to zero at the edge. Holding still adds more. Switch between working drains (blue) and blocked drains (orange) for the same stroke. The brush sums relative amounts at junctions. Line widths use a compressed scale for readability. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. This omits infiltration, capacity and travel time. Line width and motion do not represent measured flow, depth, speed or probability.
+
+The bottom bar has address search, **Explore** for viewpoints, history and community tools, and **Layers** for map features, styles and animation. **Local alerts** opens weather and official alert links. A brief opening camera move stops on interaction and is skipped for reduced motion, disabled animation and direct address links. After the opening notice closes, the overview shows all data for 4.5 seconds. Layers pulses as the extra data fades away. Open Layers during the preview to keep it or use **Show all data** to bring it back. **Turkey vultures** defaults to on in Relief and is independent of the data and water switches. Reduced motion keeps the birds hidden. The info button opens the sources. **Map limits** opens the full notice.
 
 For information only. It is not an official warning or a geologist's assessment, and it cannot say whether a home is safe.
 
@@ -19,7 +23,7 @@ From there you can:
 - **Use your own address:** Settings > Domains & Routes > Add > Custom domain. The domain must be on the same Cloudflare account.
 - **See errors:** Logs.
 
-Anyone with the public address can open the map. Search engines are asked not to list it. A notice opens first, once per browser tab, saying it is a volunteer project and to call 911 in an emergency. Its wording is in `public/index.html`, in the `dialog` element.
+Anyone with the public address can open the map. Search engines are asked not to list it. The notice opens on each page load and can be reopened from Map limits. Its wording is in `public/index.html`, in the `dialog` element.
 
 Anyone with the link can mark a ditch with the **Add ditch** button and leave a short note. Address results change only after the drainage is recalculated. People can delete only the marks they made on that device. The owner's browser can delete any mark.
 
@@ -27,7 +31,7 @@ Marks are kept in a Durable Object called `Marks`. To copy them out, open `/api/
 
 ## Comments
 
-Anyone with the link can press **Comment**, or **Does this look wrong? Tell us** on a home's card, and pin a comment to a spot on the ground. An email address is required but not checked. Only the owner's browser can see emails. The public comment list never includes them.
+Anyone with the link can press **Comment**, or **Does this look wrong? Tell us** on a home's card, and pin a comment to a spot on the ground. An email address is required but not checked. The authenticated owner endpoint includes email addresses. The map does not display them on comments or save them in local storage. The public comment list never includes them.
 
 Each comment is screened by Llama Guard on Cloudflare Workers AI. Comments with links, contact details, swearing or anything flagged wait for the owner to approve them, and so does everything if the check fails or passes 150 in a day. That cap is there to stay inside Cloudflare's free daily allowance. The code is `src/comments.mjs`.
 
@@ -37,7 +41,7 @@ Each comment is screened by Llama Guard on Cloudflare Workers AI. Comments with 
 
 ## Orris Terrace
 
-A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it from **Views > Orris Terrace**, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
+A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it from **Explore > Orris Terrace**, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
 
 ## Update it
 
@@ -57,7 +61,8 @@ The first command prints a link and a code you can enter on any device. To try c
 
 | Path | What it is |
 |---|---|
-| `public/index.html` | The map page |
+| `public/index.html` | The map page and terrain rendering |
+| `public/table.css` | The relief map controls and responsive layout |
 | `public/data.js` | Terrain, imagery, buildings, addresses, ditches and pipes |
 | `src/worker.mjs` | Routes, plus the `Feeds` store that refreshes readings every 5 minutes |
 | `src/feeds.mjs` | Reads each station, creek gauge, alert and forecast source, with history |
@@ -91,7 +96,7 @@ The build scripts also need terrain, imagery, building and address downloads tha
 - Reported ditch lines were traced from terrain and descriptions and still need checking on the ground.
 - Some private pipes, debris racks and walls are missing.
 - "Beside" means within about 60 ft of a mapped ditch or channel. No geologist has reviewed that cutoff.
-- "If drains fail" uses ground slope alone, on a 6 m grid, with no ditches, pipes, curbs or gutters. Red is 20 or more hillside acres, orange is 5 to 20. Those cutoffs were checked only against Mt Palomar Ct and Mt Tenaya, and no geologist or engineer has reviewed them. Several homes on Mt Darwin Ct, damaged in 2006, score low.
+- "If drains fail" uses ground slope alone, on a 6 m grid, with no ditches, pipes, curbs or gutters. Coral is 20 or more hillside acres, amber is 5 to under 20. Lavender marks past damage and turquoise marks proximity to a ditch or channel. Those cutoffs were checked only against Mt Palomar Ct and Mt Tenaya, and no geologist or engineer has reviewed them. Several homes on Mt Darwin Ct, damaged in 2006, score low.
 - 65 of 3,017 addresses, none on LVHA streets, have no building outline, so their color does not show on the map. Their address cards still work.
 - Roofs come from a past survey. Additions since then will not show, and roofs hidden by trees are plain boxes.
 - Exposure is sensitive to exactly where a building sits. Correcting outlines by about 10 ft moved some homes between colors.
