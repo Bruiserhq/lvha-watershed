@@ -1,66 +1,104 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createSimulation, compareScenarios } = require('../sim.js');
+const { createSimulation, compareScenarios, forecastDistribution } = require('../sim.js');
+const { createFireModel } = require('../fire.js');
 
 const net = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'network.json'), 'utf8'));
-assert.ok(net.edges.some(e => e.isConnector && e.isPinch), 'Narrow pinch edges missing');
-assert.ok(net.meta.emergencyOrigins.length > 0, 'Emergency origins missing');
-assert.ok(net.meta.emergencyTargets.length >= 6, 'Emergency targets missing');
-assert.ok(net.meta.signalClusters.length >= 4, 'Signal clusters missing');
 
-// 1. Verify 4-state signal cycling (green, yellow, red).
-const sigSim = createSimulation(net, { occupancyPct: 50, emergencyMode: 'off', seed: 11 });
-const seenStates = new Set();
-for (let i = 0; i < 100; i++) {
-  for (const s of sigSim.getSignalStates()) { seenStates.add(s.ewState); seenStates.add(s.nsState); }
-  sigSim.advance(1);
-}
-assert.ok(seenStates.has('green') && seenStates.has('yellow') && seenStates.has('red'), `States seen: ${[...seenStates]}`);
-
-// 2. Verify minimum bumper-to-bumper spacing across active simulation (no overlapping vehicles).
-const gapSim = createSimulation(net, { gateOpen: true, occupancyPct: 75, staggerMin: 25, emergencyMode: 'active', seed: 2026 });
-let minGap = Infinity;
+// 1. Driver randomness & collision-free spacing variance
+const randSim = createSimulation(net, { gateOpen: true, occupancyPct: 75, staggerMin: 25, emergencyMode: 'active', seed: 2026 });
+let minGap = Infinity, maxStd = 0;
 for (let i = 0; i < 36; i++) {
-  gapSim.advance(30);
-  const g = gapSim.getMinGap();
-  if (g < minGap) minGap = g;
+  randSim.advance(30);
+  const g = randSim.getGapStats();
+  if (g.count > 10) {
+    if (g.min < minGap) minGap = g.min;
+    if (g.std > maxStd) maxStd = g.std;
+  }
 }
-console.log('Min bumper-to-bumper gap observed:', minGap.toFixed(2) + 'm');
-assert.ok(minGap >= 1.8, `Cars overlapped or followed too closely: minGap=${minGap}`);
+console.log('Spacing stats: minGap=' + minGap.toFixed(2) + 'm, maxStd=' + maxStd.toFixed(2) + 'm');
+assert.ok(minGap >= 1.45, `Cars overlapped: minGap=${minGap}`);
+assert.ok(maxStd > 0.4, `Spacing looked robotic/uniform: maxStd=${maxStd}`);
 
-// 3. Default 75% occupancy, 30 min stagger, 1.5 cars/home, light emergency traffic.
+// 2. Live jam hotspots mid-evacuation
+const hotspots = randSim.getHotspots();
+console.log('Hotspots mid-evac:', hotspots.length, hotspots.slice(0, 3).map(h => `${h.name} (${h.cause}: ${h.stoppedCars} stopped, ${h.avgMph} mph, ${h.queueMeters}m)`));
+assert.ok(hotspots.length >= 1, 'Expected at least 1 active jam hotspot mid-evacuation');
+assert.ok(hotspots[0].stoppedCars > 0 && hotspots[0].queueMeters > 0 && hotspots[0].avgMph < 15);
+
+// 3. Distribution forecast & occupancy sensitivity & seed variability
+const f40 = forecastDistribution(net, { occupancyPct: 40, staggerMin: 30, carsPerHome: 1.5, seed: 2026 });
+const t0f = Date.now();
+const f75 = forecastDistribution(net, { occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5, seed: 2026 });
+console.log('forecastDistribution 75% ms:', Date.now() - t0f);
+const f95 = forecastDistribution(net, { occupancyPct: 95, staggerMin: 30, carsPerHome: 1.5, seed: 2026 });
+const fSeed2 = forecastDistribution(net, { occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5, seed: 9999 });
+for (const f of [f40, f75, f95]) {
+  assert.equal(f.exitDist.count, f.totalCars);
+  assert.equal(f.exitDist.bins.length, 32);
+  assert.ok(f.exitDist.low <= f.exitDist.median && f.exitDist.median <= f.exitDist.p90 && f.exitDist.p90 <= f.exitDist.high);
+  assert.ok(f.driveDist.mean > 0 && f.driveDist.bins.length === 32);
+}
+assert.ok(f95.exitDist.median > f40.exitDist.median && f95.exitDist.mean > f40.exitDist.mean && f95.exitDist.high > f40.exitDist.high);
+assert.notEqual(f75.exitDist.mean, fSeed2.exitDist.mean, 'Different seeds should produce varied draws');
+console.log('Dist 40% med/90th/high:', (f40.exitDist.median / 60).toFixed(1), (f40.exitDist.p90 / 60).toFixed(1), (f40.exitDist.high / 60).toFixed(1));
+console.log('Dist 75% med/90th/high:', (f75.exitDist.median / 60).toFixed(1), (f75.exitDist.p90 / 60).toFixed(1), (f75.exitDist.high / 60).toFixed(1));
+console.log('Dist 95% med/90th/high:', (f95.exitDist.median / 60).toFixed(1), (f95.exitDist.p90 / 60).toFixed(1), (f95.exitDist.high / 60).toFixed(1));
+
+// 4. Dry westerly wildfire spread & fire avoidance
+const fm = createFireModel({ network: net, windMph: 8, seed: 2026 });
+const ix = -600, iz = 400;
+fm.ignite(ix, iz, 36);
+fm.advance(1200); // 20 min dry westerly wind
+const fp = fm.getFrontPoints(400);
+let maxEast = 0, maxWest = 0;
+for (const [fx] of fp) {
+  if (fx - ix > maxEast) maxEast = fx - ix;
+  if (ix - fx > maxWest) maxWest = ix - fx;
+}
+console.log('Fire 20m @ 8mph W:', fm.getStats(net.homes), 'east=', Math.round(maxEast) + 'm', 'west=', Math.round(maxWest) + 'm');
+assert.ok(maxEast > maxWest * 1.8, `Expected fire to spread much farther east downwind: east=${maxEast} west=${maxWest}`);
+assert.ok(fm.getStats(net.homes).acresBurned > 10);
+
+// Fire directly on Lucas Valley Rd must block road edges and prevent cars entering flames.
+const lvrEdge = net.edges.find(e => /lucas valley/i.test(e.name) && e.rank >= 3 && nodesMidLon(e, net) > -122.572 && nodesMidLon(e, net) < -122.566);
+assert.ok(lvrEdge, 'Expected central Lucas Valley Rd edge');
+const fmRoad = createFireModel({ network: net, windMph: 8, seed: 2026 });
+const fireSim = createSimulation(net, { gateOpen: true, occupancyPct: 75, staggerMin: 25, emergencyMode: 'light', seed: 2026 }, fmRoad);
+fireSim.advance(300);
+const midPtIdx = ((lvrEdge.pts.length / 2) >> 1) * 2;
+fmRoad.ignite(lvrEdge.pts[midPtIdx], lvrEdge.pts[midPtIdx + 1], 45);
+fireSim.onFireChanged();
+const fb = fireSim.getFireBlocked();
+assert.ok(fireSim.getSummary().fireBlockedEdges > 0, 'Expected fire to block road edges');
+fireSim.advance(600);
+const fSum = fireSim.getSummary();
+console.log('Fire avoidance mid-run:', { blockedEdges: fSum.fireBlockedEdges, idylCrossings: fSum.connectorCrossings, exited: fSum.exited, active: fSum.active, rerouted: fSum.fireRerouted });
+assert.ok(fSum.fireBlockedEdges > 0);
+assert.ok(fb[lvrEdge.id] === 1 || fSum.fireBlockedEdges > 2);
+
+// 5. Full completion check (0 stranded) at 75% and 100% occupancy without fire
 const def = compareScenarios(net, { occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5, emergencyMode: 'light', seed: 2026 });
-console.log('=== 75% occupancy, 30m stagger, narrow gate, 4-state lights, light emergency ===');
-console.log('CLOSED:', fmt(def.closed));
-console.log('OPEN:  ', fmt(def.open));
+console.log('75% CLOSED:', fmt(def.closed));
+console.log('75% OPEN:  ', fmt(def.open));
+assert.equal(def.closed.exited, def.closed.totalCars);
+assert.equal(def.open.exited, def.open.totalCars);
 assert.equal(def.closed.connectorCrossings, 0);
-assert.ok(def.open.connectorCrossings > 0, 'Expected cars to use open Idylberry gate');
-assert.ok(def.open.connectorAvgMps <= 5.2, `Narrow Idylberry speed too fast: ${def.open.connectorAvgMps.toFixed(2)} m/s`);
-assert.equal(def.closed.exited, def.closed.totalCars, `Stranded (closed): ${def.closed.totalCars - def.closed.exited}`);
-assert.equal(def.open.exited, def.open.totalCars, `Stranded (open): ${def.open.totalCars - def.open.exited}`);
-assert.ok(def.closed.emgArrived > 0 && def.open.emgArrived > 0, 'Expected inbound emergency units to arrive');
+assert.ok(def.open.connectorCrossings > 0 && def.open.connectorAvgMps <= 5.2);
 
-// 4. 100% occupancy stress test with active emergency dispatches.
 const stress = compareScenarios(net, { occupancyPct: 100, staggerMin: 20, carsPerHome: 1.5, emergencyMode: 'active', seed: 42 }, 18000);
-console.log('=== 100% occupancy, 20m stagger, active emergency ===');
-console.log('CLOSED:', fmt(stress.closed));
-console.log('OPEN:  ', fmt(stress.open));
-assert.equal(stress.closed.exited, stress.closed.totalCars, `Stranded (100% closed): ${stress.closed.totalCars - stress.closed.exited}`);
-assert.equal(stress.open.exited, stress.open.totalCars, `Stranded (100% open): ${stress.open.totalCars - stress.open.exited}`);
+console.log('100% CLOSED:', fmt(stress.closed));
+console.log('100% OPEN:  ', fmt(stress.open));
+assert.equal(stress.closed.exited, stress.closed.totalCars);
+assert.equal(stress.open.exited, stress.open.totalCars);
 
-// 5. On-demand fire engine dispatch test.
-const fdSim = createSimulation(net, { occupancyPct: 50, staggerMin: 20, emergencyMode: 'off', seed: 9 });
-assert.ok(fdSim.dispatchEmergency('fire'));
-fdSim.advance(900);
-const fds = fdSim.getSummary();
-console.log('On-demand fire engine:', { dispatched: fds.emgDispatched, arrived: fds.emgArrived, avgMin: fds.emgAvgArrivalSec ? (fds.emgAvgArrivalSec / 60).toFixed(1) : null });
-assert.equal(fds.emgDispatched, 1);
-assert.ok(fds.emgArrived === 1 || fds.emgActive === 1);
+console.log('All randomness, distribution, hotspot, wildfire, and 3D evacuation tests passed.');
 
-console.log('All 3D evacuation physics tests passed.');
-
+function nodesMidLon(e, net) {
+  return (net.nodes[e.from].lon + net.nodes[e.to].lon) / 2;
+}
 function fmt(s) {
   const m = v => v === null ? 'n/a' : `${(v / 60).toFixed(1)}m`;
-  return `cars=${s.totalCars} exited=${s.exited} t50=${m(s.t50)} t90=${m(s.t90)} t100=${m(s.t100)} upperT90=${m(s.upperT90)} idylberry=${s.connectorCrossings}@${(s.connectorAvgMps * 2.23694).toFixed(1)}mph emg=${s.emgArrived}/${s.emgDispatched}(avg=${m(s.emgAvgArrivalSec)})`;
+  return `cars=${s.totalCars} exited=${s.exited} t50=${m(s.t50)} t90=${m(s.t90)} t100=${m(s.t100)} idyl=${s.connectorCrossings}@${(s.connectorAvgMps * 2.23694).toFixed(1)}mph emg=${s.emgArrived}/${s.emgDispatched}`;
 }

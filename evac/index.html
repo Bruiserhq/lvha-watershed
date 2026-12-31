@@ -23,6 +23,32 @@
   </div>
 </header>
 
+<section id="distCard" aria-label="Evacuation time distribution">
+  <button id="distToggle" type="button" aria-expanded="true" aria-controls="distBody">
+    <span class="distTitle">Time to evacuate</span>
+    <span id="distPillSummary" class="distSummary"></span>
+    <span id="distChevron" aria-hidden="true">−</span>
+  </button>
+  <div id="distBody">
+    <div class="distBar">
+      <div class="seg tiny" role="group" aria-label="Distribution metric">
+        <button id="distModeExit" type="button" aria-pressed="true">From alert</button>
+        <button id="distModeDrive" type="button" aria-pressed="false">In car</button>
+      </div>
+      <button id="newDrawBtn" type="button" title="Run a new random set of drivers">New draw</button>
+    </div>
+    <div id="distChart"></div>
+    <div class="distStats" id="distStats">
+      <div><span>Low</span><strong id="stLow">–</strong></div>
+      <div><span>Median</span><strong id="stMed">–</strong></div>
+      <div><span>Mean</span><strong id="stMean">–</strong></div>
+      <div><span>90th</span><strong id="stP90">–</strong></div>
+      <div><span>High</span><strong id="stHigh">–</strong></div>
+    </div>
+    <p id="distNote" class="micro">Full forecast updates as you change settings.</p>
+  </div>
+</section>
+
 <button id="drawerBtn" type="button" aria-expanded="false" aria-controls="panel">Controls</button>
 
 <aside id="panel" aria-label="Simulation controls">
@@ -44,6 +70,22 @@
       <button id="gateOpen" type="button" aria-pressed="false">Open</button>
     </div>
     <p id="gateHint" class="hint">Gate closed. Upper valley routes via Lucas Valley Rd.</p>
+  </div>
+
+  <div class="fireBox">
+    <div class="labelRow">
+      <span class="label">Wildfire <span class="tag dry">Dry</span></span>
+      <span class="micro">Westerly wind blowing east · cars flee &amp; avoid</span>
+    </div>
+    <div class="fireBtns">
+      <button id="dropFireBtn" type="button" aria-pressed="false">Drop fire on map</button>
+      <button id="clearFireBtn" type="button" hidden>Clear fire</button>
+    </div>
+    <div class="field compact">
+      <label for="windSlider">Westerly wind <output id="windVal">8 mph</output></label>
+      <input id="windSlider" type="range" min="5" max="15" step="1" value="8">
+    </div>
+    <p id="fireStats" class="hint" hidden></p>
   </div>
 
   <div class="emgBox">
@@ -109,10 +151,17 @@
   <div class="legend" aria-label="Legend">
     <span><i class="sw fire"></i>Fire engine</span>
     <span><i class="sw sheriff"></i>Sheriff SUV</span>
-    <span><i class="sw brake"></i>Braking</span>
+    <span><i class="sw jam"></i>Heavy jam</span>
+    <span><i class="sw slow"></i>Slow</span>
     <span><i class="ln zone"></i>Miller Creek line</span>
   </div>
 </aside>
+
+<div id="fireBanner" role="status" hidden>Click anywhere on the valley to drop a fire · Esc to cancel</div>
+
+<div id="jamPins" aria-label="Active traffic jams"></div>
+<button id="gateBadge" type="button" aria-pressed="false" hidden></button>
+<aside id="inspectTip" role="status" hidden></aside>
 
 <nav id="views" aria-label="Camera views">
   <button type="button" data-view="valley">Valley</button>
@@ -127,8 +176,6 @@
   <button id="z2d" type="button" aria-label="Toggle 2D or 3D tilt">2D</button>
 </div>
 
-<button id="gateBadge" type="button" aria-pressed="false" hidden></button>
-
 <footer id="ft">
   <span>Planning illustration only · Emergency 911</span>
   <button id="limitsLink" type="button">About &amp; limits</button>
@@ -142,7 +189,7 @@
   <p id="cmpMeta" class="micro"></p>
   <div id="cmpCards" class="cmpCards"></div>
   <div id="cmpChart"></div>
-  <p class="cmpNote">Same random seed, households, traffic lights, narrow gate crawl, and emergency dispatches for both runs. Relative differences are more reliable than exact minutes.</p>
+  <p class="cmpNote">Same random seed, driver variation, stoplights, narrow gate crawl, and wildfire state for both runs. Relative differences are more reliable than exact minutes.</p>
 </dialog>
 
 <dialog id="aboutDlg" aria-labelledby="aboutTitle">
@@ -150,19 +197,20 @@
     <h2 id="aboutTitle">About this 3D simulator</h2>
     <button id="aboutClose" type="button" aria-label="Close about dialog">×</button>
   </div>
-  <p class="lead">A planning illustration for the Lucas Valley emergency committee, built on the same 3D terrain and buildings as the watershed map. It is not an official Marin County evacuation estimate.</p>
+  <p class="lead">A planning illustration for the Lucas Valley emergency committee, built on the same 3D terrain and buildings as the watershed map. It is not an official Marin County evacuation or fire-spread estimate.</p>
   <h3>What is included</h3>
   <ul>
     <li>1,178 mapped homes west of Miller Creek Rd (Upper Lucas Valley, Lower Lucas Valley, and Marinwood west of Miller Creek Rd), from <a href="https://www.marinmap.org/" target="_blank" rel="noopener">Marin County</a> records.</li>
     <li>Drivable roads, traffic signals, and US-101 ramps from <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
-    <li>Individual sedans, SUVs, fire engines, and sheriff SUVs using standard <a href="https://en.wikipedia.org/wiki/Intelligent_driver_model" target="_blank" rel="noopener">Intelligent Driver Model</a> spacing (~2-second headway, generous stopped gap, brake lights, and 4-state stoplights).</li>
+    <li>Randomized driver spacing, speeds, reaction delays, yellow-light choices, and occasional brief hesitations using the <a href="https://en.wikipedia.org/wiki/Intelligent_driver_model" target="_blank" rel="noopener">Intelligent Driver Model</a>.</li>
     <li>Narrow, single-file Idylberry gate between Mt Lassen Dr and Huckleberry Rd (~7 to 11 mph crawl).</li>
-    <li>Inbound emergency vehicles with flashing roof lights that preempt traffic lights and slow opposing traffic on narrow roads.</li>
+    <li>Drop-a-fire dry brush model (5 to 15 mph westerly wind blowing east, uphill spread, drifting smoke) that blocks burned roads and forces nearby cars to flee and reroute.</li>
+    <li>Live evacuation time distribution curve (Low, Median, Mean, 90th, High) and hover/tap inspection for traffic jams, stoplights, fire, and emergency units.</li>
   </ul>
   <h3>What is not included</h3>
   <ul>
-    <li>Marinwood east of Miller Creek Rd, Terra Linda, or regional background traffic already on US-101 beyond the simple toggle.</li>
-    <li>Fire, smoke, downed trees, parked cars narrowing streets, crashes, or pedestrians and cyclists.</li>
+    <li>Marinwood east of Miller Creek Rd, Terra Linda, or regional US-101 background traffic beyond the simple toggle.</li>
+    <li>Real-world fuel moisture maps, firefighting water drops, crashes, parked cars narrowing streets, or cyclists and pedestrians.</li>
   </ul>
   <p class="micro">Aerial imagery and terrain from the <a href="https://basemap.nationalmap.gov/" target="_blank" rel="noopener">USGS National Map</a>. Drag to pan, Shift-drag (or right-drag) to tilt and rotate.</p>
   <div class="dlgFoot">
@@ -177,6 +225,7 @@
 <script src="/shared/sky.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="fire.js"></script>
 <script src="sim.js"></script>
 <script src="app.js"></script>
 </body>

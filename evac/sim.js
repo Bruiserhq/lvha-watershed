@@ -1,25 +1,23 @@
-// Browser & Node microscopic evacuation simulator using IDM car-following,
-// 4-state traffic signals, narrow Idylberry gate metering, and inbound emergency vehicles.
-// Exposes createSimulation() and compareScenarios() on window.EvacSim and module.exports.
+// Browser & Node microscopic evacuation simulator with realistic driver randomness,
+// IDM car-following, 4-state traffic signals, narrow Idylberry gate, inbound emergency units,
+// wildfire avoidance & fleeing, distribution forecasting, and live jam hotspot diagnosis.
 (function (root) {
   'use strict';
 
-  const DT = 0.25;            // seconds per physics step
-  const S0 = 3.2;             // minimum stopped bumper-to-bumper gap (m)
-  const HARD_MIN_GAP = 2.3;   // hard anti-clip gap (m)
-  const HEADWAY = 1.85;       // realistic ~2-second moving headway (s)
-  const GATE_HEADWAY = 2.4;   // cautious headway inside narrow Idylberry connector
-  const MAX_ACCEL = 1.5;      // comfortable acceleration (m/s^2)
-  const COMF_DECEL = 2.2;     // comfortable braking (m/s^2)
+  const DT = 0.25;
+  const HARD_MIN_GAP = 1.6;   // strictly collision-free even for closest drivers
+  const MAX_ACCEL = 1.5;
+  const COMF_DECEL = 2.2;
   const DELTA = 4;
-  const SIG_CYCLE = 92;       // 4-state cycle: green / yellow / all-red / red
+  const SIG_CYCLE = 92;
   const SIG_EW_GREEN = 46;
   const SIG_EW_YELLOW = 50;
   const SIG_CLEAR_1 = 52;
   const SIG_NS_GREEN = 86;
   const SIG_NS_YELLOW = 90;
-  const STOP_BAR_BACK = 5.0;  // stop line setback from intersection center (m)
+  const STOP_BAR_BACK = 5.0;
   const ROUTE_PERIOD = 10;
+  const FIRE_ROUTE_PERIOD = 5;
   const SAMPLE_PERIOD = 60;
   const PREEMPT_DIST = 95;
   const PREEMPT_MAX = 14;
@@ -49,7 +47,50 @@
     return Math.atan2(p[n - 1] - p[1], p[n - 2] - p[0]);
   }
 
-  function createSimulation(network, initialConfig) {
+  function clamp(lo, hi, v) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // Kernel-smoothed evacuation time distribution over [0, maxMin] minutes.
+  function computeDistribution(values, numBins = 32) {
+    if (!values || values.length === 0) {
+      return { count: 0, low: null, p25: null, median: null, mean: null, p90: null, high: null, maxMin: 60, bins: [] };
+    }
+    const sorted = Float64Array.from(values).sort();
+    const n = sorted.length;
+    const at = p => sorted[Math.min(n - 1, Math.max(0, Math.floor(p * (n - 1))))];
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += sorted[i];
+    const low = sorted[0], high = sorted[n - 1], mean = sum / n;
+    const maxMin = Math.max(15, Math.ceil((high / 60) / 5) * 5);
+    const bw = Math.max(1.2, maxMin / 14);
+    const bins = new Array(numBins).fill(0);
+    // Stride if huge sample for snappy UI recompute.
+    const stride = n > 600 ? Math.ceil(n / 600) : 1;
+    const inv2Bw2 = 1 / (2 * bw * bw);
+    for (let i = 0; i < n; i += stride) {
+      const m = sorted[i] / 60;
+      for (let b = 0; b < numBins; b++) {
+        const x = (b / (numBins - 1)) * maxMin;
+        const d = x - m;
+        bins[b] += Math.exp(-d * d * inv2Bw2);
+      }
+    }
+    let peak = 0;
+    for (let b = 0; b < numBins; b++) if (bins[b] > peak) peak = bins[b];
+    if (peak > 0) for (let b = 0; b < numBins; b++) bins[b] = +(bins[b] / peak).toFixed(4);
+    return {
+      count: n,
+      low,
+      p25: at(0.25),
+      median: at(0.5),
+      mean,
+      p90: at(0.9),
+      high,
+      maxMin,
+      bins
+    };
+  }
+
+  function createSimulation(network, initialConfig, fireModel = null) {
     const cfg = Object.assign({
       gateOpen: false,
       occupancyPct: 75,
@@ -57,7 +98,7 @@
       carsPerHome: 1.5,
       westOpen: false,
       highwayJam: 'normal',
-      emergencyMode: 'light', // 'off' | 'light' | 'active'
+      emergencyMode: 'light',
       seed: 2026
     }, initialConfig || {});
 
@@ -75,9 +116,10 @@
     const maxInRank = new Uint8Array(numN);
     const edgePhase = new Uint8Array(numE);
     const edgeCumLen = new Array(numE);
+    const edgeMidX = new Float32Array(numE);
+    const edgeMidZ = new Float32Array(numE);
     const revEdge = new Int32Array(numE).fill(-1);
 
-    // Map opposite-direction edge lookup for opposing emergency pull-overs.
     const pairMap = new Map();
     for (let i = 0; i < numE; i++) {
       const e = edges[i];
@@ -92,21 +134,26 @@
         cum[j / 2] = cum[j / 2 - 1] + Math.hypot(p[j] - p[j - 2], p[j + 1] - p[j - 1]);
       }
       edgeCumLen[i] = cum;
+      const midIdx = ((p.length / 2) >> 1) * 2;
+      edgeMidX[i] = p[midIdx];
+      edgeMidZ[i] = p[midIdx + 1];
       const key = `${e.from}:${e.to}`;
       if (!pairMap.has(key)) pairMap.set(key, i);
     }
     for (let i = 0; i < numE; i++) {
-      const e = edges[i];
-      const opp = pairMap.get(`${e.to}:${e.from}`);
+      const opp = pairMap.get(`${edges[i].to}:${edges[i].from}`);
       if (opp !== undefined) revEdge[i] = opp;
     }
 
-    // Dynamic state per lane & intersection.
     const laneCars = edges.map(e => Array.from({ length: e.lanes }, () => []));
     const edgeAvgSpeed = Float32Array.from(edges, e => e.vMax);
     const edgeCost = new Float32Array(numE);
     const distToSink = new Float64Array(numN);
+    const distToWest = new Float64Array(numN);
     const bestNext = new Int32Array(numN);
+    const bestWest = new Int32Array(numN);
+    const fireBlocked = new Uint8Array(numE);
+    const firePenalty = new Float32Array(numE);
     const nodeLastPass = new Float64Array(numN).fill(-99);
     const nodeMinorStreak = new Uint8Array(numN);
     const sinkLastExit = new Float64Array(numN).fill(-99);
@@ -114,15 +161,11 @@
     const edgeWasGreen = new Uint8Array(numE);
     const laneLastDischarge = edges.map(e => new Float64Array(e.lanes).fill(-99));
 
-    // Preemption state per signal cluster.
     const numSig = Math.max(1, sigClusters.length);
     const sigPreemptPhase = new Int8Array(numSig).fill(-1);
     const sigPreemptStart = new Float64Array(numSig).fill(-999);
     const sigPreemptCooldown = new Float64Array(numSig).fill(-999);
 
-    // Precompute westbound emergency routing tables (one reverse-Dijkstra per target).
-    const emgDist = [];
-    const emgNext = [];
     const heapNode = [], heapDist = [];
     function heapPush(node, dist) {
       let i = heapNode.length;
@@ -153,9 +196,39 @@
       return [n, d];
     }
 
+    function runDijkstraFrom(seeds, distArr, nextArr) {
+      distArr.fill(Infinity);
+      nextArr.fill(-1);
+      heapNode.length = 0; heapDist.length = 0;
+      for (let i = 0; i < seeds.length; i++) {
+        distArr[seeds[i]] = 0;
+        heapPush(seeds[i], 0);
+      }
+      while (heapNode.length > 0) {
+        const [u, d] = heapPop();
+        if (d > distArr[u]) continue;
+        const inc = inEdges[u];
+        for (let j = 0; j < inc.length; j++) {
+          const ei = inc[j];
+          const c = edgeCost[ei];
+          if (!isFinite(c)) continue;
+          const prev = edges[ei].from;
+          const nd = d + c;
+          if (nd < distArr[prev]) {
+            distArr[prev] = nd;
+            nextArr[prev] = ei;
+            heapPush(prev, nd);
+          }
+        }
+      }
+    }
+
+    const emgDist = [];
+    const emgNext = [];
     function computeEmergencyTables() {
       emgDist.length = 0;
       emgNext.length = 0;
+      const fireOn = fireModel && fireModel.isActive();
       for (let t = 0; t < emgTargets.length; t++) {
         const dist = new Float64Array(numN).fill(Infinity);
         const nxt = new Int32Array(numN).fill(-1);
@@ -171,10 +244,11 @@
             const ei = inc[j];
             const e = edges[ei];
             if (e.isConnector && !cfg.gateOpen) continue;
-            // Fire engines strongly prefer wide arterials (Lucas Valley Rd / Miller Creek) over narrow Idylberry.
+            if (fireOn && fireBlocked[ei]) continue;
             let c = e.len / e.vMax;
             if (e.isConnector) c += 90;
             if (e.rank === 1) c *= 1.35;
+            if (fireOn) c += firePenalty[ei] * 0.4;
             const prev = e.from;
             if (d + c < dist[prev]) {
               dist[prev] = d + c;
@@ -191,19 +265,49 @@
     let simTime = 0;
     let lastRouteTime = -999;
     let lastSampleTime = -SAMPLE_PERIOD;
+    let lastFireVersion = -1;
+    let fireBlockedCount = 0;
+    let fireRerouted = 0;
 
     function effectiveVMax(e) {
-      if (cfg.highwayJam === 'heavy' && (e.hw === 'motorway' || e.hw === 'motorway_link')) {
-        return e.vMax * 0.42;
-      }
+      if (cfg.highwayJam === 'heavy' && (e.hw === 'motorway' || e.hw === 'motorway_link')) return e.vMax * 0.42;
       return e.vMax;
     }
 
+    function updateFireHazards() {
+      fireBlockedCount = 0;
+      if (!fireModel || !fireModel.isActive()) {
+        fireBlocked.fill(0);
+        firePenalty.fill(0);
+        return;
+      }
+      for (let i = 0; i < numE; i++) {
+        const e = edges[i];
+        const ndA = nodes[e.from], ndB = nodes[e.to];
+        const sMid = fireModel.stateAt(edgeMidX[i], edgeMidZ[i]);
+        const sTo = fireModel.stateAt(ndB.x, ndB.z);
+        const sFrom = fireModel.stateAt(ndA.x, ndA.z);
+        const dMid = fireModel.dangerAt(edgeMidX[i], edgeMidZ[i]);
+        const dTo = fireModel.dangerAt(ndB.x, ndB.z);
+        const danger = Math.max(dMid, dTo);
+        if (sMid === 1 || sTo === 1 || sFrom === 1 || danger >= 0.72) {
+          fireBlocked[i] = 1;
+          firePenalty[i] = 9999;
+          fireBlockedCount++;
+        } else {
+          fireBlocked[i] = 0;
+          firePenalty[i] = danger * 380;
+        }
+      }
+      lastFireVersion = fireModel.getVersion();
+    }
+
     function recomputeRouting() {
+      updateFireHazards();
       const heavy = cfg.highwayJam === 'heavy';
       for (let i = 0; i < numE; i++) {
         const e = edges[i];
-        if (e.isConnector && !cfg.gateOpen) {
+        if ((e.isConnector && !cfg.gateOpen) || fireBlocked[i]) {
           edgeCost[i] = Infinity;
           continue;
         }
@@ -215,44 +319,39 @@
         else if (nodes[e.to].control === 'stop') cost += 3.5;
         if (e.isConnector) cost += e.isPinch ? 14 : 6;
         if (heavy && (e.hw === 'motorway' || e.hw === 'motorway_link')) cost *= 1.4;
+        if (firePenalty[i] > 0) cost += firePenalty[i];
         edgeCost[i] = cost;
       }
-      distToSink.fill(Infinity);
-      bestNext.fill(-1);
-      heapNode.length = 0; heapDist.length = 0;
+
+      const primarySeeds = [];
+      const westSeeds = [];
       for (let n = 0; n < numN; n++) {
         const sk = nodes[n].sink;
-        if (sk === 'east' || (cfg.westOpen && sk === 'west')) {
-          distToSink[n] = 0;
-          heapPush(n, 0);
-        }
+        if (sk === 'east' || (cfg.westOpen && sk === 'west')) primarySeeds.push(n);
+        if (sk === 'west') westSeeds.push(n);
       }
-      while (heapNode.length > 0) {
-        const [u, d] = heapPop();
-        if (d > distToSink[u]) continue;
-        const inc = inEdges[u];
-        for (let j = 0; j < inc.length; j++) {
-          const ei = inc[j];
-          const c = edgeCost[ei];
-          if (!isFinite(c)) continue;
-          const prev = edges[ei].from;
-          const nd = d + c;
-          if (nd < distToSink[prev]) {
-            distToSink[prev] = nd;
-            bestNext[prev] = ei;
-            heapPush(prev, nd);
+      runDijkstraFrom(primarySeeds, distToSink, bestNext);
+      runDijkstraFrom(westSeeds, distToWest, bestWest);
+
+      // If fire severed eastbound escape for a node, fall back to westbound escape automatically.
+      if (fireBlockedCount > 0) {
+        for (let n = 0; n < numN; n++) {
+          if (!isFinite(distToSink[n]) && isFinite(distToWest[n])) {
+            distToSink[n] = distToWest[n] + 400;
+            bestNext[n] = bestWest[n];
           }
         }
       }
       lastRouteTime = simTime;
     }
 
-    // Build deterministic civilian evacuation spawn list.
+    // Heterogeneous, realistic driver population (seeded so Closed vs Open stays apples-to-apples).
     const rng = mulberry32(cfg.seed);
+    const stepRng = mulberry32((cfg.seed ^ 0x9e3779b9) >>> 0);
     const spawnQueue = [];
     let upperTotal = 0, lowerTotal = 0;
-    const occProb = Math.max(0, Math.min(100, cfg.occupancyPct)) / 100;
-    const staggerSec = Math.max(60, Math.min(7200, cfg.staggerMin * 60));
+    const occProb = clamp(0, 100, cfg.occupancyPct) / 100;
+    const staggerSec = clamp(60, 7200, cfg.staggerMin * 60);
     const baseCars = Math.floor(cfg.carsPerHome);
     const extraCarProb = cfg.carsPerHome - baseCars;
 
@@ -262,19 +361,28 @@
       const nCars = baseCars + (rng() < extraCarProb ? 1 : 0);
       for (let c = 0; c < nCars; c++) {
         const z = gaussian(rng);
-        const frac = Math.max(0.01, Math.min(1.0, 0.40 + z * 0.22));
+        const frac = clamp(0.01, 1.0, 0.40 + z * 0.22);
         const depart = Math.round((frac * staggerSec + c * (45 + rng() * 90)) * 4) / 4;
         const kind = rng() < 0.42 ? 'suv' : 'sedan';
+        const isSlowMover = rng() < 0.032; // ~3% extra-cautious / loaded SUV / trailer
         spawnQueue.push({
           homeId: h.id,
+          hx: h.x,
+          hz: h.z,
           zone: h.zone,
           edge: h.edge,
-          offset: Math.max(1.0, Math.min(edges[h.edge].len - 1.0, h.offset)),
+          offset: clamp(1.0, edges[h.edge].len - 1.0, h.offset),
           depart,
           kind,
           colorIdx: Math.floor(rng() * 7),
           pref: 0.92 + rng() * 0.16,
-          speedFactor: 0.90 + rng() * 0.18,
+          speedFactor: isSlowMover ? 0.60 + rng() * 0.14 : clamp(0.72, 1.22, 0.98 + gaussian(rng) * 0.12),
+          s0: clamp(1.9, 5.4, 3.0 + gaussian(rng) * 0.95),
+          headway: clamp(1.15, 2.8, 1.85 + gaussian(rng) * 0.42),
+          accelFactor: clamp(0.68, 1.38, 1.0 + gaussian(rng) * 0.18),
+          reactDelay: 0.35 + rng() * 2.1,
+          boldness: rng(),
+          latJitter: (rng() - 0.5) * 1.1,
           id: spawnQueue.length
         });
         if (h.zone === 'upper') upperTotal++;
@@ -294,9 +402,38 @@
     let spawned = 0, exited = 0, upperExited = 0, lowerExited = 0;
     let connectorCrossings = 0, connSpeedSum = 0, connSpeedCnt = 0;
     let exitTimeSum = 0;
+    const exitTimes = [];
+    const driveTimes = [];
     let t50 = null, t90 = null, t100 = null, upperT90 = null, upperT100 = null;
     const totalCars = spawnQueue.length;
     const samples = [];
+
+    function accelerateNearFire() {
+      if (!fireModel || !fireModel.isActive()) return;
+      const stats = fireModel.getStats();
+      if (!stats.ignitionPts.length) return;
+      for (let i = nextSpawnIdx; i < spawnQueue.length; i++) {
+        const req = spawnQueue[i];
+        let near = false;
+        for (const [fx, fz] of stats.ignitionPts) {
+          const dx = req.hx - fx, dz = req.hz - fz;
+          // Nearby homes or homes directly downwind (east) mobilize urgently.
+          if (Math.hypot(dx, dz) < 650 || (dx >= 0 && dx < 900 && Math.abs(dz) < 380)) {
+            near = true; break;
+          }
+        }
+        if (near && req.depart > simTime + 120) {
+          req.depart = simTime + 15 + rng() * 110;
+        }
+      }
+      spawnQueue.sort((a, b) => a.depart - b.depart || a.id - b.id);
+    }
+
+    function onFireChanged() {
+      recomputeRouting();
+      computeEmergencyTables();
+      accelerateNearFire();
+    }
 
     function rawSignalState(sigGroup, phase, t) {
       const cyc = (t + sigGroup * 17) % SIG_CYCLE;
@@ -354,6 +491,7 @@
       let fallback = -1, fallbackDist = Infinity;
       for (let i = 0; i < outs.length; i++) {
         const oe = outs[i];
+        if (fireBlocked[oe]) continue;
         const c = edgeCost[oe];
         if (!isFinite(c)) continue;
         const dTo = distToSink[edges[oe].to];
@@ -369,11 +507,19 @@
       }
       if (best >= 0) return best;
       if (fallback >= 0) return fallback;
-      return bestNext[nodeId];
+      // If fire severed forward route, allow immediate U-turn away from the flames.
+      const rev = revEdge[prevEdgeIdx];
+      if (rev >= 0 && !fireBlocked[rev] && isFinite(distToSink[edges[rev].to])) {
+        fireRerouted++;
+        return rev;
+      }
+      const bn = bestNext[nodeId];
+      return bn >= 0 && !fireBlocked[bn] ? bn : -1;
     }
 
     function trySpawnCivilian(req) {
       const ei = req.edge;
+      if (fireBlocked[ei]) return false; // do not spawn directly into active flames
       const len = VEH_LEN[req.kind];
       const laneIdx = pickBestLane(ei);
       const lane = laneCars[ei][laneIdx];
@@ -394,9 +540,18 @@
         v: Math.min(edges[ei].vMax * 0.55, 6.5),
         depart: req.depart,
         wait: 0,
+        stopWait: 0,
         braking: false,
         pref: req.pref,
         speedFactor: req.speedFactor,
+        s0: req.s0,
+        headway: req.headway,
+        accelFactor: req.accelFactor,
+        reactDelay: req.reactDelay,
+        boldness: req.boldness,
+        latJitter: req.latJitter,
+        hesitateUntil: 0,
+        hesitateCool: simTime + 10 + req.boldness * 15,
         usedConnector: false,
         nextEdge: -2
       };
@@ -408,17 +563,36 @@
       return true;
     }
 
+    function pickEmergencyTargetIdx() {
+      if (fireModel && fireModel.isActive()) {
+        const pts = fireModel.getFrontPoints(30);
+        if (pts.length) {
+          const [fx, fz] = pts[0];
+          let bestIdx = 0, bestScore = Infinity;
+          for (let i = 0; i < emgTargets.length; i++) {
+            const d = Math.hypot(emgTargets[i].x - fx, emgTargets[i].z - fz);
+            const score = Math.abs(d - 180);
+            if (score < bestScore) { bestScore = score; bestIdx = i; }
+          }
+          return bestIdx;
+        }
+      }
+      return (emgSeq * 3) % emgTargets.length;
+    }
+
     function queueEmergency(kind = 'fire', nowOverride) {
       if (!emgOrigins.length || !emgTargets.length) return false;
       const k = kind === 'sheriff' ? 'sheriff' : 'fire';
       const orig = emgOrigins[emgSeq % emgOrigins.length];
-      const tgtIdx = (emgSeq * 3) % emgTargets.length;
+      const tgtIdx = pickEmergencyTargetIdx();
       emgSeq++;
       pendingEmg.push({
         kind: k,
+        unitNum: emgSeq,
         edge: orig.edge,
         targetIdx: tgtIdx,
         targetNode: emgTargets[tgtIdx].node,
+        targetLabel: emgTargets[tgtIdx].label,
         depart: nowOverride !== undefined ? nowOverride : simTime,
         id: 100000 + emgSeq
       });
@@ -427,6 +601,7 @@
 
     function trySpawnEmergency(req) {
       const ei = req.edge;
+      if (fireBlocked[ei]) return false;
       const len = VEH_LEN[req.kind];
       const laneIdx = pickBestLane(ei);
       const lane = laneCars[ei][laneIdx];
@@ -434,6 +609,8 @@
       if (lane.length > 0 && lane[lane.length - 1].s - lane[lane.length - 1].len < s0 + HARD_MIN_GAP) return false;
       const car = {
         id: req.id,
+        unitNum: req.unitNum,
+        targetLabel: req.targetLabel,
         isEmergency: true,
         kind: req.kind,
         colorIdx: 0,
@@ -447,9 +624,18 @@
         targetIdx: req.targetIdx,
         targetNode: req.targetNode,
         wait: 0,
+        stopWait: 0,
         braking: false,
         pref: 1,
         speedFactor: 1.18,
+        s0: 2.2,
+        headway: 1.35,
+        accelFactor: 1.25,
+        reactDelay: 0.2,
+        boldness: 1,
+        latJitter: 0,
+        hesitateUntil: 0,
+        hesitateCool: 1e9,
         usedConnector: false,
         nextEdge: -2
       };
@@ -472,7 +658,10 @@
         return;
       }
       exited++;
-      exitTimeSum += (simTime - car.depart);
+      const dt = Math.max(0, simTime - car.depart);
+      exitTimeSum += dt;
+      exitTimes.push(simTime);
+      driveTimes.push(dt);
       if (car.zone === 'upper') {
         upperExited++;
         if (upperT90 === null && upperTotal > 0 && upperExited / upperTotal >= 0.9) upperT90 = simTime;
@@ -491,7 +680,8 @@
       if (nodes[nodeId].control === 'signal') return false;
       const majorRank = maxInRank[nodeId];
       if (e.rank >= majorRank && nodes[nodeId].control !== 'stop') return false;
-      if (car.wait >= 3.2 && nodeMinorStreak[nodeId] === 0) return false;
+      const waitLimit = 1.8 + (1 - car.boldness) * 3.2;
+      if (car.wait >= waitLimit && nodeMinorStreak[nodeId] === 0) return false;
       const inc = inEdges[nodeId];
       for (let i = 0; i < inc.length; i++) {
         const ie = inc[i];
@@ -509,39 +699,30 @@
     }
 
     function updateSignalPreemption() {
-      // Clear expired preemptions.
       for (let g = 0; g < numSig; g++) {
         if (sigPreemptPhase[g] >= 0 && simTime - sigPreemptStart[g] >= PREEMPT_MAX) {
           sigPreemptPhase[g] = -1;
           sigPreemptCooldown[g] = simTime + PREEMPT_COOL;
         }
       }
-      // Check approaching emergency vehicles.
       const wanted = new Int8Array(numSig).fill(-1);
       for (let i = 0; i < activeCars.length; i++) {
         const car = activeCars[i];
         if (!car.isEmergency) continue;
         const e = edges[car.edge];
         const nd = nodes[e.to];
-        if (nd.control === 'signal' && e.len - car.s <= PREEMPT_DIST) {
-          wanted[nd.sigGroup] = edgePhase[car.edge];
-        } else if (car.nextEdge >= 0) {
-          const ne = edges[car.nextEdge];
-          const nd2 = nodes[ne.to];
-          if (nd2.control === 'signal' && (e.len - car.s + ne.len) <= PREEMPT_DIST) {
-            wanted[nd2.sigGroup] = edgePhase[car.nextEdge];
-          }
+        if (nd.control === 'signal' && e.len - car.s <= PREEMPT_DIST) wanted[nd.sigGroup] = edgePhase[car.edge];
+        else if (car.nextEdge >= 0) {
+          const ne = edges[car.nextEdge], nd2 = nodes[ne.to];
+          if (nd2.control === 'signal' && (e.len - car.s + ne.len) <= PREEMPT_DIST) wanted[nd2.sigGroup] = edgePhase[car.nextEdge];
         }
       }
       for (let g = 0; g < numSig; g++) {
         if (wanted[g] >= 0) {
           if (sigPreemptPhase[g] < 0 && simTime >= sigPreemptCooldown[g]) {
-            sigPreemptPhase[g] = wanted[g];
-            sigPreemptStart[g] = simTime;
+            sigPreemptPhase[g] = wanted[g]; sigPreemptStart[g] = simTime;
           }
-        } else if (sigPreemptPhase[g] >= 0) {
-          sigPreemptPhase[g] = -1;
-        }
+        } else if (sigPreemptPhase[g] >= 0) sigPreemptPhase[g] = -1;
       }
     }
 
@@ -554,9 +735,14 @@
     }
 
     function step() {
-      if (simTime - lastRouteTime >= ROUTE_PERIOD) recomputeRouting();
+      const fireOn = fireModel && fireModel.isActive();
+      if (fireOn) fireModel.advance(DT);
+      const rPeriod = fireOn ? FIRE_ROUTE_PERIOD : ROUTE_PERIOD;
+      if (simTime - lastRouteTime >= rPeriod || (fireOn && fireModel.getVersion() !== lastFireVersion)) {
+        recomputeRouting();
+        if (fireOn) computeEmergencyTables();
+      }
 
-      // Scheduled emergency vehicle dispatches while evacuation is active.
       if (cfg.emergencyMode !== 'off' && !isDone() && simTime >= nextEmgDispatch) {
         queueEmergency(emgSeq % 3 === 1 ? 'sheriff' : 'fire');
         nextEmgDispatch = simTime + (cfg.emergencyMode === 'active' ? 75 : 180);
@@ -564,7 +750,6 @@
       for (let i = pendingEmg.length - 1; i >= 0; i--) {
         if (trySpawnEmergency(pendingEmg[i])) pendingEmg.splice(i, 1);
       }
-
       while (nextSpawnIdx < spawnQueue.length && spawnQueue[nextSpawnIdx].depart <= simTime) {
         pendingSpawns.push(spawnQueue[nextSpawnIdx++]);
       }
@@ -574,7 +759,6 @@
 
       updateSignalPreemption();
 
-      // Precompute which edges have an opposing emergency vehicle right now.
       const emgOnEdge = new Uint8Array(numE);
       let emgInConnector = false;
       for (let i = 0; i < activeCars.length; i++) {
@@ -585,7 +769,6 @@
         }
       }
 
-      // Track green transition timestamps for realistic startup delay.
       for (let ei = 0; ei < numE; ei++) {
         const nd = nodes[edges[ei].to];
         if (nd.control !== 'signal') continue;
@@ -605,21 +788,32 @@
         const lanes = laneCars[ei];
         const toNode = e.to;
         const ndTo = nodes[toNode];
-        const isSink = ndTo.sink === 'east' || (cfg.westOpen && ndTo.sink === 'west');
+        const isSink = ndTo.sink === 'east' || (cfg.westOpen && ndTo.sink === 'west') || (fireBlockedCount > 0 && ndTo.sink === 'west');
         const sigState = (!isSink && ndTo.control === 'signal') ? getPhaseState(ndTo.sigGroup, edgePhase[ei], simTime) : 'green';
         const closedAhead = e.isConnector && !cfg.gateOpen;
         const oppEi = revEdge[ei];
         const oppHasEmg = oppEi >= 0 && emgOnEdge[oppEi] === 1;
         const stopBarS = ndTo.control === 'signal' ? Math.max(0.5, e.len - STOP_BAR_BACK) : e.len - 1.2;
+        const nearFireDanger = fireOn ? fireModel.dangerAt(edgeMidX[ei], edgeMidZ[ei]) : 0;
 
         for (let l = 0; l < lanes.length; l++) {
           const lane = lanes[l];
           for (let k = 0; k < lane.length; k++) {
             const car = lane[k];
-            let v0 = Math.max(2.5, vEdge * car.speedFactor);
-            if (!car.isEmergency && e.lanes === 1 && oppHasEmg) v0 = Math.min(v0, 2.2); // pull over briefly for siren
+            const fleeing = !car.isEmergency && nearFireDanger > 0.25;
+            let v0 = Math.max(2.5, vEdge * car.speedFactor * (fleeing ? 1.24 : 1.0));
+            const maxAcc = MAX_ACCEL * car.accelFactor * (fleeing ? 1.3 : 1.0);
+            const headway = (e.isConnector ? car.headway * 1.32 : car.headway) * (fleeing ? 0.85 : 1.0);
+
+            if (!car.isEmergency && e.lanes === 1 && oppHasEmg) v0 = Math.min(v0, 2.2);
             if (!car.isEmergency && e.isConnector && emgInConnector) v0 = 0.01;
-            const headway = e.isConnector ? GATE_HEADWAY : (car.isEmergency ? 1.35 : HEADWAY);
+
+            // Occasional brief driver hesitation creates natural shockwaves without deadlocking.
+            if (!car.isEmergency && !fleeing && !e.isConnector && car.v > 2.5 && simTime >= car.hesitateCool && stepRng() < 0.0007) {
+              car.hesitateUntil = simTime + 1.5 + stepRng() * 3.0;
+              car.hesitateCool = simTime + 28;
+            }
+            if (simTime < car.hesitateUntil) v0 = Math.min(v0, 2.0);
 
             let gap = Infinity, dv = 0;
             let mustStopAtEnd = false;
@@ -631,80 +825,55 @@
             } else {
               const rem = Math.max(0.05, e.len - car.s);
               const remToBar = stopBarS - car.s;
-              const isEmgGoal = car.isEmergency && (toNode === car.targetNode || rem < 14 && car.edge === e.id && e.to === car.targetNode);
+              const isEmgGoal = car.isEmergency && toNode === car.targetNode;
 
               if (isEmgGoal) {
-                // Keep rolling right into Upper LV destination.
+                // Keep rolling right into emergency staging node.
               } else if (closedAhead) {
-                mustStopAtEnd = true;
-                gap = Math.max(0.2, rem - 1.5);
-                dv = car.v;
+                mustStopAtEnd = true; gap = Math.max(0.2, rem - 1.5); dv = car.v;
               } else if (isSink && !car.isEmergency) {
                 const minGapTime = cfg.highwayJam === 'heavy' ? 2.4 : 1.15;
                 if (simTime - sinkLastExit[toNode] < minGapTime && rem < 10) {
-                  mustStopAtEnd = true;
-                  gap = Math.max(0.2, rem - 1.0);
-                  dv = car.v;
+                  mustStopAtEnd = true; gap = Math.max(0.2, rem - 1.0); dv = car.v;
                 }
               } else if (sigState === 'red') {
-                if (remToBar >= -1.2) {
-                  mustStopAtEnd = true;
-                  gap = Math.max(0.2, remToBar);
-                  dv = car.v;
-                }
+                if (remToBar >= -1.2) { mustStopAtEnd = true; gap = Math.max(0.2, remToBar); dv = car.v; }
               } else if (sigState === 'yellow') {
-                // Dilemma zone: stop if comfortably before bar; otherwise clear through.
-                if (remToBar > car.v * 2.1 && remToBar > 2.5) {
-                  mustStopAtEnd = true;
-                  gap = Math.max(0.2, remToBar);
-                  dv = car.v;
+                const yellowThresh = 1.3 + (1 - car.boldness) * 1.6;
+                if (remToBar > car.v * yellowThresh && remToBar > 2.5) {
+                  mustStopAtEnd = true; gap = Math.max(0.2, remToBar); dv = car.v;
                 }
-              } else if (ndTo.control === 'signal' && !car.isEmergency && remToBar > -1.0 && simTime - edgeGreenSince[ei] < 0.7 && car.v < 1.2) {
-                // Realistic green-light startup reaction time.
-                mustStopAtEnd = true;
-                gap = Math.max(0.2, remToBar);
-                dv = car.v;
+              } else if (ndTo.control === 'signal' && !car.isEmergency && remToBar > -1.0 && simTime - edgeGreenSince[ei] < car.reactDelay && car.v < 1.2) {
+                mustStopAtEnd = true; gap = Math.max(0.2, remToBar); dv = car.v;
               }
 
               if (!mustStopAtEnd && !isEmgGoal && !(isSink && !car.isEmergency)) {
                 const ne = chooseNextEdge(toNode, ei, car);
                 car.nextEdge = ne;
                 if (ne < 0) {
-                  if (car.isEmergency) {
-                    // Reached dead-end near target: count arrived.
-                    exits.push({ car, node: toNode });
-                  } else {
-                    mustStopAtEnd = true;
-                    gap = Math.max(0.2, rem - 1.5);
-                    dv = car.v;
-                  }
+                  if (car.isEmergency) exits.push({ car, node: toNode });
+                  else { mustStopAtEnd = true; gap = Math.max(0.2, rem - 1.5); dv = car.v; }
                 } else {
                   const nLane = laneCars[ne][pickBestLane(ne)];
                   if (nLane.length > 0) {
                     const tail = nLane[nLane.length - 1];
                     const tailBack = tail.s - tail.len;
-                    // Cross-intersection lookahead for smooth deceleration into downstream queues.
                     gap = Math.max(0.2, rem + tailBack);
                     dv = car.v - tail.v;
-                    if (tailBack < S0 + 0.8) mustStopAtEnd = true;
+                    if (tailBack < Math.max(2.2, car.s0 * 0.85)) mustStopAtEnd = true;
                   }
                   if (!mustStopAtEnd && shouldYieldToMain(toNode, ei, car)) {
-                    mustStopAtEnd = true;
-                    gap = Math.max(0.2, Math.max(0.2, rem - 2.0));
-                    dv = car.v;
+                    mustStopAtEnd = true; gap = Math.max(0.2, rem - 2.0); dv = car.v;
                   }
-                  // Discharge headway enforcement at signalized stop bars.
                   if (!mustStopAtEnd && ndTo.control === 'signal' && !car.isEmergency && rem < 10 && simTime - laneLastDischarge[ei][l] < 1.85) {
-                    mustStopAtEnd = true;
-                    gap = Math.max(0.2, Math.max(0.2, remToBar));
-                    dv = car.v;
+                    mustStopAtEnd = true; gap = Math.max(0.2, Math.max(0.2, remToBar)); dv = car.v;
                   }
                 }
               }
             }
 
-            const sStar = S0 + Math.max(0, car.v * headway + (car.v * dv) / (2 * Math.sqrt(MAX_ACCEL * COMF_DECEL)));
-            let acc = MAX_ACCEL * (1 - Math.pow(car.v / Math.max(0.2, v0), DELTA) - (gap < 1e6 ? Math.pow(sStar / gap, 2) : 0));
+            const sStar = car.s0 + Math.max(0, car.v * headway + (car.v * dv) / (2 * Math.sqrt(maxAcc * COMF_DECEL)));
+            let acc = maxAcc * (1 - Math.pow(car.v / Math.max(0.2, v0), DELTA) - (gap < 1e6 ? Math.pow(sStar / gap, 2) : 0));
             if (acc < -5.8) acc = -5.8;
 
             const nv = Math.max(0, Math.min(v0, car.v + acc * DT));
@@ -714,32 +883,30 @@
               const maxS = lead.s - lead.len - HARD_MIN_GAP;
               if (ns > maxS) ns = Math.max(car.s, maxS);
             }
-            if (mustStopAtEnd && sigState === 'red' && stopBarS >= car.s && ns > stopBarS) {
-              ns = stopBarS;
-            }
+            if (mustStopAtEnd && sigState === 'red' && stopBarS >= car.s && ns > stopBarS) ns = stopBarS;
+
             if (nv < 0.8) car.wait += DT;
             else car.wait = 0;
+            if (nv < 2.2) car.stopWait += DT;
+            else if (nv > 4.5) car.stopWait = 0;
 
             car.braking = !car.isEmergency && (acc < -0.55 || nv < 1.8);
             car.v = nv;
             car.s = ns;
             if (!car.isEmergency) {
-              speedSum[ei] += nv;
-              speedCnt[ei]++;
+              speedSum[ei] += nv; speedCnt[ei]++;
               if (e.isConnector) { connSpeedSum += nv; connSpeedCnt++; }
             }
 
             if (k === 0 && car.s >= e.len) {
-              if (car.isEmergency && toNode === car.targetNode) {
-                exits.push({ car, node: toNode });
-              } else if (isSink && !car.isEmergency) {
+              if (car.isEmergency && toNode === car.targetNode) exits.push({ car, node: toNode });
+              else if (isSink && !car.isEmergency) {
                 if (!mustStopAtEnd) exits.push({ car, node: toNode });
                 else { car.s = e.len - 0.3; car.v = 0; }
               } else if (!mustStopAtEnd && car.nextEdge >= 0) {
                 transfers.push({ car, fromEdge: ei, fromLane: l, toEdge: car.nextEdge, node: toNode });
               } else {
-                car.s = e.len - 0.3;
-                car.v = Math.min(car.v, 0.2);
+                car.s = e.len - 0.3; car.v = Math.min(car.v, 0.2);
               }
             }
           }
@@ -752,9 +919,7 @@
         if (!car.isEmergency) {
           const minGapTime = cfg.highwayJam === 'heavy' ? 2.4 : 1.15;
           if (simTime - sinkLastExit[node] < minGapTime) {
-            car.s = edges[car.edge].len - 0.3;
-            car.v = 0;
-            continue;
+            car.s = edges[car.edge].len - 0.3; car.v = 0; continue;
           }
           sinkLastExit[node] = simTime;
         }
@@ -766,53 +931,37 @@
       for (let i = 0; i < transfers.length; i++) {
         const { car, fromEdge, fromLane, toEdge, node } = transfers[i];
         const dest = edges[toEdge];
-        if (dest.isConnector && !cfg.gateOpen) {
-          car.s = edges[fromEdge].len - 0.3;
-          car.v = 0;
-          continue;
+        if ((dest.isConnector && !cfg.gateOpen) || fireBlocked[toEdge]) {
+          car.s = edges[fromEdge].len - 0.3; car.v = 0; continue;
         }
         const laneIdx = pickBestLane(toEdge);
         const destLane = laneCars[toEdge][laneIdx];
-        // Strict narrow-gate metering (2.9s single-file entry) vs normal intersection headway.
         const minHeadway = dest.isConnector ? 2.9 : dest.hw === 'motorway' ? 0.6 : car.isEmergency ? 0.6 : 1.45;
-        const canSpace = destLane.length === 0 || (destLane[destLane.length - 1].s - destLane[destLane.length - 1].len) >= S0;
+        const needSpace = Math.max(2.2, car.s0 * 0.85);
+        const canSpace = destLane.length === 0 || (destLane[destLane.length - 1].s - destLane[destLane.length - 1].len) >= needSpace;
         if (!canSpace || (!car.isEmergency && simTime - nodeLastPass[node] < minHeadway)) {
-          car.s = edges[fromEdge].len - 0.3;
-          car.v = 0;
-          continue;
+          car.s = edges[fromEdge].len - 0.3; car.v = 0; continue;
         }
         nodeLastPass[node] = simTime;
         laneLastDischarge[fromEdge][fromLane] = simTime;
         nodeMinorStreak[node] = edges[fromEdge].rank < maxInRank[node] ? 1 : 0;
         removeFromLane(car);
-        car.edge = toEdge;
-        car.lane = laneIdx;
-        car.s = 0;
-        car.wait = 0;
-        car.nextEdge = -2;
+        car.edge = toEdge; car.lane = laneIdx; car.s = 0; car.wait = 0; car.nextEdge = -2;
         if (dest.isConnector && !car.isEmergency && !car.usedConnector) {
-          car.usedConnector = true;
-          connectorCrossings++;
+          car.usedConnector = true; connectorCrossings++;
         }
         destLane.push(car);
       }
 
       if (exitSet.size > 0) {
         let w = 0;
-        for (let r = 0; r < activeCars.length; r++) {
-          if (!exitSet.has(activeCars[r])) activeCars[w++] = activeCars[r];
-        }
+        for (let r = 0; r < activeCars.length; r++) if (!exitSet.has(activeCars[r])) activeCars[w++] = activeCars[r];
         activeCars.length = w;
       }
 
       for (let ei = 0; ei < numE; ei++) {
-        if (speedCnt[ei] > 0) {
-          const avg = speedSum[ei] / speedCnt[ei];
-          edgeAvgSpeed[ei] = edgeAvgSpeed[ei] * 0.94 + avg * 0.06;
-        } else {
-          const vMax = effectiveVMax(edges[ei]);
-          edgeAvgSpeed[ei] = edgeAvgSpeed[ei] * 0.98 + vMax * 0.02;
-        }
+        if (speedCnt[ei] > 0) edgeAvgSpeed[ei] = edgeAvgSpeed[ei] * 0.94 + (speedSum[ei] / speedCnt[ei]) * 0.06;
+        else edgeAvgSpeed[ei] = edgeAvgSpeed[ei] * 0.98 + effectiveVMax(edges[ei]) * 0.02;
       }
 
       simTime += DT;
@@ -838,28 +987,158 @@
       recomputeRouting();
     }
 
-    function isDone() {
-      return totalCars > 0 && exited === totalCars;
-    }
+    function isDone() { return totalCars > 0 && exited === totalCars; }
 
-    function getMinGap() {
-      let min = Infinity;
+    function getGapStats() {
+      const gaps = [];
+      let min = Infinity, sum = 0;
       for (let ei = 0; ei < numE; ei++) {
         for (const lane of laneCars[ei]) {
           for (let k = 1; k < lane.length; k++) {
             const g = lane[k - 1].s - lane[k - 1].len - lane[k].s;
+            gaps.push(g); sum += g;
             if (g < min) min = g;
           }
         }
       }
-      return min;
+      if (!gaps.length) return { count: 0, min: Infinity, mean: 0, std: 0 };
+      const mean = sum / gaps.length;
+      let vSum = 0;
+      for (let i = 0; i < gaps.length; i++) vSum += (gaps[i] - mean) ** 2;
+      return { count: gaps.length, min, mean, std: Math.sqrt(vSum / gaps.length) };
+    }
+
+    function getEdgeStats(ei) {
+      const e = edges[ei];
+      let totalCars = 0, stoppedCars = 0, slowCars = 0, speedSum = 0, maxWaitSec = 0, hasEmergency = false;
+      for (const lane of laneCars[ei]) {
+        for (const c of lane) {
+          if (c.isEmergency) { hasEmergency = true; continue; }
+          totalCars++; speedSum += c.v;
+          if (c.v < 2.2) stoppedCars++;
+          else if (c.v < 5.5) slowCars++;
+          if (c.stopWait > maxWaitSec) maxWaitSec = c.stopWait;
+        }
+      }
+      return {
+        id: ei,
+        name: e.name || (e.isConnector ? 'Idylberry Gate' : 'Residential street'),
+        hw: e.hw,
+        isConnector: e.isConnector,
+        isPinch: !!e.isPinch,
+        fireBlocked: !!fireBlocked[ei],
+        totalCars,
+        stoppedCars,
+        avgMph: totalCars ? (speedSum / totalCars) * 2.23694 : (edgeAvgSpeed[ei] * 2.23694),
+        maxWaitSec,
+        queueMeters: Math.round(stoppedCars * 8.2 + slowCars * 12),
+        hasEmergency
+      };
+    }
+
+    function getHotspots() {
+      const cand = [];
+      for (let ei = 0; ei < numE; ei++) {
+        const e = edges[ei];
+        let slow = 0, stopped = 0, tot = 0, speedSum = 0, maxWait = 0;
+        for (const lane of laneCars[ei]) {
+          for (const c of lane) {
+            if (c.isEmergency) continue;
+            tot++; speedSum += c.v;
+            if (c.v < 2.2) stopped++;
+            if (c.v < 5.5) slow++;
+            if (c.stopWait > maxWait) maxWait = c.stopWait;
+          }
+        }
+        if (slow >= 2) {
+          cand.push({
+            ei, x: edgeMidX[ei], z: edgeMidZ[ei],
+            name: e.name || (e.isConnector ? 'Idylberry Gate' : 'Residential street'),
+            hw: e.hw, isConnector: e.isConnector,
+            slow, stopped, tot, speedSum, maxWait
+          });
+        }
+      }
+      cand.sort((a, b) => (b.stopped * 2 + b.slow) - (a.stopped * 2 + a.slow));
+
+      const clusters = [];
+      for (const c of cand) {
+        let hit = null;
+        for (const cl of clusters) {
+          if (Math.hypot(cl.x - c.x, cl.z - c.z) <= 175) { hit = cl; break; }
+        }
+        if (!hit) {
+          hit = {
+            x: c.x, z: c.z, weight: c.slow,
+            stoppedCars: 0, slowCars: 0, totalCars: 0, speedSum: 0, maxWaitSec: 0,
+            edgeIds: [], nameVotes: {}, hasConn: false, hasHwy: false
+          };
+          clusters.push(hit);
+        } else {
+          const w2 = hit.weight + c.slow;
+          hit.x = (hit.x * hit.weight + c.x * c.slow) / w2;
+          hit.z = (hit.z * hit.weight + c.z * c.slow) / w2;
+          hit.weight = w2;
+        }
+        hit.stoppedCars += c.stopped;
+        hit.slowCars += (c.slow - c.stopped);
+        hit.totalCars += c.tot;
+        hit.speedSum += c.speedSum;
+        if (c.maxWait > hit.maxWaitSec) hit.maxWaitSec = c.maxWait;
+        hit.edgeIds.push(c.ei);
+        hit.nameVotes[c.name] = (hit.nameVotes[c.name] || 0) + c.slow;
+        if (c.isConnector) hit.hasConn = true;
+        if (c.hw === 'motorway' || c.hw === 'motorway_link') hit.hasHwy = true;
+      }
+
+      const out = [];
+      const emgPos = [];
+      for (const c of activeCars) if (c.isEmergency) emgPos.push([edgeMidX[c.edge], edgeMidZ[c.edge]]);
+
+      for (const cl of clusters) {
+        const avgMph = cl.totalCars ? (cl.speedSum / cl.totalCars) * 2.23694 : 0;
+        if (cl.totalCars < 5 || avgMph >= 15) continue;
+        let topName = 'Side street', topVote = -1;
+        for (const [k, v] of Object.entries(cl.nameVotes)) {
+          if (v > topVote) { topVote = v; topName = k; }
+        }
+        const nearFire = fireModel && fireModel.isActive() && fireModel.dangerAt(cl.x, cl.z) >= 0.25;
+        const nearEmg = emgPos.some(([ex, ez]) => Math.hypot(ex - cl.x, ez - cl.z) < 75);
+        const nearSig = sigClusters.some(s => Math.hypot(s.x - cl.x, s.z - cl.z) < 105);
+        const cause = nearFire ? 'Wildfire blocking road ahead'
+          : cl.hasConn ? 'Narrow single-file gate (~8 mph crawl)'
+          : nearSig ? 'Stoplight queue'
+          : cl.hasHwy ? 'US-101 ramp backup'
+          : nearEmg ? 'Emergency unit passing (cars slowing)'
+          : 'Side-street merge onto main road';
+        out.push({
+          id: `jam-${out.length}`,
+          name: topName,
+          cause,
+          x: cl.x,
+          z: cl.z,
+          stoppedCars: cl.stoppedCars,
+          totalCars: cl.totalCars,
+          avgMph: +avgMph.toFixed(1),
+          queueMeters: Math.round(cl.stoppedCars * 8.2 + cl.slowCars * 12),
+          maxWaitSec: Math.round(cl.maxWaitSec),
+          severity: (avgMph < 7.5 || cl.stoppedCars >= 16) ? 'jam' : 'slow',
+          edgeIds: cl.edgeIds
+        });
+      }
+      out.sort((a, b) => (b.stoppedCars * 2 + b.totalCars) - (a.stoppedCars * 2 + a.totalCars));
+      return out.slice(0, 6);
     }
 
     function getSummary() {
-      let stopped = 0, emgActive = 0;
+      let stopped = 0, emgActive = 0, trappedCars = 0;
       for (let i = 0; i < activeCars.length; i++) {
-        if (activeCars[i].isEmergency) emgActive++;
-        else if (activeCars[i].v < 2.2) stopped++;
+        const c = activeCars[i];
+        if (c.isEmergency) emgActive++;
+        else {
+          if (c.v < 2.2) stopped++;
+          if (fireBlockedCount > 0 && !isFinite(distToSink[edges[c.edge].to])) trappedCars++;
+        }
       }
       return {
         simTime,
@@ -879,17 +1158,20 @@
         emgArrived,
         emgActive,
         emgAvgArrivalSec: emgArrived ? emgArrivalSum / emgArrived : null,
+        fireBlockedEdges: fireBlockedCount,
+        fireRerouted,
+        trappedCars,
         avgExitSec: exited ? exitTimeSum / exited : 0,
         t50, t90, t100, upperT90, upperT100,
         gateOpen: cfg.gateOpen,
         westOpen: cfg.westOpen,
         highwayJam: cfg.highwayJam,
         emergencyMode: cfg.emergencyMode,
-        samples
+        samples,
+        exitDist: computeDistribution(exitTimes),
+        driveDist: computeDistribution(driveTimes)
       };
     }
-
-    function getEdgeSpeeds() { return edgeAvgSpeed; }
 
     function getVehicles(outArr) {
       outArr.length = activeCars.length;
@@ -898,7 +1180,7 @@
         const e = edges[c.edge];
         const p = e.pts;
         const cum = edgeCumLen[c.edge];
-        const s = Math.max(0, Math.min(e.len, c.s));
+        const s = clamp(0, e.len, c.s);
         let lo = 0, hi = cum.length - 2;
         while (lo < hi) {
           const mid = (lo + hi + 1) >> 1;
@@ -906,26 +1188,30 @@
           else hi = mid - 1;
         }
         const segLen = Math.max(0.01, cum[lo + 1] - cum[lo]);
-        const t = Math.max(0, Math.min(1, (s - cum[lo]) / segLen));
+        const t = clamp(0, 1, (s - cum[lo]) / segLen);
         const ax = p[lo * 2], az = p[lo * 2 + 1], bx = p[lo * 2 + 2], bz = p[lo * 2 + 3];
         const dx = bx - ax, dz = bz - az;
         const inv = 1 / Math.max(0.01, Math.hypot(dx, dz));
         const hx = dx * inv, hz = dz * inv;
-        // Right-hand lane offset in (x east, z south): right normal is (-hz, hx).
-        const laneOff = e.isConnector ? 0 : e.hw === 'motorway' ? (c.lane - (e.lanes - 1) / 2) * 3.4 : 2.1;
+        const jitter = e.isConnector ? c.latJitter * 0.25 : c.latJitter;
+        const laneOff = (e.isConnector ? 0 : e.hw === 'motorway' ? (c.lane - (e.lanes - 1) / 2) * 3.4 : 2.1) + jitter;
         const x = ax + dx * t - hz * laneOff;
         const z = az + dz * t + hx * laneOff;
         let rec = outArr[i];
-        if (!rec) outArr[i] = rec = { x: 0, z: 0, hx: 0, hz: 0, v: 0, braking: false, kind: 'sedan', colorIdx: 0, zone: 'upper', flash: false };
+        if (!rec) outArr[i] = rec = { x: 0, z: 0, hx: 0, hz: 0, v: 0, braking: false, kind: 'sedan', colorIdx: 0, zone: 'upper', flash: false, unitNum: 0, targetLabel: '', elapsedSec: 0 };
         rec.x = x; rec.z = z; rec.hx = hx; rec.hz = hz; rec.v = c.v;
         rec.braking = c.braking; rec.kind = c.kind; rec.colorIdx = c.colorIdx;
         rec.zone = c.zone; rec.flash = c.isEmergency;
+        rec.unitNum = c.unitNum || 0;
+        rec.targetLabel = c.targetLabel || '';
+        rec.elapsedSec = c.isEmergency ? simTime - c.depart : 0;
       }
       return outArr;
     }
 
     recomputeRouting();
     computeEmergencyTables();
+    if (fireModel && fireModel.isActive()) accelerateNearFire();
     sampleIfNeeded(true);
 
     return {
@@ -934,20 +1220,35 @@
       advance,
       setGateOpen,
       setWestOpen,
+      onFireChanged,
       dispatchEmergency: kind => queueEmergency(kind),
       isDone,
       getSummary,
       getSignalStates,
-      getMinGap,
-      getEdgeSpeeds,
+      getMinGap: () => getGapStats().min,
+      getGapStats,
+      getEdgeStats,
+      getHotspots,
+      getEdgeSpeeds: () => edgeAvgSpeed,
+      getFireBlocked: () => fireBlocked,
       getVehicles,
       recomputeRouting
     };
   }
 
-  function compareScenarios(network, baseConfig, maxSeconds = 18000) {
+  function makeReplayFire(network, fireSnap, getHeight) {
+    if (!fireSnap || !fireSnap.ignitionPts || !fireSnap.ignitionPts.length) return null;
+    const api = root && root.EvacFire ? root.EvacFire : (typeof require === 'function' ? require('./fire.js') : null);
+    if (!api) return null;
+    const fm = api.createFireModel({ getHeight: getHeight || (() => 0), network, windMph: fireSnap.windMph || 8 });
+    for (const [fx, fz] of fireSnap.ignitionPts) fm.ignite(fx, fz);
+    return fm;
+  }
+
+  function compareScenarios(network, baseConfig, maxSeconds = 18000, fireSnap = null, getHeight = null) {
     function runOne(gateOpen) {
-      const sim = createSimulation(network, Object.assign({}, baseConfig, { gateOpen }));
+      const fm = makeReplayFire(network, fireSnap, getHeight);
+      const sim = createSimulation(network, Object.assign({}, baseConfig, { gateOpen }), fm);
       while (!sim.isDone() && sim.getSummary().simTime < maxSeconds) sim.advance(15);
       const sum = sim.getSummary();
       sum.samples.push({ t: Math.round(sum.simTime), exited: sum.exited, upperExited: sum.upperExited, lowerExited: sum.lowerExited, active: sum.active, stopped: sum.stopped });
@@ -956,7 +1257,27 @@
     return { closed: runOne(false), open: runOne(true) };
   }
 
-  const api = { createSimulation, compareScenarios, DT };
+  function forecastDistribution(network, baseConfig, fireSnap = null, getHeight = null, maxSeconds = 18000) {
+    const fm = makeReplayFire(network, fireSnap, getHeight);
+    const sim = createSimulation(network, baseConfig, fm);
+    while (!sim.isDone() && sim.getSummary().simTime < maxSeconds) sim.advance(15);
+    const s = sim.getSummary();
+    return {
+      exitDist: s.exitDist,
+      driveDist: s.driveDist,
+      totalCars: s.totalCars,
+      upperTotal: s.upperTotal,
+      lowerTotal: s.lowerTotal,
+      exited: s.exited,
+      connectorCrossings: s.connectorCrossings,
+      connectorAvgMps: s.connectorAvgMps,
+      emgAvgArrivalSec: s.emgAvgArrivalSec,
+      fireBlockedEdges: s.fireBlockedEdges,
+      simTime: s.simTime
+    };
+  }
+
+  const api = { createSimulation, compareScenarios, forecastDistribution, computeDistribution, DT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.EvacSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);

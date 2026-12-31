@@ -8,8 +8,8 @@
   const W = M.w + pad, H = M.h + pad, C = 6;
   const $ = id => document.getElementById(id);
   const bin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  // Unpack exact 3D height grid (identical to the flood simulator).
   const Hh = new Uint16Array(W * H);
   {
     const orig = new Uint16Array(bin(M.H).buffer);
@@ -18,16 +18,14 @@
       const extra = new Uint16Array(bin(west.H).buffer);
       Hh.set(extra.subarray(0, pad * W));
       for (let j = 0; j < M.h; j++) Hh.set(extra.subarray(pad * (W + j), pad * (W + j + 1)), (pad + j) * W);
-      M.x0 -= pad * C;
-      M.z0 -= pad * C;
+      M.x0 -= pad * C; M.z0 -= pad * C;
     }
   }
   const X = M.cx, Xh = new Uint16Array(bin(X.H).buffer);
   const inC = (x, z, m) => x > M.x0 + m && z > M.z0 + m && x < M.x0 + W * C - m && z < M.z0 + H * C - m;
   const ht = (x, z) => {
     let a = (x - M.x0) / C - 0.5, b = (z - M.z0) / C - 0.5;
-    a = Math.max(0, Math.min(W - 1.001, a));
-    b = Math.max(0, Math.min(H - 1.001, b));
+    a = Math.max(0, Math.min(W - 1.001, a)); b = Math.max(0, Math.min(H - 1.001, b));
     const i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * W + i;
     return ((Hh[k] * (1 - u) + Hh[k + 1] * u) * (1 - v) + (Hh[k + W] * (1 - u) + Hh[k + W + 1] * u) * v) / 50;
   };
@@ -38,7 +36,6 @@
     return Xh[j * X.w + i] / 10;
   };
 
-  // Three.js scene, renderer, camera, MapControls.
   const R = new THREE.WebGLRenderer({ antialias: true });
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   R.setSize(window.innerWidth, window.innerHeight);
@@ -47,56 +44,41 @@
   const sc = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 3, 36000);
   const ct = new THREE.MapControls(cam, R.domElement);
-  ct.enableDamping = true;
-  ct.dampingFactor = 0.1;
-  ct.maxPolarAngle = Math.PI * 0.485;
-  ct.minDistance = 45;
-  ct.maxDistance = 12000;
-  ct.screenSpacePanning = false;
+  ct.enableDamping = true; ct.dampingFactor = 0.1; ct.maxPolarAngle = Math.PI * 0.485;
+  ct.minDistance = 45; ct.maxDistance = 12000; ct.screenSpacePanning = false;
 
-  // Bright clear afternoon lighting.
   const sunDir = new THREE.Vector3(-0.42, 0.72, 0.55).normalize();
   sc.add(new THREE.HemisphereLight(0xd9ecff, 0x3b453a, 0.56));
   const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.65);
   dirLight.position.copy(sunDir).multiplyScalar(3000);
   sc.add(dirLight);
 
-  // Sky dome.
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(26000, 28, 18),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
-      uniforms: {
-        zenith: { value: new THREE.Color(0x4b7fa1) },
-        horizon: { value: new THREE.Color(0xcbdbe0) },
-        nadir: { value: new THREE.Color(0x1b2d30) }
-      },
+      uniforms: { zenith: { value: new THREE.Color(0x4b7fa1) }, horizon: { value: new THREE.Color(0xcbdbe0) }, nadir: { value: new THREE.Color(0x1b2d30) } },
       vertexShader: `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `uniform vec3 zenith,horizon,nadir;varying vec3 vD;
       void main(){float y=vD.y;vec3 c=y>=0.?mix(horizon,zenith,pow(clamp(y,0.,1.),.6)):mix(horizon,nadir,smoothstep(0.,-.25,y));gl_FragColor=vec4(c,1.);}`
     })
   );
-  skyDome.frustumCulled = false;
-  skyDome.renderOrder = -10;
-  sc.add(skyDome);
+  skyDome.frustumCulled = false; skyDome.renderOrder = -10; sc.add(skyDome);
 
-  // Core 6 m terrain mesh + backdrop (keeps US-101 and Marinwood grounded seamlessly).
+  // Wildfire GPU texture overlay shared by core terrain, backdrop, and sharp photo tiles.
+  const F_COLS = window.EvacFire.COLS, F_ROWS = window.EvacFire.ROWS;
+  const fireRgba = new Uint8Array(F_COLS * F_ROWS * 4);
+  const fireTex = new THREE.DataTexture(fireRgba, F_COLS, F_ROWS, THREE.RGBAFormat);
+  fireTex.minFilter = fireTex.magFilter = THREE.LinearFilter;
+  fireTex.needsUpdate = true;
+
   const pos = new Float32Array(W * H * 3), uv = new Float32Array(W * H * 2), ix = new Uint32Array((W - 1) * (H - 1) * 6);
-  for (let j = 0, k = 0; j < H; j++) {
-    for (let i = 0; i < W; i++, k++) {
-      pos[k * 3] = M.x0 + (i + 0.5) * C;
-      pos[k * 3 + 1] = Hh[k] / 50;
-      pos[k * 3 + 2] = M.z0 + (j + 0.5) * C;
-      uv[k * 2] = (i + 0.5) / W;
-      uv[k * 2 + 1] = 1 - (j + 0.5) / H;
-    }
+  for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k++) {
+    pos[k * 3] = M.x0 + (i + 0.5) * C; pos[k * 3 + 1] = Hh[k] / 50; pos[k * 3 + 2] = M.z0 + (j + 0.5) * C;
+    uv[k * 2] = (i + 0.5) / W; uv[k * 2 + 1] = 1 - (j + 0.5) / H;
   }
-  for (let j = 0, n = 0; j < H - 1; j++) {
-    for (let i = 0; i < W - 1; i++) {
-      const a = j * W + i;
-      ix.set([a, a + W, a + 1, a + 1, a + W, a + W + 1], n);
-      n += 6;
-    }
+  for (let j = 0, n = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
+    const a = j * W + i; ix.set([a, a + W, a + 1, a + 1, a + W, a + W + 1], n); n += 6;
   }
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -104,15 +86,16 @@
   tg.setIndex(new THREE.BufferAttribute(ix, 1));
   tg.computeVertexNormals();
 
-  const satTex = new THREE.TextureLoader().load(M.sat);
-  satTex.anisotropy = 8;
+  const satTex = new THREE.TextureLoader().load(M.sat); satTex.anisotropy = 8;
   const TF = () => ({ value: new THREE.Vector4(1, 1, 0, 0) });
   const U = {
     sat: { value: satTex },
     tf: TF(),
-    md: { value: 1 }, // 1 = Satellite, 4 = Relief
+    md: { value: 1 },
     sunDir: { value: sunDir.clone() },
-    fogColor: { value: new THREE.Color(0xcbdbe0) }
+    fogColor: { value: new THREE.Color(0xcbdbe0) },
+    fireMap: { value: fireTex },
+    fireBounds: { value: new THREE.Vector4(window.EvacFire.X0, window.EvacFire.Z0, 1 / (F_COLS * window.EvacFire.CELL), 1 / (F_ROWS * window.EvacFire.CELL)) }
   };
   if (west) {
     U.outer = { value: new THREE.TextureLoader().load('/shared/headwaters.webp') };
@@ -124,13 +107,11 @@
     vertexShader: `varying vec3 p,n;varying vec2 u;varying float d;
     void main(){p=position;n=normal;u=uv;vec4 v=modelViewMatrix*vec4(position,1.);d=-v.z;gl_Position=projectionMatrix*v;}`,
     fragmentShader: `#ifdef HEADWATERS
-    uniform sampler2D outer;
-    uniform vec3 coreUV;
+    uniform sampler2D outer;uniform vec3 coreUV;
     #endif
-    uniform sampler2D sat;uniform vec4 tf;uniform float md;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
+    uniform sampler2D sat,fireMap;uniform vec4 tf,fireBounds;uniform float md;uniform vec3 sunDir,fogColor;varying vec3 p,n;varying vec2 u;varying float d;
     void main(){
-      vec3 m=normalize(n),sd=normalize(sunDir);
-      float l=mix(.65,clamp(dot(m,sd),0.,1.),1.);
+      vec3 m=normalize(n),sd=normalize(sunDir);float l=mix(.65,clamp(dot(m,sd),0.,1.),1.);
       #ifdef HEADWATERS
       vec2 local=u*coreUV.xy-vec2(coreUV.z,0.);
       float inside=smoothstep(0.,.004,min(local.x,1.-local.y));
@@ -142,10 +123,15 @@
       if(md>3.5){
         float tone=dot(photo,vec3(.26,.6,.14));
         vec3 grass=mix(vec3(.29,.42,.33),vec3(.78,.75,.51),smoothstep(.09,.76,tone));
-        float shade=smoothstep(-.2,.75,dot(m,sd));
-        c=mix(vec3(.13,.23,.22),grass,shade*.85+.15);
-      } else {
-        c=photo*(.76+.42*l);
+        c=mix(vec3(.13,.23,.22),grass,smoothstep(-.2,.75,dot(m,sd))*.85+.15);
+      } else c=photo*(.76+.42*l);
+      vec2 fuv=(p.xz-fireBounds.xy)*fireBounds.zw;
+      if(fuv.x>=0.&&fuv.x<=1.&&fuv.y>=0.&&fuv.y<=1.){
+        vec3 fm=texture2D(fireMap,fuv).rgb;
+        c=mix(c,vec3(.10,.085,.075),fm.g*.82);
+        c=mix(c,vec3(.96,.38,.08),smoothstep(.05,.65,fm.b)*.28*(1.-fm.r));
+        vec3 flameCol=mix(vec3(1.,.24,.04),vec3(1.,.90,.28),smoothstep(.35,.95,fm.r));
+        c=mix(c,flameCol,clamp(fm.r*1.1,0.,1.));
       }
       float haze=smoothstep(7500.,23000.,d)*.42;
       gl_FragColor=vec4(mix(c,fogColor,haze),1.);
@@ -155,37 +141,31 @@
   const terrainMesh = new THREE.Mesh(tg, terrainMat);
   sc.add(terrainMesh);
 
-  // Surrounding terrain backdrop (always rendered so US-101 & eastern Marinwood sit on solid hills).
+  let backdropMesh = null;
   {
     const w = X.w, h = X.h;
     const bp = new Float32Array(w * h * 3), bu = new Float32Array(w * h * 2), bid = new Uint32Array((w - 1) * (h - 1) * 6);
-    for (let j = 0, k = 0; j < h; j++) {
-      for (let i = 0; i < w; i++, k++) {
-        const x = X.x0 + (i + 0.5) * X.c, z = X.z0 + (j + 0.5) * X.c;
-        bp[k * 3] = x; bp[k * 3 + 1] = Xh[k] / 10 - (inC(x, z, 40) ? 55 : 0); bp[k * 3 + 2] = z;
-        bu[k * 2] = (i + 0.5) / w; bu[k * 2 + 1] = 1 - (j + 0.5) / h;
-      }
+    for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+      const x = X.x0 + (i + 0.5) * X.c, z = X.z0 + (j + 0.5) * X.c;
+      bp[k * 3] = x; bp[k * 3 + 1] = Xh[k] / 10 - (inC(x, z, 40) ? 55 : 0); bp[k * 3 + 2] = z;
+      bu[k * 2] = (i + 0.5) / w; bu[k * 2 + 1] = 1 - (j + 0.5) / h;
     }
-    for (let j = 0, n = 0; j < h - 1; j++) {
-      for (let i = 0; i < w - 1; i++) {
-        const a = j * w + i;
-        bid.set([a, a + w, a + 1, a + 1, a + w, a + w + 1], n);
-        n += 6;
-      }
+    for (let j = 0, n = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+      const a = j * w + i; bid.set([a, a + w, a + 1, a + 1, a + w, a + w + 1], n); n += 6;
     }
     const bg = new THREE.BufferGeometry();
     bg.setAttribute('position', new THREE.BufferAttribute(bp, 3));
     bg.setAttribute('uv', new THREE.BufferAttribute(bu, 2));
     bg.setIndex(new THREE.BufferAttribute(bid, 1));
     bg.computeVertexNormals();
-    const bm = terrainMat.clone();
-    bm.defines = {};
-    bm.uniforms = { sat: { value: new THREE.TextureLoader().load(X.sat) }, tf: TF(), md: U.md, sunDir: U.sunDir, fogColor: U.fogColor };
+    const bm = terrainMat.clone(); bm.defines = {};
+    bm.uniforms = { ...U, sat: { value: new THREE.TextureLoader().load(X.sat) }, tf: TF() };
     bm.polygonOffset = true; bm.polygonOffsetFactor = 4; bm.polygonOffsetUnits = 4;
-    sc.add(new THREE.Mesh(bg, bm));
+    backdropMesh = new THREE.Mesh(bg, bm);
+    sc.add(backdropMesh);
   }
 
-  // Sharp 288 m aerial photo tiles near the camera (reused read-only from /shared/photo/lv/).
+  // Sharp aerial tiles.
   const PT = 48 * C, PX = Math.ceil((W - 1) / 48), PY = Math.ceil((H - 1) / 48);
   const tiles = new Map(), TL = new THREE.TextureLoader(), V4 = new THREE.Vector3();
   let tq = 0, tb = 0, PH = null;
@@ -194,8 +174,7 @@
     const w = Math.min(48, W - 1 - i * 48), h = Math.min(48, H - 1 - j * 48);
     const q = new Uint32Array(w * h * 6);
     for (let b = 0, n = 0; b < h; b++) for (let a = 0; a < w; a++) {
-      const k = (j * 48 + b) * W + i * 48 + a;
-      q.set([k, k + W, k + 1, k + 1, k + W, k + W + 1], n); n += 6;
+      const k = (j * 48 + b) * W + i * 48 + a; q.set([k, k + W, k + 1, k + 1, k + W, k + W + 1], n); n += 6;
     }
     const g = new THREE.BufferGeometry();
     for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, tg.attributes[k]);
@@ -231,11 +210,10 @@
     }
   }
 
-  // Real 3D buildings + measured roofs from /shared/roofs.bin.
+  // Buildings + roofs.bin.
   let homesMesh = null;
   function blockShape(b, h) {
-    let lo = 1e9;
-    for (let i = 0; i < b.length; i += 2) lo = Math.min(lo, ht(b[i], b[i + 1]));
+    let lo = 1e9; for (let i = 0; i < b.length; i += 2) lo = Math.min(lo, ht(b[i], b[i + 1]));
     const y0 = lo - 0.5, y1 = lo + h, n = b.length / 2, v = [], m = [];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, ax = b[i * 2], az = b[i * 2 + 1], bx = b[j * 2], bz = b[j * 2 + 1];
@@ -254,7 +232,6 @@
   function isWestZoneBuild(b) {
     let x = 0, z = 0; const n = b.length / 2;
     for (let i = 0; i < b.length; i += 2) { x += b[i] / n; z += b[i + 1] / n; }
-    // Miller Creek Rd sits near x ~ 2140 on the north/west side of Marinwood.
     return x < 2145 && z > -750;
   }
   function buildHomes(shp) {
@@ -262,8 +239,7 @@
     const P = new Float32Array(N), Ccol = new Float32Array(N);
     let o = 0;
     shp.forEach((q, i) => {
-      const inZone = isWestZoneBuild(M.b[i]);
-      const base = inZone ? [1.0, 0.94, 0.80] : [0.64, 0.71, 0.75];
+      const base = isWestZoneBuild(M.b[i]) ? [1.0, 0.94, 0.80] : [0.64, 0.71, 0.75];
       const v = q[0], m = q[1], one = m.length * 3 === v.length;
       P.set(v, o);
       for (let j = 0; j < v.length; j++) Ccol[o++] = base[j % 3] * m[one ? (j / 3 | 0) : j];
@@ -275,26 +251,17 @@
     homesMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     sc.add(homesMesh);
   }
-  let shp = M.b.map(b => blockShape(b, 4.2));
-  buildHomes(shp);
+  let shp = M.b.map(b => blockShape(b, 4.2)); buildHomes(shp);
   fetch('/shared/roofs.bin').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
     if (!buf) return;
-    const d = new DataView(buf); let o = 4;
-    if (d.getUint32(0, true) !== M.b.length) return;
-    const L = [0.35, 0.86, 0.37];
-    const out = [];
+    const d = new DataView(buf); let o = 4; if (d.getUint32(0, true) !== M.b.length) return;
+    const L = [0.35, 0.86, 0.37], out = [];
     for (const b of M.b) {
-      const n = d.getUint16(o, true);
-      if (!n) { o += 2; out.push(null); continue; }
+      const n = d.getUint16(o, true); if (!n) { o += 2; out.push(null); continue; }
       const ax = d.getUint8(o + 2), F = k => d.getFloat32(o + 4 + 4 * k, true);
-      const x0 = F(0), z0 = F(1), co = Math.cos(F(2)), si = Math.sin(F(2)), cu = F(3), cv = F(4), base = F(5);
-      o += 28;
+      const x0 = F(0), z0 = F(1), co = Math.cos(F(2)), si = Math.sin(F(2)), cu = F(3), cv = F(4), base = F(5); o += 28;
       const Rl = [], on = new Set();
-      for (let k = 0; k < n; k++, o += 7) {
-        const q = [0, 1, 2, 3, 4, 5, 6].map(i => d.getUint8(o + i));
-        Rl.push(q);
-        for (let e = 0; e < q[2]; e++) on.add(q[0] * 256 + q[1] + e);
-      }
+      for (let k = 0; k < n; k++, o += 7) { const q = [0, 1, 2, 3, 4, 5, 6].map(i => d.getUint8(o + i)); Rl.push(q); for (let e = 0; e < q[2]; e++) on.add(q[0] * 256 + q[1] + e); }
       let lo = 1e9; for (let i = 0; i < b.length; i += 2) lo = Math.min(lo, ht(b[i], b[i + 1])); lo -= 0.3;
       const v = [], m = [];
       const at = (i, j, y) => { const a = (ax ? j : i) * cu, e = (ax ? i : j) * cv; return [x0 + a * co - e * si, y, z0 - (a * si + e * co)]; };
@@ -307,8 +274,7 @@
         const w = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
         const t = (w[1] < 0 ? -1 : 1) / (Math.hypot(...w) || 1);
         quad(A, B, Cc, D, Math.min(1.06, 0.42 + 0.62 * Math.max(0, w[0] * t * L[0] + w[1] * t * L[1] + w[2] * t * L[2])));
-        if (!on.has(j * 256 + i - 1)) wall(A, D);
-        if (!on.has(j * 256 + i + l)) wall(B, Cc);
+        if (!on.has(j * 256 + i - 1)) wall(A, D); if (!on.has(j * 256 + i + l)) wall(B, Cc);
         const mx = (P, Q, s) => P.map((val, idx) => val + (Q[idx] - val) * s);
         for (const [r, P, Q] of [[j - 1, A, B], [j + 1, D, Cc]]) {
           let st = -1;
@@ -321,88 +287,72 @@
       }
       out.push([v, m]);
     }
-    shp = shp.map((q, i) => out[i] || q);
-    buildHomes(shp);
+    shp = shp.map((q, i) => out[i] || q); buildHomes(shp);
   }).catch(() => {});
 
-  // Simple geometry merger for sculpted 3D vehicles (box parts with optional color tags).
-  function makeBox(cx, cy, cz, sx, sy, sz) {
-    const g = new THREE.BoxGeometry(sx, sy, sz);
-    g.translate(cx, cy, cz);
-    return g;
+  // 3D flames & drifting eastbound smoke particles.
+  const MAX_FLAMES = 320, MAX_SMOKE = 260;
+  function makePuffTex(inner, mid) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, inner); gr.addColorStop(0.45, mid); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
   }
+  const flamePos = new Float32Array(MAX_FLAMES * 3);
+  const flameGeo = new THREE.BufferGeometry();
+  flameGeo.setAttribute('position', new THREE.BufferAttribute(flamePos, 3));
+  flameGeo.setDrawRange(0, 0);
+  const flamePts = new THREE.Points(flameGeo, new THREE.PointsMaterial({
+    map: makePuffTex('rgba(255,240,120,0.95)', 'rgba(255,95,20,0.75)'),
+    size: 28, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  flamePts.frustumCulled = false; flamePts.renderOrder = 6; sc.add(flamePts);
+
+  const smokePos = new Float32Array(MAX_SMOKE * 3);
+  const smokeGeo = new THREE.BufferGeometry();
+  smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+  smokeGeo.setDrawRange(0, 0);
+  const smokePts = new THREE.Points(smokeGeo, new THREE.PointsMaterial({
+    map: makePuffTex('rgba(165,148,136,0.42)', 'rgba(92,86,82,0.20)'),
+    size: 135, transparent: true, depthWrite: false
+  }));
+  smokePts.frustumCulled = false; smokePts.renderOrder = 7; sc.add(smokePts);
+
+  // Sculpted 3D vehicles (same geometry & rich color set).
+  function makeBox(cx, cy, cz, sx, sy, sz) { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(cx, cy, cz); return g; }
   function mergeGeos(geos) {
-    let totalV = 0;
-    const nonIdx = geos.map(g => { const ng = g.index ? g.toNonIndexed() : g; totalV += ng.attributes.position.count; return ng; });
-    const pos = new Float32Array(totalV * 3), norm = new Float32Array(totalV * 3);
-    let o = 0;
-    for (const g of nonIdx) {
-      pos.set(g.attributes.position.array, o);
-      norm.set(g.attributes.normal.array, o);
-      o += g.attributes.position.array.length;
-    }
+    let totalV = 0; const nonIdx = geos.map(g => { const ng = g.index ? g.toNonIndexed() : g; totalV += ng.attributes.position.count; return ng; });
+    const pos = new Float32Array(totalV * 3), norm = new Float32Array(totalV * 3); let o = 0;
+    for (const g of nonIdx) { pos.set(g.attributes.position.array, o); norm.set(g.attributes.normal.array, o); o += g.attributes.position.array.length; }
     const out = new THREE.BufferGeometry();
     out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
     return out;
   }
-
-  // Sculpted 3D vehicle geometries (forward is +Z, rear is -Z).
-  const sedanBodyGeo = mergeGeos([
-    makeBox(0, 0.72, 0, 1.9, 0.65, 4.75),       // chassis / hood / trunk
-    makeBox(0, 1.24, -0.25, 1.66, 0.56, 2.25)   // cabin roof
-  ]);
+  const sedanBodyGeo = mergeGeos([makeBox(0, 0.72, 0, 1.9, 0.65, 4.75), makeBox(0, 1.24, -0.25, 1.66, 0.56, 2.25)]);
   const sedanTrimGeo = mergeGeos([
-    makeBox(0, 1.19, -0.25, 1.72, 0.38, 1.92),  // tinted windows
-    makeBox(-0.88, 0.38, 1.38, 0.28, 0.66, 0.68),
-    makeBox(0.88, 0.38, 1.38, 0.28, 0.66, 0.68),
-    makeBox(-0.88, 0.38, -1.35, 0.28, 0.66, 0.68),
-    makeBox(0.88, 0.38, -1.35, 0.28, 0.66, 0.68)
+    makeBox(0, 1.19, -0.25, 1.72, 0.38, 1.92),
+    makeBox(-0.88, 0.38, 1.38, 0.28, 0.66, 0.68), makeBox(0.88, 0.38, 1.38, 0.28, 0.66, 0.68),
+    makeBox(-0.88, 0.38, -1.35, 0.28, 0.66, 0.68), makeBox(0.88, 0.38, -1.35, 0.28, 0.66, 0.68)
   ]);
-  const suvBodyGeo = mergeGeos([
-    makeBox(0, 0.88, 0, 2.08, 0.82, 5.2),
-    makeBox(0, 1.56, -0.45, 1.88, 0.68, 3.05)
-  ]);
+  const suvBodyGeo = mergeGeos([makeBox(0, 0.88, 0, 2.08, 0.82, 5.2), makeBox(0, 1.56, -0.45, 1.88, 0.68, 3.05)]);
   const suvTrimGeo = mergeGeos([
     makeBox(0, 1.52, -0.45, 1.94, 0.44, 2.72),
-    makeBox(-0.96, 0.44, 1.58, 0.32, 0.78, 0.76),
-    makeBox(0.96, 0.44, 1.58, 0.32, 0.78, 0.76),
-    makeBox(-0.96, 0.44, -1.55, 0.32, 0.78, 0.76),
-    makeBox(0.96, 0.44, -1.55, 0.32, 0.78, 0.76)
+    makeBox(-0.96, 0.44, 1.58, 0.32, 0.78, 0.76), makeBox(0.96, 0.44, 1.58, 0.32, 0.78, 0.76),
+    makeBox(-0.96, 0.44, -1.55, 0.32, 0.78, 0.76), makeBox(0.96, 0.44, -1.55, 0.32, 0.78, 0.76)
   ]);
-  const brakeGeo = mergeGeos([
-    makeBox(-0.62, 0.88, -2.56, 0.56, 0.26, 0.24),
-    makeBox(0.62, 0.88, -2.56, 0.56, 0.26, 0.24)
-  ]);
-
-  // Fire Engine (9.6 m long): crimson cab/body + white stripe & ladder rack + dark trim + flashing lightbars!
-  const fireBodyGeo = mergeGeos([
-    makeBox(0, 1.55, 2.85, 2.55, 2.25, 3.35),   // front cab
-    makeBox(0, 1.48, -1.75, 2.6, 2.05, 5.9)     // rear pump/hose body
-  ]);
-  const fireWhiteGeo = mergeGeos([
-    makeBox(0, 1.42, -0.25, 2.66, 0.34, 9.25),  // white reflective stripe
-    makeBox(0, 2.62, -1.85, 1.15, 0.18, 5.4)    // roof ladder rack
-  ]);
+  const brakeGeo = mergeGeos([makeBox(-0.62, 0.88, -2.56, 0.56, 0.26, 0.24), makeBox(0.62, 0.88, -2.56, 0.56, 0.26, 0.24)]);
+  const fireBodyGeo = mergeGeos([makeBox(0, 1.55, 2.85, 2.55, 2.25, 3.35), makeBox(0, 1.48, -1.75, 2.6, 2.05, 5.9)]);
+  const fireWhiteGeo = mergeGeos([makeBox(0, 1.42, -0.25, 2.66, 0.34, 9.25), makeBox(0, 2.62, -1.85, 1.15, 0.18, 5.4)]);
   const fireTrimGeo = mergeGeos([
-    makeBox(0, 2.05, 4.3, 2.32, 0.72, 0.55),    // windshield
-    makeBox(-1.24, 0.55, 2.8, 0.42, 0.95, 0.95),
-    makeBox(1.24, 0.55, 2.8, 0.42, 0.95, 0.95),
-    makeBox(-1.24, 0.55, -1.8, 0.42, 0.95, 0.95),
-    makeBox(1.24, 0.55, -1.8, 0.42, 0.95, 0.95),
-    makeBox(-1.24, 0.55, -3.1, 0.42, 0.95, 0.95),
-    makeBox(1.24, 0.55, -3.1, 0.42, 0.95, 0.95)
+    makeBox(0, 2.05, 4.3, 2.32, 0.72, 0.55),
+    makeBox(-1.24, 0.55, 2.8, 0.42, 0.95, 0.95), makeBox(1.24, 0.55, 2.8, 0.42, 0.95, 0.95),
+    makeBox(-1.24, 0.55, -1.8, 0.42, 0.95, 0.95), makeBox(1.24, 0.55, -1.8, 0.42, 0.95, 0.95),
+    makeBox(-1.24, 0.55, -3.1, 0.42, 0.95, 0.95), makeBox(1.24, 0.55, -3.1, 0.42, 0.95, 0.95)
   ]);
-  // Sheriff SUV (black & white + roof lightbar)
-  const shWhiteGeo = mergeGeos([
-    makeBox(0, 0.92, 0, 2.16, 0.85, 5.35),
-    makeBox(0, 1.62, -0.35, 1.92, 0.68, 2.95)
-  ]);
-  const shBlackGeo = mergeGeos([
-    makeBox(0, 0.92, 1.82, 2.2, 0.88, 1.72),
-    makeBox(0, 0.92, -1.82, 2.2, 0.88, 1.72),
-    makeBox(0, 1.56, -0.35, 1.98, 0.44, 2.62)
-  ]);
+  const shWhiteGeo = mergeGeos([makeBox(0, 0.92, 0, 2.16, 0.85, 5.35), makeBox(0, 1.62, -0.35, 1.92, 0.68, 2.95)]);
+  const shBlackGeo = mergeGeos([makeBox(0, 0.92, 1.82, 2.2, 0.88, 1.72), makeBox(0, 0.92, -1.82, 2.2, 0.88, 1.72), makeBox(0, 1.56, -0.35, 1.98, 0.44, 2.62)]);
   const barHalfGeo = makeBox(0, 0, 0, 0.85, 0.34, 0.46);
 
   const MAX_CIV = 2200, MAX_EMG = 40;
@@ -411,26 +361,19 @@
   const suvBody = new THREE.InstancedMesh(suvBodyGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAX_CIV);
   const suvTrim = new THREE.InstancedMesh(suvTrimGeo, new THREE.MeshLambertMaterial({ color: 0x1c2327 }), MAX_CIV);
   const brakeLights = new THREE.InstancedMesh(brakeGeo, new THREE.MeshBasicMaterial({ color: 0xff221c }), MAX_CIV);
-
   for (const im of [sedanBody, sedanTrim, suvBody, suvTrim, brakeLights]) {
     im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sc.add(im);
   }
   const CAR_COLORS = ['#dfe4e6', '#8d99a3', '#272f37', '#23538c', '#8f2924', '#2f5f44', '#c98624'].map(h => new THREE.Color(h));
 
-  // Glow halo texture for emergency beacons (high visibility even from whole-valley altitude!).
   function makeHaloTex(rgb) {
     const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d');
-    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-    gr.addColorStop(0, `rgba(255,255,255,1)`);
-    gr.addColorStop(0.28, `rgba(${rgb},0.95)`);
-    gr.addColorStop(0.65, `rgba(${rgb},0.32)`);
-    gr.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.28, `rgba(${rgb},0.95)`);
+    gr.addColorStop(0.65, `rgba(${rgb},0.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
   }
-  const redHaloTex = makeHaloTex('255,55,48');
-  const blueHaloTex = makeHaloTex('58,155,255');
+  const redHaloTex = makeHaloTex('255,55,48'), blueHaloTex = makeHaloTex('58,155,255');
   const emgPool = [];
   for (let i = 0; i < MAX_EMG; i++) {
     const g = new THREE.Group(); g.visible = false;
@@ -438,40 +381,38 @@
     isFireGroup.add(new THREE.Mesh(fireBodyGeo, new THREE.MeshLambertMaterial({ color: 0xe31d19 })));
     isFireGroup.add(new THREE.Mesh(fireWhiteGeo, new THREE.MeshLambertMaterial({ color: 0xf4f6f6 })));
     isFireGroup.add(new THREE.Mesh(fireTrimGeo, new THREE.MeshLambertMaterial({ color: 0x1a1f22 })));
-    const fBarL = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0xff221c }));
-    fBarL.position.set(-0.5, 2.86, 3.6);
-    const fBarR = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    fBarR.position.set(0.5, 2.86, 3.6);
+    const fBarL = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0xff221c })); fBarL.position.set(-0.5, 2.86, 3.6);
+    const fBarR = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })); fBarR.position.set(0.5, 2.86, 3.6);
     isFireGroup.add(fBarL, fBarR);
-
     const shGroup = new THREE.Group();
     shGroup.add(new THREE.Mesh(shWhiteGeo, new THREE.MeshLambertMaterial({ color: 0xf2f4f5 })));
     shGroup.add(new THREE.Mesh(shBlackGeo, new THREE.MeshLambertMaterial({ color: 0x181e22 })));
-    const sBarL = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0xff221c }));
-    sBarL.position.set(-0.46, 2.12, 0.25);
-    const sBarR = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0x2692ff }));
-    sBarR.position.set(0.46, 2.12, 0.25);
+    const sBarL = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0xff221c })); sBarL.position.set(-0.46, 2.12, 0.25);
+    const sBarR = new THREE.Mesh(barHalfGeo, new THREE.MeshBasicMaterial({ color: 0x2692ff })); sBarR.position.set(0.46, 2.12, 0.25);
     shGroup.add(sBarL, sBarR);
-
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: redHaloTex, depthTest: false, transparent: true, blending: THREE.AdditiveBlending }));
-    halo.position.set(0, 5.2, 0);
-    halo.renderOrder = 8;
-
+    halo.position.set(0, 5.2, 0); halo.renderOrder = 8;
     g.add(isFireGroup, shGroup, halo);
     g.userData = { isFireGroup, shGroup, fBarL, fBarR, sBarL, sBarR, halo };
-    emgPool.push(g);
-    sc.add(g);
+    emgPool.push(g); sc.add(g);
   }
 
-  // Labels sprite builder
+  // Pulsing ground rings for active jams & closed gate.
+  const MAX_JAMS = 6;
+  const jamRings = [];
+  for (let i = 0; i < MAX_JAMS; i++) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(24, 38, 28), new THREE.MeshBasicMaterial({ color: 0xff3830, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 5;
+    sc.add(ring); jamRings.push(ring);
+  }
+  const gateRings = [];
+
   function makeLabel(text, kind) {
-    const k = document.createElement('canvas');
-    const g = k.getContext('2d');
+    const k = document.createElement('canvas'), g = k.getContext('2d');
     const fs = kind === 'area' ? 30 : kind === 'hwy' ? 28 : 24;
     const F = `${kind === 'area' || kind === 'hwy' ? 700 : 600} ${fs}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;
     g.font = F;
-    const w = Math.ceil(g.measureText(text).width) + 28, h = fs + 18;
-    k.width = w; k.height = h;
+    const w = Math.ceil(g.measureText(text).width) + 28, h = fs + 18; k.width = w; k.height = h;
     g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 7; g.strokeStyle = 'rgba(8,18,21,0.9)'; g.lineJoin = 'round';
     g.strokeText(text, w / 2, h / 2 + 1);
@@ -479,41 +420,57 @@
     g.fillText(text, w / 2, h / 2 + 1);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(k), sizeAttenuation: false, depthTest: false, transparent: true }));
     sp.material.map.minFilter = THREE.LinearFilter;
-    sp.scale.set(0.024 * (w / h), 0.024, 1);
-    sp.renderOrder = 7;
-    sp.userData = { kind, text };
+    sp.scale.set(0.024 * (w / h), 0.024, 1); sp.renderOrder = 7; sp.userData = { kind, text };
     return sp;
   }
 
-  // State & network references.
-  let network = null, sim = null;
-  let running = false, speedMult = 15, lastFrame = 0, simAcc = 0, lastRoadTint = 0;
-  let roadMesh = null, connRibbon = null;
-  const gateArms = [];
-  const signalHeads = [];
-  const labelSprites = [];
-  const vehBuf = [];
-  const dummy = new THREE.Object3D();
-  dummy.rotation.order = 'YXZ';
+  // Runtime state.
+  let network = null, sim = null, fire = null;
+  let running = false, speedMult = 15, lastFrame = 0, simAcc = 0, lastRoadTint = 0, lastFireTexVer = -1, lastHotspotCheck = 0;
+  let fireDropMode = false, distMode = 'exit', forecastData = null, prevForecastData = null, forecastTimer = null;
+  let roadMesh = null, jamMesh = null, connRibbon = null;
+  let activeHotspots = [];
+  let hoveredEntity = null, pinnedInspect = false;
+  let emgScreenBuf = [];
+  const gateArms = [], signalHeads = [], labelSprites = [], vehBuf = [], jamPinEls = [];
+  const raycaster = new THREE.Raycaster();
+  const dummy = new THREE.Object3D(); dummy.rotation.order = 'YXZ';
 
   const cfg = {
-    gateOpen: false,
-    occupancyPct: 75,
-    staggerMin: 30,
-    carsPerHome: 1.5,
-    westOpen: false,
-    highwayJam: 'normal',
-    emergencyMode: 'light',
-    seed: 2026
+    gateOpen: false, occupancyPct: 75, staggerMin: 30, carsPerHome: 1.5,
+    westOpen: false, highwayJam: 'normal', emergencyMode: 'light', windMph: 8, seed: 2026
   };
+
+  // Pre-build 6 reusable jam hotspot pin elements.
+  for (let i = 0; i < MAX_JAMS; i++) {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'jamPin'; el.hidden = true;
+    el.addEventListener('pointerenter', () => {
+      if (activeHotspots[i] && !pinnedInspect) {
+        hoveredEntity = { type: 'hotspot', data: activeHotspots[i] };
+        const r = el.getBoundingClientRect();
+        showInspect(r.left + r.width / 2, r.top, hoveredEntity, false);
+      }
+    });
+    el.addEventListener('pointerleave', () => { if (!pinnedInspect) hideInspect(); });
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const h = activeHotspots[i];
+      if (!h) return;
+      if (window.innerWidth <= 760) {
+        pinnedInspect = true;
+        showInspect(0, 0, { type: 'hotspot', data: h }, true);
+      }
+      go([h.x - 90, gh(h.x, h.z) + 250, h.z + 290], [h.x, gh(h.x, h.z), h.z], 850);
+    });
+    $('jamPins').append(el);
+    jamPinEls.push(el);
+  }
 
   function buildRoadGeometry(edges, lift, widthOf) {
     const v = [], c = [], idx = [], edgeVertRange = [];
     for (let ei = 0; ei < edges.length; ei++) {
-      const e = edges[ei];
-      const hw = widthOf(e) * 0.5;
-      const p = e.pts;
-      const startV = v.length / 3;
+      const e = edges[ei], hw = widthOf(e) * 0.5, p = e.pts, startV = v.length / 3;
       for (let i = 0; i < p.length - 2; i += 2) {
         const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3];
         const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
@@ -534,119 +491,165 @@
   }
 
   function build3DNetwork(net) {
-    // Non-connector roads
     const normalEdges = net.edges.filter(e => !e.isConnector);
     const { geo, edgeVertRange } = buildRoadGeometry(normalEdges, 1.0, e =>
       e.hw === 'motorway' ? 14 : e.hw === 'secondary' ? 9.5 : e.hw === 'tertiary' ? 8 : e.hw === 'motorway_link' ? 6.5 : 5.2
     );
-    roadMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }));
-    roadMesh.userData = { normalEdges, edgeVertRange };
-    roadMesh.renderOrder = 1;
-    sc.add(roadMesh);
+    roadMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }));
+    roadMesh.userData = { normalEdges, edgeVertRange }; roadMesh.renderOrder = 1; sc.add(roadMesh);
 
-    // Narrow Idylberry connector highlight ribbon
+    // Bold glowing congestion overlay ribbon (1.65x width, only drawn on jammed/slow edges!).
+    jamMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false }));
+    jamMesh.renderOrder = 2.5; sc.add(jamMesh);
+
     const connEdges = net.edges.filter(e => e.isConnector);
-    const cg = buildRoadGeometry(connEdges, 1.35, () => 6.4).geo;
-    connRibbon = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xff5b52, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false }));
-    connRibbon.renderOrder = 2;
-    sc.add(connRibbon);
+    connRibbon = new THREE.Mesh(buildRoadGeometry(connEdges, 1.35, () => 7.2).geo, new THREE.MeshBasicMaterial({ color: 0xff5b52, side: THREE.DoubleSide, transparent: true, opacity: 0.94, depthWrite: false }));
+    connRibbon.renderOrder = 3; sc.add(connRibbon);
 
-    // Dashed teal line marking Miller Creek Rd boundary
     const bp = [];
-    for (let i = 0; i < net.boundary.length; i += 2) {
-      const x = net.boundary[i], z = net.boundary[i + 1];
-      bp.push(x, gh(x, z) + 2.2, z);
-    }
-    const bGeo = new THREE.BufferGeometry();
-    bGeo.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+    for (let i = 0; i < net.boundary.length; i += 2) bp.push(net.boundary[i], gh(net.boundary[i], net.boundary[i + 1]) + 2.2, net.boundary[i + 1]);
+    const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
     const bLine = new THREE.Line(bGeo, new THREE.LineDashedMaterial({ color: 0x72e0cf, dashSize: 28, gapSize: 18 }));
-    bLine.computeLineDistances();
-    bLine.renderOrder = 3;
-    sc.add(bLine);
+    bLine.computeLineDistances(); bLine.renderOrder = 3; sc.add(bLine);
 
-    // 3D Barricade Gate Posts & hinged striped barrier arms at Mt Lassen & Huckleberry pinch points.
     const postMat = new THREE.MeshLambertMaterial({ color: 0xffc83b });
     const armMat = new THREE.MeshBasicMaterial({ color: 0xff4940 });
     for (const gp of net.meta.gatePosts) {
-      const [gx, gz] = gp.pos;
-      const gy = gh(gx, gz);
-      const grp = new THREE.Group();
-      grp.position.set(gx, gy, gz);
-      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.8, 8), postMat);
-      postL.position.set(0, 1.9, -4.2);
-      const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.8, 8), postMat);
-      postR.position.set(0, 1.9, 4.2);
-      const pivot = new THREE.Group();
-      pivot.position.set(0, 2.3, -4.2);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.48, 8.4), armMat);
-      arm.position.set(0, 0, 4.2);
-      pivot.add(arm);
-      grp.add(postL, postR, pivot);
-      sc.add(grp);
+      const [gx, gz] = gp.pos, gy = gh(gx, gz);
+      const grp = new THREE.Group(); grp.position.set(gx, gy, gz);
+      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.8, 8), postMat); postL.position.set(0, 1.9, -4.2);
+      const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.8, 8), postMat); postR.position.set(0, 1.9, 4.2);
+      const pivot = new THREE.Group(); pivot.position.set(0, 2.3, -4.2);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.48, 8.4), armMat); arm.position.set(0, 0, 4.2);
+      pivot.add(arm); grp.add(postL, postR, pivot); sc.add(grp);
       gateArms.push({ pivot, arm });
+
+      const gRing = new THREE.Mesh(new THREE.RingGeometry(12, 20, 24), new THREE.MeshBasicMaterial({ color: 0xff473e, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+      gRing.rotation.x = -Math.PI / 2; gRing.position.set(gx, gy + 1.8, gz); gRing.renderOrder = 4;
+      sc.add(gRing); gateRings.push(gRing);
     }
 
-    // 3D Live Traffic Light Poles & glowing lens heads at each signal cluster.
     const poleMat = new THREE.MeshLambertMaterial({ color: 0x2a3338 });
     for (const scInfo of net.meta.signalClusters) {
-      const gy = gh(scInfo.x, scInfo.z);
-      const g = new THREE.Group();
-      g.position.set(scInfo.x, gy, scInfo.z);
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 13, 8), poleMat);
-      mast.position.set(0, 6.5, 0);
-      const armEW = new THREE.Mesh(new THREE.BoxGeometry(10, 0.5, 0.5), poleMat);
-      armEW.position.set(0, 12.2, 0);
-      const armNS = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 10), poleMat);
-      armNS.position.set(0, 12.2, 0);
-      const ewMat = new THREE.MeshBasicMaterial({ color: 0x26e37d });
-      const nsMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
-      const preMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const headEW = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), ewMat);
-      headEW.position.set(4.5, 11.4, 0);
-      const headEW2 = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), ewMat);
-      headEW2.position.set(-4.5, 11.4, 0);
-      const headNS = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 8), nsMat);
-      headNS.position.set(0, 11.4, 4.5);
-      const headNS2 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 8), nsMat);
-      headNS2.position.set(0, 11.4, -4.5);
-      const preBulb = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), preMat);
-      preBulb.position.set(0, 14.2, 0);
-      preBulb.visible = false;
-      g.add(mast, armEW, armNS, headEW, headEW2, headNS, headNS2, preBulb);
-      sc.add(g);
-      signalHeads.push({ sigGroup: scInfo.sigGroup, ewMat, nsMat, preBulb });
+      const gy = gh(scInfo.x, scInfo.z), g = new THREE.Group(); g.position.set(scInfo.x, gy, scInfo.z);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 13, 8), poleMat); mast.position.set(0, 6.5, 0);
+      const armEW = new THREE.Mesh(new THREE.BoxGeometry(10, 0.5, 0.5), poleMat); armEW.position.set(0, 12.2, 0);
+      const armNS = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 10), poleMat); armNS.position.set(0, 12.2, 0);
+      const ewMat = new THREE.MeshBasicMaterial({ color: 0x26e37d }), nsMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 }), preMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const headEW = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), ewMat); headEW.position.set(4.5, 11.4, 0);
+      const headEW2 = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), ewMat); headEW2.position.set(-4.5, 11.4, 0);
+      const headNS = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 8), nsMat); headNS.position.set(0, 11.4, 4.5);
+      const headNS2 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 8), nsMat); headNS2.position.set(0, 11.4, -4.5);
+      const preBulb = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), preMat); preBulb.position.set(0, 14.2, 0); preBulb.visible = false;
+      g.add(mast, armEW, armNS, headEW, headEW2, headNS, headNS2, preBulb); sc.add(g);
+      signalHeads.push({ sigGroup: scInfo.sigGroup, x: scInfo.x, y: gy + 11.5, z: scInfo.z, ewMat, nsMat, preBulb });
     }
 
-    // Floating crisp area / road labels.
     for (const lb of net.labels) {
       const sp = makeLabel(lb.text, lb.kind);
       sp.position.set(lb.x, gh(lb.x, lb.z) + (lb.kind === 'area' ? 58 : 26), lb.z);
-      sc.add(sp);
-      labelSprites.push(sp);
+      sc.add(sp); labelSprites.push(sp);
     }
   }
 
+  // Camera transitions & presets.
   let fl = null;
-  function go(eye, tgt, ms = 1100) {
-    fl = { a: cam.position.clone(), b: new THREE.Vector3(...eye), c: ct.target.clone(), d: new THREE.Vector3(...tgt), t: performance.now(), ms };
-  }
+  function go(eye, tgt, ms = 1000) { fl = { a: cam.position.clone(), b: new THREE.Vector3(...eye), c: ct.target.clone(), d: new THREE.Vector3(...tgt), t: performance.now(), ms }; }
   function preset(name, instant = false) {
     if (!network) return;
-    const p = network.meta.presets[name];
-    if (!p) return;
-    const [tx, tz] = p.target;
-    const ty = gh(tx, tz);
-    const [ox, oy, oz] = p.eyeOffset;
-    const scalePhone = window.innerWidth <= 760 && name === 'valley' ? 1.55 : 1;
-    const eye = [tx + ox * scalePhone, ty + oy * scalePhone, tz + oz * scalePhone];
-    if (instant) {
-      fl = null;
-      cam.position.set(...eye);
-      ct.target.set(tx, ty, tz);
-      ct.update();
-    } else go(eye, [tx, ty, tz], 950);
+    const p = network.meta.presets[name]; if (!p) return;
+    const [tx, tz] = p.target, ty = gh(tx, tz), [ox, oy, oz] = p.eyeOffset;
+    const sPhone = window.innerWidth <= 760 && name === 'valley' ? 1.55 : 1;
+    const eye = [tx + ox * sPhone, ty + oy * sPhone, tz + oz * sPhone];
+    if (instant) { fl = null; cam.position.set(...eye); ct.target.set(tx, ty, tz); ct.update(); }
+    else go(eye, [tx, ty, tz], 900);
   }
 
+  // Live evacuation time distribution card & SVG curve.
+  const fmtM = s => (s === null || s === undefined) ? '–' : `${(s / 60).toFixed(1)}m`;
+  function distCurvePath(dist, maxMin, W2, H2, L, Ri, T, B) {
+    if (!dist || !dist.bins || !dist.bins.length) return '';
+    const n = dist.bins.length;
+    const pts = dist.bins.map((y, i) => [
+      L + ((i / (n - 1)) * dist.maxMin / maxMin) * (W2 - L - Ri),
+      H2 - B - y * (H2 - T - B)
+    ]);
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const mx = (pts[i - 1][0] + pts[i][0]) / 2;
+      d += ` Q${pts[i - 1][0].toFixed(1)},${pts[i - 1][1].toFixed(1)} ${mx.toFixed(1)},${((pts[i - 1][1] + pts[i][1]) / 2).toFixed(1)}`;
+    }
+    const last = pts.at(-1);
+    d += ` L${last[0].toFixed(1)},${last[1].toFixed(1)}`;
+    return d;
+  }
+
+  function renderDistCard() {
+    if (!forecastData) return;
+    const cur = distMode === 'drive' ? forecastData.driveDist : forecastData.exitDist;
+    const prv = prevForecastData ? (distMode === 'drive' ? prevForecastData.driveDist : prevForecastData.exitDist) : null;
+    $('stLow').textContent = fmtM(cur.low);
+    $('stMed').textContent = fmtM(cur.median);
+    $('stMean').textContent = fmtM(cur.mean);
+    $('stP90').textContent = fmtM(cur.p90);
+    $('stHigh').textContent = fmtM(cur.high);
+    $('distPillSummary').textContent = cur.count ? `Med ${fmtM(cur.median)} · 90th ${fmtM(cur.p90)}` : '';
+
+    const W2 = 300, H2 = 96, L = 10, Ri = 10, T = 18, B = 20;
+    const maxMin = Math.max(15, cur.maxMin, prv ? prv.maxMin : 0);
+    const Xs = m => L + (m / maxMin) * (W2 - L - Ri);
+    const curve = distCurvePath(cur, maxMin, W2, H2, L, Ri, T, B);
+    const endX = Xs(cur.maxMin).toFixed(1), baseY = (H2 - B).toFixed(1);
+    const area = curve ? `${curve} L${endX},${baseY} L${L},${baseY} Z` : '';
+    const ghost = prv ? distCurvePath(prv, maxMin, W2, H2, L, Ri, T, B) : '';
+    const playX = (distMode === 'exit' && sim) ? Math.min(W2 - Ri, Xs(sim.getSummary().simTime / 60)) : null;
+
+    let ticks = '';
+    const step = maxMin <= 30 ? 10 : maxMin <= 70 ? 15 : 30;
+    for (let m = 0; m <= maxMin; m += step) {
+      ticks += `<text x="${Xs(m).toFixed(1)}" y="${H2 - 5}" text-anchor="${m === 0 ? 'start' : m === maxMin ? 'end' : 'middle'}" font-size="9.5" fill="#90a8a2">${m}m</text>`;
+    }
+    const medX = cur.median !== null ? Xs(cur.median / 60) : null;
+    const meanX = cur.mean !== null ? Xs(cur.mean / 60) : null;
+
+    $('distChart').innerHTML = `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Distribution of evacuation times">
+      <defs>
+        <linearGradient id="dGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#72e0cf" stop-opacity="0.46"/><stop offset="100%" stop-color="#72e0cf" stop-opacity="0.04"/></linearGradient>
+        <clipPath id="pClip"><rect x="0" y="0" width="${playX !== null ? playX.toFixed(1) : 0}" height="${H2}"/></clipPath>
+      </defs>
+      <line x1="${L}" x2="${W2 - Ri}" y1="${baseY}" y2="${baseY}" stroke="rgba(255,255,255,0.18)"/>
+      ${ghost ? `<path d="${ghost}" fill="none" stroke="rgba(255,155,130,0.65)" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
+      ${area ? `<path d="${area}" fill="url(#dGrad)"/>` : ''}
+      ${area && playX !== null && playX > L ? `<path d="${area}" fill="rgba(114,224,207,0.34)" clip-path="url(#pClip)"/>` : ''}
+      ${curve ? `<path d="${curve}" fill="none" stroke="#72e0cf" stroke-width="2.1"/>` : ''}
+      ${medX !== null && meanX !== null && Math.abs(meanX - medX) < 34
+        ? `<line x1="${medX.toFixed(1)}" x2="${medX.toFixed(1)}" y1="${T}" y2="${baseY}" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="2 2"/><text x="${(Math.min(medX, meanX) - 4).toFixed(1)}" y="11" text-anchor="end" font-size="9" font-weight="650" fill="#ffffff">${medX <= meanX ? 'Med' : 'Mean'}</text><line x1="${meanX.toFixed(1)}" x2="${meanX.toFixed(1)}" y1="${T + 2}" y2="${baseY}" stroke="#ffcf5c" stroke-width="1.4"/><text x="${(Math.max(medX, meanX) + 4).toFixed(1)}" y="11" text-anchor="start" font-size="9" font-weight="650" fill="#ffcf5c">${medX <= meanX ? 'Mean' : 'Med'}</text>`
+        : `${medX !== null ? `<line x1="${medX.toFixed(1)}" x2="${medX.toFixed(1)}" y1="${T}" y2="${baseY}" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="2 2"/><text x="${medX.toFixed(1)}" y="11" text-anchor="middle" font-size="9" font-weight="650" fill="#ffffff">Med</text>` : ''}${meanX !== null ? `<line x1="${meanX.toFixed(1)}" x2="${meanX.toFixed(1)}" y1="${T + 2}" y2="${baseY}" stroke="#ffcf5c" stroke-width="1.4"/><text x="${meanX.toFixed(1)}" y="11" text-anchor="middle" font-size="9" font-weight="650" fill="#ffcf5c">Mean</text>` : ''}`}
+      ${playX !== null && playX > L + 1 ? `<line x1="${playX.toFixed(1)}" x2="${playX.toFixed(1)}" y1="${T - 2}" y2="${baseY}" stroke="#ff6b2b" stroke-width="2"/>` : ''}
+      ${ticks}
+    </svg>`;
+
+    const fireNote = forecastData.fireBlockedEdges > 0 ? ` · ${forecastData.fireBlockedEdges} segs cut by end` : '';
+    const s = sim ? sim.getSummary() : null;
+    const prog = s && s.exited > 0 ? `${s.exited}/${s.totalCars} exited` : `Forecast for ${forecastData.totalCars.toLocaleString()} cars`;
+    $('distNote').textContent = `${prog}${fireNote}${ghost ? ' · dashed = prior' : ''}`;
+  }
+
+  function scheduleForecast(instant = false) {
+    if (!network) return;
+    if (forecastTimer) clearTimeout(forecastTimer);
+    $('distNote').textContent = 'Updating forecast...';
+    const run = () => {
+      if (forecastData) prevForecastData = forecastData;
+      const snap = fire && fire.isActive() ? fire.snapshot() : null;
+      forecastData = window.EvacSim.forecastDistribution(network, cfg, snap, gh, 18000);
+      renderDistCard();
+    };
+    if (instant) run();
+    else forecastTimer = setTimeout(run, 200);
+  }
+
+  // UI Sync helpers.
   function updateOccMeta() {
     if (!network) return;
     const hEst = Math.round(network.homes.length * cfg.occupancyPct / 100);
@@ -657,9 +660,7 @@
   function syncGateUI() {
     $('gateClosed').setAttribute('aria-pressed', String(!cfg.gateOpen));
     $('gateOpen').setAttribute('aria-pressed', String(cfg.gateOpen));
-    $('gateHint').textContent = cfg.gateOpen
-      ? 'Gate open (narrow, ~7 to 11 mph single file).'
-      : 'Gate closed. Upper valley routes via Lucas Valley Rd.';
+    $('gateHint').textContent = cfg.gateOpen ? 'Gate open (narrow, ~7 to 11 mph single file).' : 'Gate closed. Upper valley routes via Lucas Valley Rd.';
     const b = $('gateBadge');
     b.setAttribute('aria-pressed', String(cfg.gateOpen));
     b.textContent = window.innerWidth <= 760
@@ -669,13 +670,34 @@
     for (const g of gateArms) g.arm.material.color.setHex(cfg.gateOpen ? 0x36d7a8 : 0xff4940);
   }
 
+  function syncFireUI() {
+    const active = fire && fire.isActive();
+    $('clearFireBtn').hidden = !active;
+    const p = $('fireStats');
+    p.hidden = !active;
+    if (active) {
+      const st = fire.getStats(network.homes);
+      const blk = sim ? sim.getSummary().fireBlockedEdges : 0;
+      p.textContent = `${st.acresBurned} acres burned · ${blk} roads cut off · ${st.threatenedHomes} homes near fire · ${st.windMph} mph W wind`;
+    }
+  }
+
+  function setFireDropMode(on) {
+    fireDropMode = !!on;
+    $('dropFireBtn').setAttribute('aria-pressed', String(fireDropMode));
+    $('fireBanner').hidden = !fireDropMode;
+    document.body.classList.toggle('fireCursor', fireDropMode);
+  }
+
   function resetSim(keepRunning = false) {
-    sim = window.EvacSim.createSimulation(network, cfg);
+    if (fire) { fire.clear(); fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion(); }
+    sim = window.EvacSim.createSimulation(network, cfg, fire);
     running = keepRunning;
     $('playBtn').textContent = running ? 'Pause' : 'Play';
     simAcc = 0;
-    updateHud();
-    updateOccMeta();
+    activeHotspots = [];
+    updateHud(); updateOccMeta(); syncFireUI();
+    scheduleForecast(true);
   }
 
   function updateHud() {
@@ -691,72 +713,331 @@
     if (sim.isDone() && running) { running = false; $('playBtn').textContent = 'Play'; }
   }
 
+  // Update bold glowing jam overlay geometry for all congested/fire-blocked road segments.
+  function rebuildJamMesh(now) {
+    if (!sim || !roadMesh || !jamMesh) return;
+    const speeds = sim.getEdgeSpeeds();
+    const fb = sim.getFireBlocked();
+    const { normalEdges } = roadMesh.userData;
+    const v = [], c = [], idx = [];
+    const pulse = 0.78 + 0.22 * Math.sin(now * 0.006);
+    for (let i = 0; i < normalEdges.length; i++) {
+      const e = normalEdges[i];
+      const ratio = speeds[e.id] / e.vMax;
+      const isFireCut = fb[e.id] === 1;
+      if (!isFireCut && ratio >= 0.58) continue;
+      let r, g, b;
+      if (isFireCut) { r = 1.0; g = 0.36; b = 0.06; }
+      else if (ratio < 0.35) { r = 1.0 * pulse; g = 0.16; b = 0.12; }
+      else { r = 1.0; g = 0.72; b = 0.14; }
+      const hw = (e.hw === 'motorway' ? 11.5 : e.hw === 'secondary' ? 8.2 : 6.4);
+      const p = e.pts;
+      for (let k = 0; k < p.length - 2; k += 2) {
+        const ax = p[k], az = p[k + 1], bx = p[k + 2], bz = p[k + 3];
+        const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
+        const nx = -dz / l * hw, nz = dx / l * hw;
+        const ya = gh(ax, az) + 1.48, yb = gh(bx, bz) + 1.48;
+        const s = v.length / 3;
+        v.push(ax + nx, ya, az + nz, ax - nx, ya, az - nz, bx + nx, yb, bz + nz, bx - nx, yb, bz - nz);
+        for (let t = 0; t < 4; t++) c.push(r, g, b);
+        idx.push(s, s + 1, s + 2, s + 2, s + 1, s + 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    if (v.length) {
+      g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+      g.setIndex(idx);
+    }
+    jamMesh.geometry.dispose();
+    jamMesh.geometry = g;
+  }
+
+  function updateFireParticles(now) {
+    if (!fire || !fire.isActive()) {
+      flameGeo.setDrawRange(0, 0); smokeGeo.setDrawRange(0, 0); return;
+    }
+    const pts = fire.getFrontPoints(MAX_FLAMES);
+    const wind = fire.getWindMph();
+    const tSec = now * 0.001;
+    let nf = 0;
+    for (let i = 0; i < pts.length && nf < MAX_FLAMES; i++) {
+      const [fx, fz, heat] = pts[i];
+      const phase = ((i * 0.618 + tSec * 1.4) % 1);
+      flamePos[nf * 3] = fx + phase * wind * 0.8 + Math.sin(i * 3.1 + tSec * 5) * 3;
+      flamePos[nf * 3 + 1] = gh(fx, fz) + 4 + phase * (16 + heat * 22);
+      flamePos[nf * 3 + 2] = fz + Math.cos(i * 2.3 + tSec * 4) * 3;
+      nf++;
+    }
+    flameGeo.attributes.position.needsUpdate = true;
+    flameGeo.setDrawRange(0, nf);
+
+    const sPts = fire.getFrontPoints(60);
+    let ns = 0;
+    for (let i = 0; i < sPts.length && ns < MAX_SMOKE; i++) {
+      const [fx, fz] = sPts[i];
+      for (let p = 0; p < 4 && ns < MAX_SMOKE; p++) {
+        const age = ((i * 0.37 + p * 0.25 + tSec * 0.14) % 1);
+        const driftX = age * wind * 48; // blows EAST (+x) with westerly wind!
+        const driftZ = Math.sin(i * 1.7 + p * 2.1 + tSec * 0.3) * age * 42;
+        smokePos[ns * 3] = fx + driftX;
+        smokePos[ns * 3 + 1] = gh(fx + Math.min(200, driftX * 0.4), fz) + 18 + age * 145;
+        smokePos[ns * 3 + 2] = fz + driftZ;
+        ns++;
+      }
+    }
+    smokeGeo.attributes.position.needsUpdate = true;
+    smokeGeo.setDrawRange(0, ns);
+  }
+
+  // Hover & tap inspection engine.
+  function formatQueueLen(m) {
+    const ft = Math.round(m * 3.28084);
+    return ft >= 1320 ? `${(ft / 5280).toFixed(2)} mi` : `${ft} ft`;
+  }
+  function buildInspectHtml(ent) {
+    if (ent.type === 'hotspot') {
+      const h = ent.data;
+      const cls = h.severity === 'jam' ? '' : 'slow';
+      return `<h4><span>${esc(h.name)}</span><span class="badge ${cls}">${h.severity === 'jam' ? 'Heavy jam' : 'Slowdown'}</span></h4>
+        <p class="cause">${esc(h.cause)}</p>
+        <dl>
+          <dt>Vehicles queued</dt><dd>${h.totalCars} (${h.stoppedCars} stopped)</dd>
+          <dt>Average speed</dt><dd>${h.avgMph} mph</dd>
+          <dt>Queue length</dt><dd>${formatQueueLen(h.queueMeters)}</dd>
+          <dt>Longest wait</dt><dd>${(h.maxWaitSec / 60).toFixed(1)} min</dd>
+        </dl><p class="footHint">Click pin to zoom in</p>`;
+    }
+    if (ent.type === 'edge') {
+      const s = ent.data;
+      const badge = s.fireBlocked ? '<span class="badge fire">Fire cut off</span>'
+        : s.avgMph < 8 ? '<span class="badge">Stopped</span>'
+        : '<span class="badge slow">Slow</span>';
+      return `<h4><span>${esc(s.name)}</span>${badge}</h4>
+        <p class="cause">${s.fireBlocked ? 'Closed by active wildfire' : s.isConnector ? 'Narrow single-file gate (~7–11 mph)' : 'Congested road segment'}</p>
+        <dl>
+          <dt>Vehicles on segment</dt><dd>${s.totalCars} (${s.stoppedCars} stopped)</dd>
+          <dt>Average speed</dt><dd>${s.avgMph.toFixed(1)} mph</dd>
+          <dt>Longest wait</dt><dd>${(s.maxWaitSec / 60).toFixed(1)} min</dd>
+        </dl>`;
+    }
+    if (ent.type === 'signal') {
+      const s = ent.data;
+      const st = sim.getSignalStates()[s.sigGroup];
+      return `<h4><span>Stoplight</span><span class="badge ${st?.preempted ? 'emg' : 'ok'}">${st?.preempted ? 'Preempted' : 'Active'}</span></h4>
+        <p class="cause">${st?.preempted ? 'Held green for approaching emergency unit' : '4-state cycle (green, yellow, all-red, red)'}</p>
+        <dl>
+          <dt>Main road (E/W)</dt><dd>${st ? st.ewState.toUpperCase() : '–'}</dd>
+          <dt>Cross street (N/S)</dt><dd>${st ? st.nsState.toUpperCase() : '–'}</dd>
+        </dl>`;
+    }
+    if (ent.type === 'gate') {
+      const sum = sim.getSummary();
+      return `<h4><span>Idylberry gate</span><span class="badge ${cfg.gateOpen ? 'ok' : ''}">${cfg.gateOpen ? 'Open' : 'Closed'}</span></h4>
+        <p class="cause">Mt Lassen Dr to Huckleberry Rd past Juvenile Hall</p>
+        <dl>
+          <dt>Speed limit</dt><dd>${cfg.gateOpen ? '~7–11 mph single file' : 'Barricade closed'}</dd>
+          <dt>Cars crossed</dt><dd>${sum.connectorCrossings}</dd>
+          <dt>Avg gate speed</dt><dd>${(sum.connectorAvgMps * 2.23694).toFixed(1)} mph</dd>
+        </dl><p class="footHint">Click badge to ${cfg.gateOpen ? 'close' : 'open'}</p>`;
+    }
+    if (ent.type === 'emg') {
+      const v = ent.data;
+      return `<h4><span>${v.kind === 'fire' ? 'Fire Engine' : 'Sheriff SUV'} #${v.unitNum}</span><span class="badge emg">Inbound</span></h4>
+        <p class="cause">Heading to ${esc(v.targetLabel || 'Upper Lucas Valley')}</p>
+        <dl>
+          <dt>Speed</dt><dd>${(v.v * 2.23694).toFixed(1)} mph</dd>
+          <dt>Time en route</dt><dd>${(v.elapsedSec / 60).toFixed(1)} min</dd>
+        </dl>`;
+    }
+    if (ent.type === 'fire') {
+      const st = fire.getStats(network.homes);
+      const blk = sim.getSummary().fireBlockedEdges;
+      return `<h4><span>Active wildfire</span><span class="badge fire">Dry</span></h4>
+        <p class="cause">${st.windMph} mph westerly wind blowing east</p>
+        <dl>
+          <dt>Acres burned</dt><dd>${st.acresBurned}</dd>
+          <dt>Road segments cut</dt><dd>${blk}</dd>
+          <dt>Homes near fire</dt><dd>${st.threatenedHomes}</dd>
+        </dl>`;
+    }
+    return '';
+  }
+
+  function showInspect(sx, sy, ent, pinned = false) {
+    const tip = $('inspectTip');
+    const closeBtn = pinned ? '<button class="tipX" id="tipCloseBtn" type="button" aria-label="Close">×</button>' : '';
+    tip.innerHTML = buildInspectHtml(ent).replace('</h4>', closeBtn + '</h4>');
+    tip.classList.toggle('pinned', pinned);
+    tip.hidden = false;
+    if (pinned && $('tipCloseBtn')) $('tipCloseBtn').onclick = () => hideInspect(true);
+    if (window.innerWidth > 760) {
+      const tx = Math.max(326, Math.min(window.innerWidth - 252, sx + 16));
+      const ty = Math.max(70, Math.min(window.innerHeight - 200, sy - 16));
+      tip.style.left = Math.round(tx) + 'px';
+      tip.style.top = Math.round(ty) + 'px';
+    }
+  }
+  function hideInspect(force = false) {
+    if (pinnedInspect && !force) return;
+    pinnedInspect = false; hoveredEntity = null; $('inspectTip').hidden = true;
+  }
+
+  function proj2D(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(cam);
+    return { x: (v.x + 1) * 0.5 * window.innerWidth, y: (1 - v.y) * 0.5 * window.innerHeight, z: v.z };
+  }
+  function inspectAt(sx, sy) {
+    if (!sim || !network) return null;
+    // 1. Emergency vehicles
+    for (const e of emgScreenBuf) {
+      if (Math.hypot(e.sx - sx, e.sy - sy) <= 24) return { type: 'emg', data: e.v };
+    }
+    // 2. Stoplights
+    for (const sh of signalHeads) {
+      const p = proj2D(sh.x, sh.y, sh.z);
+      if (p.z < 1 && Math.hypot(p.x - sx, p.y - sy) <= 22) return { type: 'signal', data: sh };
+    }
+    // 3. Hotspots
+    for (const h of activeHotspots) {
+      const p = proj2D(h.x, gh(h.x, h.z) + 12, h.z);
+      if (p.z < 1 && Math.hypot(p.x - sx, p.y - sy) <= 32) return { type: 'hotspot', data: h };
+    }
+    // 4. Congested / fire-blocked road edges
+    const speeds = sim.getEdgeSpeeds(), fb = sim.getFireBlocked();
+    let bestE = null, bestD = 16;
+    for (const e of network.edges) {
+      if (!fb[e.id] && speeds[e.id] / e.vMax >= 0.58) continue;
+      const p = e.pts;
+      for (let i = 0; i < p.length - 2; i += 2) {
+        const a = proj2D(p[i], gh(p[i], p[i + 1]) + 1.5, p[i + 1]);
+        const b = proj2D(p[i + 2], gh(p[i + 2], p[i + 3]) + 1.5, p[i + 3]);
+        if (a.z > 1 || b.z > 1) continue;
+        const dx = b.x - a.x, dz = b.y - a.y, l2 = dx * dx + dz * dz;
+        const t = l2 > 1 ? Math.max(0, Math.min(1, ((sx - a.x) * dx + (sy - a.y) * dz) / l2)) : 0;
+        const d = Math.hypot(sx - (a.x + t * dx), sy - (a.y + t * dz));
+        if (d < bestD) { bestD = d; bestE = e.id; }
+      }
+    }
+    if (bestE !== null) return { type: 'edge', data: sim.getEdgeStats(bestE) };
+    // 5. Active fire on terrain
+    if (fire && fire.isActive()) {
+      const rect = R.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((sx - rect.left) / rect.width) * 2 - 1, -((sy - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, cam);
+      const hits = raycaster.intersectObject(terrainMesh, false);
+      if (hits.length && fire.dangerAt(hits[0].point.x, hits[0].point.z) >= 0.25) {
+        return { type: 'fire', data: {} };
+      }
+    }
+    return null;
+  }
+
+  R.domElement.addEventListener('pointermove', e => {
+    if (e.buttons || fireDropMode || pinnedInspect) return;
+    const hit = inspectAt(e.clientX, e.clientY);
+    if (hit) { hoveredEntity = hit; showInspect(e.clientX, e.clientY, hit, false); }
+    else hideInspect();
+  });
+  R.domElement.addEventListener('pointerleave', () => { if (!pinnedInspect) hideInspect(); });
+
+  let pDownXY = null;
+  R.domElement.addEventListener('pointerdown', e => { pDownXY = [e.clientX, e.clientY]; });
+  R.domElement.addEventListener('pointerup', e => {
+    if (!pDownXY) return;
+    const moved = Math.hypot(e.clientX - pDownXY[0], e.clientY - pDownXY[1]);
+    pDownXY = null;
+    if (moved > 8) return;
+    if (fireDropMode) {
+      const rect = R.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, cam);
+      const hits = raycaster.intersectObject(terrainMesh, false);
+      if (hits.length) {
+        dropFireAt(hits[0].point.x, hits[0].point.z);
+        setFireDropMode(false);
+      }
+      return;
+    }
+    if (window.innerWidth <= 760) {
+      const hit = inspectAt(e.clientX, e.clientY);
+      if (hit) { pinnedInspect = true; showInspect(e.clientX, e.clientY, hit, true); }
+      else hideInspect(true);
+    }
+  });
+
+  function dropFireAt(x, z) {
+    if (!fire || !sim) return;
+    fire.ignite(x, z, 38);
+    fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion();
+    sim.onFireChanged();
+    syncFireUI();
+    scheduleForecast(true);
+    if (!running) { running = true; $('playBtn').textContent = 'Pause'; }
+  }
+
+  // Main render & physics loop.
   const SIG_HEX = { green: 0x26e37d, yellow: 0xffd02b, red: 0xff3b30 };
   function updateScene(now) {
-    // Smooth gate arm raise/lower.
     const wantRot = cfg.gateOpen ? -1.35 : 0;
     for (const g of gateArms) g.pivot.rotation.x += (wantRot - g.pivot.rotation.x) * 0.14;
-
+    const gPulse = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(now * 0.005));
+    for (const r of gateRings) {
+      r.visible = !cfg.gateOpen;
+      r.material.opacity = gPulse;
+      r.scale.setScalar(1 + 0.35 * (0.5 + 0.5 * Math.sin(now * 0.005)));
+    }
     if (!sim) return;
     const flash = Math.floor(now / 150) % 2 === 0;
 
-    // Update live 3D stoplight colors & emergency preemption beacons.
+    if (fire && fire.isActive()) {
+      if (fire.getVersion() !== lastFireTexVer) {
+        fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion();
+        syncFireUI();
+      }
+      updateFireParticles(now);
+    } else {
+      flameGeo.setDrawRange(0, 0); smokeGeo.setDrawRange(0, 0);
+    }
+
     const states = sim.getSignalStates();
     for (const sh of signalHeads) {
-      const st = states[sh.sigGroup];
-      if (!st) continue;
+      const st = states[sh.sigGroup]; if (!st) continue;
       sh.ewMat.color.setHex(SIG_HEX[st.ewState] || 0xff3b30);
       sh.nsMat.color.setHex(SIG_HEX[st.nsState] || 0xff3b30);
       sh.preBulb.visible = st.preempted && flash;
     }
 
-    // Update subtle road congestion tint every 400 ms.
-    if (roadMesh && now - lastRoadTint > 400) {
+    if (now - lastRoadTint > 380) {
       lastRoadTint = now;
-      const speeds = sim.getEdgeSpeeds();
-      const { normalEdges, edgeVertRange } = roadMesh.userData;
-      const colAttr = roadMesh.geometry.attributes.color;
-      const arr = colAttr.array;
-      for (let i = 0; i < normalEdges.length; i++) {
-        const e = normalEdges[i];
-        const ratio = speeds[e.id] / e.vMax;
-        let r = 0.21, g = 0.25, b = 0.28;
-        if (ratio < 0.35) { r = 0.92; g = 0.27; b = 0.24; }
-        else if (ratio < 0.62) { r = 0.92; g = 0.68; b = 0.22; }
-        const [a, z] = edgeVertRange[i];
-        for (let k = a; k < z; k++) { arr[k * 3] = r; arr[k * 3 + 1] = g; arr[k * 3 + 2] = b; }
-      }
-      colAttr.needsUpdate = true;
+      rebuildJamMesh(now);
     }
 
-    // Update sculpted 3D vehicles (sedans, SUVs, brake lights, fire engines, sheriff SUVs).
+    if (now - lastHotspotCheck > 700) {
+      lastHotspotCheck = now;
+      activeHotspots = sim.getHotspots();
+    }
+
+    // Update sculpted 3D vehicles & store projected emergency positions for rollover.
     sim.getVehicles(vehBuf);
+    emgScreenBuf = [];
     let nSed = 0, nSuv = 0, nBrk = 0, nEmg = 0;
     const camPos = cam.position;
     for (let i = 0; i < vehBuf.length; i++) {
       const v = vehBuf[i];
       const y = gh(v.x, v.z) + 1.0;
-      const yf = gh(v.x + v.hx * 2.5, v.z + v.hz * 2.5);
-      const yb = gh(v.x - v.hx * 2.5, v.z - v.hz * 2.5);
+      const yf = gh(v.x + v.hx * 2.5, v.z + v.hz * 2.5), yb = gh(v.x - v.hx * 2.5, v.z - v.hz * 2.5);
       const dist = Math.hypot(camPos.x - v.x, camPos.y - y, camPos.z - v.z);
-      // Graceful distance scale so vehicles remain unmistakable cars from overview altitude!
       const sScale = v.flash ? Math.max(1.25, Math.min(3.1, dist / 620)) : Math.max(1.0, Math.min(2.15, dist / 820));
       dummy.position.set(v.x, y, v.z);
       dummy.rotation.set(-Math.atan2(yf - yb, 5.0), Math.atan2(v.hx, v.hz), 0);
-      dummy.scale.setScalar(sScale);
-      dummy.updateMatrix();
-
+      dummy.scale.setScalar(sScale); dummy.updateMatrix();
       if (v.flash) {
         if (nEmg < MAX_EMG) {
-          const g = emgPool[nEmg++];
-          g.visible = true;
-          g.position.copy(dummy.position);
-          g.rotation.copy(dummy.rotation);
-          g.scale.setScalar(sScale);
-          const u = g.userData;
-          const isFire = v.kind === 'fire';
-          u.isFireGroup.visible = isFire;
-          u.shGroup.visible = !isFire;
+          const g = emgPool[nEmg++]; g.visible = true;
+          g.position.copy(dummy.position); g.rotation.copy(dummy.rotation); g.scale.setScalar(sScale);
+          const u = g.userData, isFire = v.kind === 'fire';
+          u.isFireGroup.visible = isFire; u.shGroup.visible = !isFire;
           if (isFire) {
             u.fBarL.material.color.setHex(flash ? 0xff221c : 0x550808);
             u.fBarR.material.color.setHex(flash ? 0x606060 : 0xffffff);
@@ -768,65 +1049,73 @@
             u.halo.material.map = flash ? redHaloTex : blueHaloTex;
             u.halo.scale.setScalar(Math.max(12, Math.min(30, dist * 0.026)));
           }
+          const sp = proj2D(v.x, y + 4, v.z);
+          if (sp.z < 1) emgScreenBuf.push({ sx: sp.x, sy: sp.y, v });
         }
       } else if (v.kind === 'suv' && nSuv < MAX_CIV) {
-        suvBody.setMatrixAt(nSuv, dummy.matrix);
-        suvTrim.setMatrixAt(nSuv, dummy.matrix);
-        suvBody.setColorAt(nSuv, CAR_COLORS[v.colorIdx % CAR_COLORS.length]);
-        nSuv++;
+        suvBody.setMatrixAt(nSuv, dummy.matrix); suvTrim.setMatrixAt(nSuv, dummy.matrix);
+        suvBody.setColorAt(nSuv, CAR_COLORS[v.colorIdx % CAR_COLORS.length]); nSuv++;
         if (v.braking && nBrk < MAX_CIV) brakeLights.setMatrixAt(nBrk++, dummy.matrix);
       } else if (nSed < MAX_CIV) {
-        sedanBody.setMatrixAt(nSed, dummy.matrix);
-        sedanTrim.setMatrixAt(nSed, dummy.matrix);
-        sedanBody.setColorAt(nSed, CAR_COLORS[v.colorIdx % CAR_COLORS.length]);
-        nSed++;
+        sedanBody.setMatrixAt(nSed, dummy.matrix); sedanTrim.setMatrixAt(nSed, dummy.matrix);
+        sedanBody.setColorAt(nSed, CAR_COLORS[v.colorIdx % CAR_COLORS.length]); nSed++;
         if (v.braking && nBrk < MAX_CIV) brakeLights.setMatrixAt(nBrk++, dummy.matrix);
       }
     }
     for (let i = nEmg; i < MAX_EMG; i++) emgPool[i].visible = false;
-    sedanBody.count = sedanTrim.count = nSed;
-    suvBody.count = suvTrim.count = nSuv;
-    brakeLights.count = nBrk;
+    sedanBody.count = sedanTrim.count = nSed; suvBody.count = suvTrim.count = nSuv; brakeLights.count = nBrk;
     for (const im of [sedanBody, sedanTrim, suvBody, suvTrim, brakeLights]) im.instanceMatrix.needsUpdate = true;
     if (sedanBody.instanceColor) sedanBody.instanceColor.needsUpdate = true;
     if (suvBody.instanceColor) suvBody.instanceColor.needsUpdate = true;
 
-    // Update floating gate badge position in screen space.
+    // Position gate badge & de-cluttered jam hotspot pins.
+    const placed = [];
     if (network) {
       const [gx, gz] = network.meta.connectorCenter;
-      const p3 = new THREE.Vector3(gx, gh(gx, gz) + 12, gz).project(cam);
+      const gp = proj2D(gx, gh(gx, gz) + 12, gz);
       const b = $('gateBadge');
-      const sx = (p3.x + 1) * 0.5 * window.innerWidth, sy = (1 - p3.y) * 0.5 * window.innerHeight;
-      const off = p3.z > 1 || sx < 40 || sx > window.innerWidth - 40 || sy < 40 || sy > window.innerHeight - 40;
+      const off = gp.z > 1 || gp.x < 40 || gp.x > window.innerWidth - 40 || gp.y < 40 || gp.y > window.innerHeight - 40;
       b.hidden = off;
-      if (!off) { b.style.left = Math.round(sx) + 'px'; b.style.top = Math.round(sy) + 'px'; }
-      for (const sp of labelSprites) {
-        const d = cam.position.distanceTo(sp.position);
-        sp.visible = sp.userData.kind === 'area' || sp.userData.kind === 'hwy' || d < 2800;
-      }
+      if (!off) { b.style.left = Math.round(gp.x) + 'px'; b.style.top = Math.round(gp.y) + 'px'; placed.push([gp.x, gp.y]); }
+      for (const sp of labelSprites) sp.visible = sp.userData.kind === 'area' || sp.userData.kind === 'hwy' || cam.position.distanceTo(sp.position) < 2800;
+    }
+    const maxPins = window.innerWidth <= 760 ? 3 : 6;
+    for (let i = 0; i < MAX_JAMS; i++) {
+      const el = jamPinEls[i], ring = jamRings[i], h = activeHotspots[i];
+      if (!h || i >= maxPins) { el.hidden = true; ring.visible = false; continue; }
+      const p = proj2D(h.x, gh(h.x, h.z) + 14, h.z);
+      const tooClose = placed.some(([px, py]) => Math.hypot(px - p.x, py - p.y) < 88);
+      const off = p.z > 1 || p.x < (window.innerWidth > 760 ? 330 : 35) || p.x > window.innerWidth - 40 || p.y < 76 || p.y > window.innerHeight - 86;
+      ring.visible = true;
+      ring.position.set(h.x, gh(h.x, h.z) + 2.0, h.z);
+      ring.material.color.setHex(h.severity === 'jam' ? 0xff3830 : 0xffba30);
+      ring.scale.setScalar(1 + 0.25 * Math.sin(now * 0.006 + i));
+      if (off || tooClose) { el.hidden = true; continue; }
+      el.hidden = false;
+      el.className = 'jamPin' + (h.severity === 'jam' ? '' : ' slow');
+      el.textContent = h.severity === 'jam' ? `Jam · ${h.stoppedCars}` : `Slow · ${h.totalCars}`;
+      el.style.left = Math.round(p.x) + 'px'; el.style.top = Math.round(p.y) + 'px';
+      placed.push([p.x, p.y]);
     }
   }
 
+  let lastDistRefresh = 0;
   function loop(now) {
     if (!lastFrame) lastFrame = now;
-    const dt = Math.min(0.08, (now - lastFrame) / 1000);
-    lastFrame = now;
+    const dt = Math.min(0.08, (now - lastFrame) / 1000); lastFrame = now;
     if (fl) {
-      const t = Math.min(1, (now - fl.t) / fl.ms);
-      const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-      cam.position.lerpVectors(fl.a, fl.b, e);
-      ct.target.lerpVectors(fl.c, fl.d, e);
+      const t = Math.min(1, (now - fl.t) / fl.ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      cam.position.lerpVectors(fl.a, fl.b, e); ct.target.lerpVectors(fl.c, fl.d, e);
       if (t >= 1) fl = null;
     }
     if (running && sim) {
       simAcc += dt * speedMult;
       const step = Math.min(15, simAcc);
       if (step >= 0.25) { sim.advance(step); simAcc -= step; updateHud(); }
+      if (now - lastDistRefresh > 500) { lastDistRefresh = now; renderDistCard(); }
     }
-    ct.update();
-    skyDome.position.copy(cam.position);
-    sharp(now);
-    updateScene(now);
+    ct.update(); skyDome.position.copy(cam.position);
+    sharp(now); updateScene(now);
     $('z2d').textContent = ct.getPolarAngle() > 0.18 ? '2D' : '3D';
     R.render(sc, cam);
     requestAnimationFrame(loop);
@@ -835,16 +1124,11 @@
   const fmtMin = s => s === null || s === undefined ? 'n/a' : `${(s / 60).toFixed(1)} min`;
   function renderComparison(res) {
     const c = res.closed, o = res.open;
-    const diff = (a, b) => (a === null || b === null) ? 'n/a'
-      : a - b > 0 ? `-${((a - b) / 60).toFixed(1)} min`
-      : a - b < 0 ? `+${((b - a) / 60).toFixed(1)} min`
-      : 'Same';
-    $('cmpMeta').textContent =
-      `${cfg.occupancyPct}% occupied (~${c.totalCars.toLocaleString()} cars: ${c.upperTotal} Upper LV, ${c.lowerTotal} Lower/Marinwood) · ${cfg.staggerMin} min stagger · US-101 ${cfg.highwayJam}`;
+    const diff = (a, b) => (a === null || b === null) ? 'n/a' : a - b > 0 ? `-${((a - b) / 60).toFixed(1)} min` : a - b < 0 ? `+${((b - a) / 60).toFixed(1)} min` : 'Same';
+    $('cmpMeta').textContent = `${cfg.occupancyPct}% occupied (~${c.totalCars.toLocaleString()} cars: ${c.upperTotal} Upper LV, ${c.lowerTotal} Lower/Marinwood) · ${cfg.staggerMin} min stagger · US-101 ${cfg.highwayJam}`;
     const emgLine = s => s.emgArrived ? `${fmtMin(s.emgAvgArrivalSec)}` : 'n/a';
     $('cmpCards').innerHTML = `
-      <div class="cmpCard closed">
-        <h4>Gate closed</h4>
+      <div class="cmpCard closed"><h4>Gate closed</h4>
         <div class="cmpRow"><span>50% cleared</span><strong>${fmtMin(c.t50)}</strong></div>
         <div class="cmpRow"><span>90% cleared</span><strong>${fmtMin(c.t90)}</strong></div>
         <div class="cmpRow"><span>Upper LV 90%</span><strong>${fmtMin(c.upperT90)}</strong></div>
@@ -852,8 +1136,7 @@
         <div class="cmpRow"><span>Via Idylberry</span><strong>0</strong></div>
         <div class="cmpRow"><span>Fire avg in</span><strong>${emgLine(c)}</strong></div>
       </div>
-      <div class="cmpCard open">
-        <h4>Gate open (narrow)</h4>
+      <div class="cmpCard open"><h4>Gate open (narrow)</h4>
         <div class="cmpRow"><span>50% cleared</span><strong>${fmtMin(o.t50)}</strong></div>
         <div class="cmpRow"><span>90% cleared</span><strong>${fmtMin(o.t90)}</strong></div>
         <div class="cmpRow"><span>Upper LV 90%</span><strong>${fmtMin(o.upperT90)}</strong></div>
@@ -861,8 +1144,7 @@
         <div class="cmpRow"><span>Via Idylberry</span><strong>${o.connectorCrossings} (${(o.connectorAvgMps * 2.23694).toFixed(1)} mph)</strong></div>
         <div class="cmpRow"><span>Fire avg in</span><strong>${emgLine(o)}</strong></div>
       </div>
-      <div class="cmpCard saved">
-        <h4>Difference</h4>
+      <div class="cmpCard saved"><h4>Difference</h4>
         <div class="cmpRow"><span>50% cleared</span><strong>${diff(c.t50, o.t50)}</strong></div>
         <div class="cmpRow"><span>90% cleared</span><strong>${diff(c.t90, o.t90)}</strong></div>
         <div class="cmpRow"><span>Upper LV 90%</span><strong>${diff(c.upperT90, o.upperT90)}</strong></div>
@@ -886,11 +1168,32 @@
     $('cmpChart').innerHTML = `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Clearance curve comparing closed versus open narrow gate">${grid}<path d="${pathOf(c.samples)}" fill="none" stroke="#ff695e" stroke-width="2.5" stroke-dasharray="6 4"/><path d="${pathOf(o.samples)}" fill="none" stroke="#36d7a8" stroke-width="2.5"/><g font-size="11" font-weight="600"><line x1="${W2 - 180}" x2="${W2 - 160}" y1="11" y2="11" stroke="#ff695e" stroke-width="2.5" stroke-dasharray="5 3"/><text x="${W2 - 154}" y="14.5" fill="#ffb3ad">Closed</text><line x1="${W2 - 95}" x2="${W2 - 75}" y1="11" y2="11" stroke="#36d7a8" stroke-width="2.5"/><text x="${W2 - 69}" y="14.5" fill="#a7f6dc">Open</text></g></svg>`;
   }
 
-  // UI handlers.
-  function setGate(open) { cfg.gateOpen = !!open; syncGateUI(); if (sim) sim.setGateOpen(cfg.gateOpen); }
+  // Event bindings.
+  function setGate(open) { cfg.gateOpen = !!open; syncGateUI(); if (sim) sim.setGateOpen(cfg.gateOpen); scheduleForecast(true); }
   $('gateClosed').onclick = () => setGate(false);
   $('gateOpen').onclick = () => setGate(true);
   $('gateBadge').onclick = () => setGate(!cfg.gateOpen);
+  $('gateBadge').addEventListener('pointerenter', () => {
+    if (pinnedInspect) return;
+    const r = $('gateBadge').getBoundingClientRect();
+    showInspect(r.left + r.width / 2, r.bottom + 14, { type: 'gate' }, false);
+  });
+  $('gateBadge').addEventListener('pointerleave', () => { if (!pinnedInspect) hideInspect(); });
+
+  $('dropFireBtn').onclick = () => setFireDropMode(!fireDropMode);
+  $('clearFireBtn').onclick = () => {
+    setFireDropMode(false);
+    if (fire) { fire.clear(); fire.fillTexture(fireRgba); fireTex.needsUpdate = true; lastFireTexVer = fire.getVersion(); }
+    if (sim) sim.onFireChanged();
+    syncFireUI(); scheduleForecast(true);
+  };
+  $('windSlider').oninput = e => {
+    cfg.windMph = Number(e.target.value);
+    $('windVal').textContent = `${cfg.windMph} mph`;
+    if (fire) fire.setWindMph(cfg.windMph);
+    syncFireUI();
+  };
+  $('windSlider').onchange = () => { if (fire?.isActive()) scheduleForecast(true); };
 
   document.querySelectorAll('[data-emg]').forEach(btn => {
     btn.onclick = () => {
@@ -905,6 +1208,19 @@
     if (!running) { running = true; $('playBtn').textContent = 'Pause'; }
   };
 
+  $('distToggle').onclick = () => {
+    const collapsed = $('distCard').classList.toggle('collapsed');
+    $('distToggle').setAttribute('aria-expanded', String(!collapsed));
+    $('distChevron').textContent = collapsed ? '+' : '−';
+  };
+  $('distModeExit').onclick = () => {
+    distMode = 'exit'; $('distModeExit').setAttribute('aria-pressed', 'true'); $('distModeDrive').setAttribute('aria-pressed', 'false'); renderDistCard();
+  };
+  $('distModeDrive').onclick = () => {
+    distMode = 'drive'; $('distModeExit').setAttribute('aria-pressed', 'false'); $('distModeDrive').setAttribute('aria-pressed', 'true'); renderDistCard();
+  };
+  $('newDrawBtn').onclick = () => { cfg.seed = (cfg.seed + 137) % 100000; resetSim(running); };
+
   $('playBtn').onclick = () => {
     if (!sim) return;
     if (sim.isDone()) resetSim(true);
@@ -918,52 +1234,41 @@
     };
   });
 
-  $('occSlider').oninput = e => { cfg.occupancyPct = Number(e.target.value); $('occVal').textContent = cfg.occupancyPct + '%'; updateOccMeta(); };
+  $('occSlider').oninput = e => { cfg.occupancyPct = Number(e.target.value); $('occVal').textContent = cfg.occupancyPct + '%'; updateOccMeta(); scheduleForecast(false); };
   $('occSlider').onchange = () => resetSim(running);
-  $('stagSlider').oninput = e => { cfg.staggerMin = Number(e.target.value); $('stagVal').textContent = cfg.staggerMin + ' min'; };
+  $('stagSlider').oninput = e => { cfg.staggerMin = Number(e.target.value); $('stagVal').textContent = cfg.staggerMin + ' min'; scheduleForecast(false); };
   $('stagSlider').onchange = () => resetSim(running);
-  $('carsSlider').oninput = e => { cfg.carsPerHome = Number(e.target.value); $('carsVal').textContent = cfg.carsPerHome.toFixed(1); updateOccMeta(); };
+  $('carsSlider').oninput = e => { cfg.carsPerHome = Number(e.target.value); $('carsVal').textContent = cfg.carsPerHome.toFixed(1); updateOccMeta(); scheduleForecast(false); };
   $('carsSlider').onchange = () => resetSim(running);
 
-  $('westClosed').onclick = () => { cfg.westOpen = false; $('westClosed').setAttribute('aria-pressed', 'true'); $('westOpen').setAttribute('aria-pressed', 'false'); if (sim) sim.setWestOpen(false); };
-  $('westOpen').onclick = () => { cfg.westOpen = true; $('westClosed').setAttribute('aria-pressed', 'false'); $('westOpen').setAttribute('aria-pressed', 'true'); if (sim) sim.setWestOpen(true); };
+  $('westClosed').onclick = () => { cfg.westOpen = false; $('westClosed').setAttribute('aria-pressed', 'true'); $('westOpen').setAttribute('aria-pressed', 'false'); if (sim) sim.setWestOpen(false); scheduleForecast(true); };
+  $('westOpen').onclick = () => { cfg.westOpen = true; $('westClosed').setAttribute('aria-pressed', 'false'); $('westOpen').setAttribute('aria-pressed', 'true'); if (sim) sim.setWestOpen(true); scheduleForecast(true); };
   $('hwyNorm').onclick = () => { cfg.highwayJam = 'normal'; $('hwyNorm').setAttribute('aria-pressed', 'true'); $('hwyHeavy').setAttribute('aria-pressed', 'false'); resetSim(running); };
   $('hwyHeavy').onclick = () => { cfg.highwayJam = 'heavy'; $('hwyNorm').setAttribute('aria-pressed', 'false'); $('hwyHeavy').setAttribute('aria-pressed', 'true'); resetSim(running); };
 
   $('bgBtn').onclick = () => {
-    const isSat = U.md.value < 3;
-    U.md.value = isSat ? 4 : 1;
-    $('bgBtn').setAttribute('aria-pressed', String(!isSat));
-    $('bgBtn').textContent = isSat ? 'Relief' : 'Satellite';
+    const isSat = U.md.value < 3; U.md.value = isSat ? 4 : 1;
+    $('bgBtn').setAttribute('aria-pressed', String(!isSat)); $('bgBtn').textContent = isSat ? 'Relief' : 'Satellite';
     for (const t of tiles.values()) if (t.o) t.o.visible = !isSat;
   };
   document.querySelectorAll('#views button').forEach(btn => { btn.onclick = () => preset(btn.dataset.view); });
-  $('zIn').onclick = () => {
-    const v = cam.position.clone().sub(ct.target).multiplyScalar(0.65);
-    go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350);
-  };
-  $('zOut').onclick = () => {
-    const v = cam.position.clone().sub(ct.target).multiplyScalar(1.55);
-    go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350);
-  };
+  $('zIn').onclick = () => { const v = cam.position.clone().sub(ct.target).multiplyScalar(0.65); go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350); };
+  $('zOut').onclick = () => { const v = cam.position.clone().sub(ct.target).multiplyScalar(1.55); go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350); };
   $('z2d').onclick = () => {
-    const l = cam.position.distanceTo(ct.target), t = ct.target;
-    const po = ct.getPolarAngle() > 0.18 ? 0.04 : 0.92;
-    const az = ct.getAzimuthalAngle();
+    const l = cam.position.distanceTo(ct.target), t = ct.target, po = ct.getPolarAngle() > 0.18 ? 0.04 : 0.92, az = ct.getAzimuthalAngle();
     go([t.x + l * Math.sin(po) * Math.sin(az), t.y + l * Math.cos(po), t.z + l * Math.sin(po) * Math.cos(az)], t.toArray(), 550);
   };
 
   $('compareBtn').onclick = () => {
     if (!network) return;
-    $('compareBtn').disabled = true;
-    $('compareBtn').textContent = 'Running both...';
+    $('compareBtn').disabled = true; $('compareBtn').textContent = 'Running both...';
     setTimeout(() => {
       try {
-        renderComparison(window.EvacSim.compareScenarios(network, cfg, 18000));
+        const snap = fire?.isActive() ? fire.snapshot() : null;
+        renderComparison(window.EvacSim.compareScenarios(network, cfg, 18000, snap, gh));
         $('compareDlg').showModal();
       } finally {
-        $('compareBtn').disabled = false;
-        $('compareBtn').textContent = 'Compare Closed vs. Open';
+        $('compareBtn').disabled = false; $('compareBtn').textContent = 'Compare Closed vs. Open';
       }
     }, 20);
   };
@@ -975,7 +1280,13 @@
   $('drawerBtn').onclick = () => { document.body.classList.add('drawerOpen'); $('drawerBtn').setAttribute('aria-expanded', 'true'); };
   $('panelClose').onclick = () => { document.body.classList.remove('drawerOpen'); $('drawerBtn').setAttribute('aria-expanded', 'false'); };
 
-  ct.addEventListener('start', () => { fl = null; });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (fireDropMode) setFireDropMode(false);
+      else if (pinnedInspect) hideInspect(true);
+    }
+  });
+  ct.addEventListener('start', () => { fl = null; if (!pinnedInspect) hideInspect(); });
   window.addEventListener('resize', () => {
     R.setSize(window.innerWidth, window.innerHeight);
     cam.aspect = window.innerWidth / window.innerHeight;
@@ -985,11 +1296,17 @@
   });
 
   async function init() {
+    if (window.innerWidth <= 760) {
+      $('distCard').classList.add('collapsed');
+      $('distToggle').setAttribute('aria-expanded', 'false');
+      $('distChevron').textContent = '+';
+    }
     cam.setViewOffset(window.innerWidth, window.innerHeight, window.innerWidth > 760 ? -145 : 0, 0, window.innerWidth, window.innerHeight);
     cam.updateProjectionMatrix();
     const res = await fetch('data/network.json');
     if (!res.ok) throw new Error('Failed to load road network');
     network = await res.json();
+    fire = window.EvacFire.createFireModel({ getHeight: gh, network, windMph: cfg.windMph, seed: cfg.seed });
     build3DNetwork(network);
     preset('valley', true);
     syncGateUI();
@@ -999,10 +1316,15 @@
     window.__evac = {
       state: () => sim && sim.getSummary(),
       signals: () => sim && sim.getSignalStates(),
+      hotspots: () => activeHotspots,
+      forecast: () => forecastData,
+      dropFire: (x, z) => dropFireAt(x, z),
+      clearFire: () => $('clearFireBtn').click(),
+      inspectAt: (sx, sy) => inspectAt(sx, sy),
       setGate,
       play: () => { running = true; $('playBtn').textContent = 'Pause'; },
       pause: () => { running = false; $('playBtn').textContent = 'Play'; },
-      advance: sec => { if (sim) { sim.advance(sec); updateHud(); } },
+      advance: sec => { if (sim) { sim.advance(sec); activeHotspots = sim.getHotspots(); rebuildJamMesh(performance.now()); updateHud(); renderDistCard(); } },
       sendFire: () => { if (sim) { sim.dispatchEmergency('fire'); sim.dispatchEmergency('sheriff'); } },
       preset: name => preset(name, true),
       reset: () => resetSim(false)
