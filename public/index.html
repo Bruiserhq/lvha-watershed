@@ -115,7 +115,11 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
  <button aria-label="Dismiss tips" title="Dismiss tips">×</button>
 </aside>
 <section id="pathDesk" aria-label="Follow the water">
- <span id="hint" aria-live="polite">Tap for raindrop. Hold for shower.</span>
+ <div id="waterKeys">
+  <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z"/><path d="M8 15q0 3 3 3"/></svg><kbd id="dropKey">Click</kbd> for a drop</span>
+  <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 0 1 1 6ZM8 17l-1 3m6-3-1 4m6-4-1 3"/></svg><kbd>Hold</kbd> for rain</span>
+ </div>
+ <span id="hint" aria-live="polite"></span>
  <div id="compare" class="w" hidden>
   <button aria-pressed="true">Drains working</button>
   <button aria-pressed="false">Drains blocked</button>
@@ -128,7 +132,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><button id="allData" class="sw" role="switch" aria-checked="false"><span>Show all data</span><b></b></button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
 <div id="tip" class="w" role="status" hidden></div><div id="hv" class="w" hidden></div>
 <section id="cb" class="w" aria-label="Comment" hidden></section>
-<div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Could drain to this address</div></div>
+<div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Steep slopes draining toward this address</div></div>
 <div id="bar" class="w" role="group" aria-label="Map tools"><button id="vb" aria-expanded="false" aria-controls="pv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Views</button><button id="dt" aria-pressed="false" aria-label="Mark a ditch on the map" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/></svg>Add ditch</button><div id="pv" class="w" hidden></div><button id="an" class="sw" role="switch" aria-checked="true"><span>Animation</span><b></b></button></div>
 <div id="z" class="w"><button id="lightBtn" title="Turn map light on" aria-pressed="false" aria-label="Turn map light on" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><button id="cm" title="Show and add comments" aria-pressed="false" aria-label="Show and add comments" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.500C4.400 15.200 3.500 13.500 3.500 11.500c0-3.900 3.800-7 8.500-7z"/></svg></button><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
 <button id="alerts" aria-controls="infoPanel" aria-expanded="false">
@@ -146,6 +150,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <footer id="ft"><span class="o"><span class="of">Illustration only · </span>Emergency 911</span><button id="limits">Map limits</button><a href="/build">Make yours</a><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>if(!window.MAP.area)document.write('<script src="headwaters.js"><\/script>')</script>
+<script src="orris-zones.js"></script>
 <script src="ridge.js"></script>
 <script src="runoff.js"></script>
 <script src="sky.js"></script>
@@ -221,7 +226,7 @@ if(md>3.5){
  c+=.054*ln(p.y/18.,.98)*smoothstep(.04,.27,length(m.xz));
  c=mix(c,a*.7*amb+vec3(.19,.18,.13)*amb,near*.27);
  }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a*mix(vec3(1.),sunTint,.75)*mix(.54,1.,daylight);float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),q*.68);
-else c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),smoothstep(.3,.7,q)*.52);
+else c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),q*.76);
 gl_FragColor=vec4(mix(c,fogColor,smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
 // surrounding hills, coarser, so the ridge stations sit on real ground
 const X=M.cx,Xh=new Uint16Array(bin(X.H).buffer),inC=(x,z,m)=>x>M.x0+m&&z>M.z0+m&&x<M.x0+W*C-m&&z<M.z0+H*C-m;
@@ -409,9 +414,25 @@ const failed=()=>{if(FX)return FX;const n=W*H,f=new Float64Array(n),done=new Uin
 const yard=a=>{let P=[];if(a.b>=0){const b=M.b[a.b];for(let i=0;i<b.length;i+=2)P.push([b[i],b[i+1]])}else P=[[a.x-6,a.z-6],[a.x+6,a.z-6],[a.x+6,a.z+6],[a.x-6,a.z+6]];const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),R=9.2,g=Hh[Math.floor((a.z-M.z0)/C)*W+Math.floor((a.x-M.x0)/C)]/50-1,o=[],n=P.length;
  for(let i=Math.max(pad,Math.floor((Math.min(...zs)-R-M.z0)/C));i<=Math.min(H-1,Math.floor((Math.max(...zs)+R-M.z0)/C));i++)for(let j=Math.max(pad,Math.floor((Math.min(...xs)-R-M.x0)/C));j<=Math.min(W-1,Math.floor((Math.max(...xs)+R-M.x0)/C));j++){const x=M.x0+(j+.5)*C,z=M.z0+(i+.5)*C;let d=1e9,ins=false;for(let q=0;q<n;q++){const p=P[q],e=P[(q+1)%n],ex=e[0]-p[0],ez=e[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*ex+(z-p[1])*ez)/Math.max(1e-9,ex*ex+ez*ez)));d=Math.min(d,Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t));if((p[1]>z)!=(e[1]>z)&&x<ex*(z-p[1])/ez+p[0])ins=!ins}if((d<=R||ins)&&Hh[i*W+j]/50>=g)o.push(i*W+j)}
  return o.length?o:[Math.floor((a.z-M.z0)/C)*W+Math.floor((a.x-M.x0)/C)]};
-const upslope=a=>{const{f,order,pos,o}=failed(),n=W*H;o.fill(0);sel.fill(0);let q0=n;for(const k of yard(a)){o[k]=2;q0=Math.min(q0,pos[k])}
+// Match the unfilled 6 m terrain gradient in build/expose.py, including one-sided edges.
+function steepCell(k){
+ const i=k/W|0,j=k%W;
+ const left=j===pad?k:k-1,right=j===W-1?k:k+1;
+ const top=i===pad?k:k-W,bottom=i===H-1?k:k+W;
+ const dx=(Hh[right]-Hh[left])/(50*C*(right-left));
+ const dz=(Hh[bottom]-Hh[top])/(50*C*((bottom-top)/W));
+ return Math.hypot(dx,dz)>.30;
+}
+const upslope=a=>{const{f,order,pos,o}=failed(),n=W*H;o.fill(0);sel.fill(0);let q0=n,remainder=0;for(const k of yard(a)){o[k]=2;q0=Math.min(q0,pos[k])}
  for(let q=q0;q<order.length;q++){const k=order[q],i=k/W|0,j=k%W;if(o[k]!=2&&i>pad&&j>pad&&i<H-1&&j<W-1){let t=0,s=0;for(let d=0;d<8;d++){const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?1.41421356:1);if(g>0){const w=g**1.1*(d>3?.354:.5);t+=w;s+=w*Math.min(1,o[u])}}if(t>0)o[k]=s/t}
-  const v=Math.min(1,o[k]);if(v>.08){const c=Math.round(90+165*Math.min(1,v*1.6)),b=i*2*W3+j*2;sel[b]=sel[b+1]=sel[b+W3]=sel[b+W3+1]=c}}
+  const v=Math.min(1,o[k]);
+  if(v>0&&steepCell(k)){
+   // Carry sub-byte shares forward so the texture preserves the weighted total.
+   const level=255*v+remainder,c=Math.round(level),b=i*2*W3+j*2;
+   remainder=level-c;
+   sel[b]=sel[b+1]=sel[b+W3]=sel[b+W3+1]=c;
+  }
+ }
  st.needsUpdate=true;return a.x10};
 const HX={'mount tenaya court':'Mud damaged homes on this street in January 2006.','mount darwin court':'Mud damaged homes on this street in January 2006.','idylberry road':'In January 2006, mud covered Idylberry between Mt Tenaya Dr and the east side of Mt Lassen Dr. Homes on the south side were damaged.','mount dana court':'In February 2019, a slide overwhelmed the debris rack here.','mount palomar court':'In February 2019, blocked drains flooded homes here.'};
 const past=a=>a.k[1]=='idylberry'&&(a.x<330||a.x>850)?'':HX[a.k.slice(1).join(' ')]||'';
@@ -504,7 +525,7 @@ const cite=(a,h)=>{const[la,lo]=geo(a.x,a.z).map(v=>v.toFixed(6)),A1=(u,t)=>`<a 
  L.push(['Nearest ditch or channel',rep?M.area?`<b>Our measurement</b> to a ditch in city records. ${A1(HUB+'3abfefa82cdb464385cc36c8d4803f66/'+at,'channel records here')}`:`<b>Our measurement</b> to a ditch neighbors reported (${esc(near[1])}). We traced it from USGS terrain, and nobody has confirmed the line. ${A1(REPO+'build/ditches.py','the traced line')}`:`<b>Our measurement</b> to a channel we inferred from USGS terrain and ${M.area?'city':'county'} pipes. ${spot} · ${pipe}`]);
  if(a.up)L.push(['Height above Rubicon Creek',`<b>Our measurement</b>, from USGS terrain. ${spot}`]);
  L.push([M.creek||'Miller Creek',`<b>Our measurement</b> to the creek line on OpenStreetMap. ${A1(M.area?`https://www.openstreetmap.org/#map=17/${la}/${lo}`:`https://www.openstreetmap.org/way/${a.x<-1700?1249173757:1083068639}#map=16/${la}/${lo}`,'creek on OpenStreetMap')}`]);
- if(M.area)L.push(['FEMA flood rating',`FEMA flood map. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
+ if(M.area)L.push(['FEMA flood zone',`Building outline compared with the ${A1('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28','National Flood Hazard Layer')}. ${A1('https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(a.t+', San Rafael, CA'),'FEMA map for this address')}`]);
  L.push(['Address',`${A1(CTY+new URLSearchParams({where:`Formatted LIKE '${a.t.toUpperCase().replace(/'/g,"''")}%'`,outFields:'Formatted,Parcel,Lat_Y,Long_X,UpdateDate',returnGeometry:'false',f:'html'}),'Marin County address record')}`]);
  return`<details class="so"><summary>Sources</summary><ul>${L.map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`};
 const pick=(a,jump)=>{if(phone()){document.body.classList.remove('finding');updateHub()}if(cmOn)cmMode(false);if(dig)digOff();wetSet(false);if(pin)sc.remove(pin);if(hi){sc.remove(hi);hi.geometry.dispose()}hi=null;cur=a;$('q').value=a.t;$('x').hidden=false;list([]);$('q').blur();$('kp').hidden=false;
@@ -513,8 +534,15 @@ const pick=(a,jump)=>{if(phone()){document.body.classList.remove('finding');upda
  const head=ac>=20?'Most exposed if drains fail':ac>=5?'Exposed if drains fail':near?'Beside a ditch or hillside channel':a.up?'On higher ground above Rubicon Creek':by?'Near a ditch or hillside channel':h?'Past mud or flooding on this street':ac>=1?'Some hillside water if drains fail':'Little hillside water reaches here';
  const why=ac>=5?'If ditches and pipes clog or overflow, water from the purple area can reach this home or its yard.':near?'Hill water runs right by this address. If the channel overflows, water and mud can reach it.':by?'A ditch or hillside channel runs close by. If it overflows or changes course, water and mud could reach this address.':h?'The ground slopes most hill water elsewhere, but this street has been hit before.':ac>=1?'If ditches and pipes clog or overflow, some water from the purple area can reach this address.':'Even with ditches and pipes blocked, the ground carries most hill water elsewhere. Street flooding can still happen.';
  const tank=!M.area&&a.slug==='999-old-lucas-valley-road';
+ const zoneText={
+  minimal:'FEMA Zone X · Minimal flood hazard at the mapped building.',
+  shaded:'FEMA Zone X · The building lies in the mapped 0.2% annual chance flood area.',
+  split:'FEMA Zone X · The 0.2% annual chance flood boundary crosses the building footprint.'
+ };
+ const floodZone=M.area?'<p class="zoneNote">'+(zoneText[window.ORRIS_ZONES?.[a.t]]||'Check the FEMA map in Sources for this building.')+'</p>':'';
+ $('kp').hidden=ac===0;
  const passage=tank?'<a class="passage" href="?area=orris">Go to Orris Terrace <span aria-hidden="true">→</span></a>':'';
- card(`<h1>${esc(a.t)}</h1><p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of hillside could reach ${tank?'the water tank':'this home or yard'}.</p><button class="go" id="showSlope">Show me how</button>${passage}<details><summary>More about this ${tank?'site':'home'}</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div>${M.area?`<div><dt>FEMA flood rating</dt><dd>${M.addr[a.i][11]?'Moderate, 0.2% a year':'Minimal'}</dd></div>`:''}</dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
+ card(`<h1>${esc(a.t)}</h1>${floodZone}<p class="intro">If drains fail, water from ${ac<1?'':'about '}${acs} of steep hillside could reach ${tank?'the water tank':'this home or yard'}.</p>${ac>0?'<p class="slopeNote">Purple marks uphill sources of runoff. It does not show a flood zone.</p><button class="go" id="showSlope">Show me how</button>':''}${passage}<details><summary>More about this ${tank?'site':'home'}</summary><h2><i style="background:${FL.find(f=>f[2](a))?.[1]||'#8b9aa5'}"></i>${head}</h2><p>${h?h+' ':''}${why}</p><dl><div><dt>Hillside draining here if drains fail</dt><dd>${acs}</dd></div><div><dt>Nearest ditch or hillside channel</dt><dd>${ft(a.r)}</dd></div>${a.up?`<div><dt>Height above Rubicon Creek</dt><dd>about ${a.up} ft</dd></div>`:''}<div><dt>${M.creek||'Miller Creek'}</dt><dd>${ft(a.m)}</dd></div></dl><p class="f">A rough estimate from ground slope, not a safety rating. It doesn't cover ${M.creek||'Miller Creek'} overflowing${M.area?', apart from the FEMA line':''}. If you see or hear a slide, leave if you can and call 911.</p></details>${cite(a,h)}${'<button id="qs" class="qs">Does this look wrong? Tell us</button>'}`);$('c').scrollTop=0;$('cx').onclick=clear;if($('showSlope'))$('showSlope').onclick=()=>{shut();showSlope(a)};if($('qs'))$('qs').onclick=()=>{if(phone())shut();cmNew(a.x,a.z,a)};
  try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
 const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
 // stations and sensors
@@ -930,7 +958,9 @@ const base=new THREE.Group();sc.add(base);
  const board=new THREE.Mesh(new THREE.BoxGeometry((W-1)*C,Math.abs(floor)*.21,(H-1)*C),new THREE.MeshBasicMaterial({color:0x182c2c}));
  board.position.set(M.x0+W*3,floor*1.1,M.z0+H*3);base.add(board);
 }
-const initialHint=$('hint').textContent;
+const touchInput=matchMedia('(pointer: coarse)');
+function waterKeys(){$('dropKey').textContent=touchInput.matches||phone()?'Tap':'Click'}
+waterKeys();touchInput.addEventListener('change',waterKeys);addEventListener('resize',waterKeys);
 $('endTrace').onclick=()=>wetSet(false);
 function clearDrops(){
  for(const m of drops){m.parent.remove(m);m.material.map.dispose();m.material.dispose()}
@@ -940,7 +970,7 @@ function clearDrops(){
   sel.fill(0);st.needsUpdate=true;U.raining.value=0;
  }
  cloud.visible=mist.visible=false;spray=null;dirty=false;blocked=false;terrainOnly=false;
- compare.hidden=true;$('hint').textContent=initialHint;
+ compare.hidden=true;$('hint').textContent='';
 }
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
@@ -953,13 +983,13 @@ function resetView(){
 function showSlope(a){
  const o=failed().o;
  let radius=100,x=a.x,z=a.z;
- for(let k=0;k<o.length;k++)if(o[k]>.08){
+ for(let k=0;k<o.length;k++)if(o[k]>.02&&steepCell(k)){
   const dx=M.x0+(k%W+.5)*6-a.x,dz=M.z0+((k/W|0)+.5)*6-a.z;
   if(Math.hypot(dx,dz)>radius){radius=Math.hypot(dx,dz);x=a.x+dx/2;z=a.z+dz/2}
  }
  const span=Math.max(330,radius*1.24)*(phone()?1.9:1);
  go([x,ht(x,z)+span,z+span*.65],[x,ht(x,z),z]);
- say('Purple shows where water could start if drains fail.');$('tip').querySelector('button').onclick=()=>{say('');pick(a)};
+ say('Purple marks steep slopes. Stronger color means a larger share of runoff could reach this yard.');$('tip').querySelector('button').onclick=()=>{say('');pick(a)};
 }
 function scene(x,z,y,back,caption){
  go([x+back*.23,ht(x,z)+y,z+back],[x,ht(x,z),z]);
@@ -1379,8 +1409,8 @@ function nudge(step){
    text.append(key,label);
   }
   if(step===1){
-   hint(phone()?'Tap':'Click','a hillside to trace a drop.');
-   if(!phone())hint('Drag','to pan.');
+   if(phone())hint('Drag','to pan. Use two fingers to turn.');
+   else hint('Drag','to pan.');
   }
   if(step===2)hint('Hold and drag','to paint a shower.');
   if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.');
