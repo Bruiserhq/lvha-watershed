@@ -41,6 +41,14 @@ An interactive 3D relief map for exploring where hillside water could travel in 
 - **Hill sensors:** [USGS BALT2](https://www.usgs.gov/programs/landslide-hazards/science/san-francisco-bay-area-marin-county-balt2-site-near-san-rafael) (sensor positions from [USGS data release doi.org/10.5066/P13T8KQH](https://doi.org/10.5066/P13T8KQH))
 - **Weather, creek gauges, alerts, and forecast:** [National Weather Service](https://forecast.weather.gov/MapClick.php?lat=38.032&lon=-122.577), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/), [Marin County OneRain](https://marin.onerain.com/), [USGS Water Data](https://waterdata.usgs.gov/), [NOAA National Water Prediction Service](https://water.noaa.gov/), and [Weather Underground KCASANRA852](https://www.wunderground.com/dashboard/pws/KCASANRA852)
 
+## Upper Miller Creek
+
+Choose **Explore → Big Rock & the headwaters** or open `/#big-rock`. The relief extends 1,728 metres west and north beyond the original home grid. The extension uses [Mapzen terrain](https://registry.opendata.aws/terrain-tiles/), USGS National Map imagery and OpenStreetMap's [Big Rock](https://www.openstreetmap.org/way/891794867) and [Miller Creek](https://www.openstreetmap.org/way/1083068639). See the [watershed description](https://www.streetstocreeks.org/miller-creek-watershed).
+
+Rain touching the extension uses a six-metre surface model for the entire stroke. The drain comparison and home calculations retain the original coverage. The rectangular display includes neighboring slopes outside the watershed. It does not delineate a surveyed watershed boundary.
+
+Rebuild the additional assets with `python3 build/headwaters.py /path/to/cache` using NumPy, SciPy, Pillow, pyproj and curl. Run `node tests/headwaters.cjs` to check grid alignment and downstream continuity.
+
 ## Make one for another place
 
 Choose **Explore → Build this map** or open `/build`. Search for a town or ZIP area, use your location, enter coordinates or move the pin. Choose a radius from 0.1 to 30 miles. The browser downloads terrain tiles and computes approximate paths locally. Save map downloads an HTML file with the center coordinates and terrain. It still needs internet for Three.js. No email is required.
