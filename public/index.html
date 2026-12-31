@@ -451,6 +451,75 @@ function keyHomes(){
 let view3='table';const byB={};for(const a of A)if(a.b>=0)(byB[a.b]??=[]).push(a);const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 let showB=true;
 const bVis=()=>{if(homes)homes.visible=showB;if(hi)hi.visible=showB;keyHomes()};
+// Keep the survey footprint and roof elevations, but round the stepped lidar strips.
+const waterTank=!M.area&&A.find(a=>a.slug==='999-old-lucas-valley-road');
+let glintTank;
+function roundTank(a,vertices){
+ const outline=M.b[a.b],points=[],heights=[];
+ for(let i=0;i<outline.length;i+=2)points.push([outline[i]-a.x,outline[i+1]-a.z]);
+ const radius=points.reduce((r,p)=>r+Math.hypot(...p),0)/points.length;
+ let floor=Infinity;
+ for(let i=1;i<vertices.length;i+=3)floor=Math.min(floor,vertices[i]);
+ for(let i=1;i<vertices.length;i+=3)if(vertices[i]>floor)heights.push(vertices[i]);
+ heights.sort((a,b)=>a-b);
+ const rim=heights[heights.length>>1],peak=heights.at(-1);
+ const v=[],m=[],step=Math.PI/32;
+ const edge=(t,y,r=radius)=>[a.x+r*Math.sin(t),y,a.z+r*Math.cos(t)];
+ function vertex(t,y,shade,r){v.push(...edge(t,y,r));m.push(shade)}
+ for(let i=0;i<64;i++){
+  const t=i*step,u=t+step;
+  vertex(t,rim,.96);vertex(u,rim,.96);vertex(t,peak,1.05,0);
+ }
+ for(let i=0;i<64;i++){
+  const t=Math.PI/2+i*step,u=t+step;
+  const wall=(angle,y)=>vertex(angle,y,.72+.12*Math.cos(angle-.8));
+  wall(t,floor);wall(u,floor);wall(t,rim);
+  wall(t,rim);wall(u,floor);wall(u,rim);
+ }
+ const size=5.6,arc=size/radius,angle=Math.PI-.28;
+ const group=new THREE.Group();
+ group.position.set(a.x,(rim+floor)/2,a.z);
+ group.rotation.y=angle;
+ sc.add(group);
+ function ink(draw,offset,order){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  draw(c.getContext('2d'));
+  const geo=new THREE.CylinderGeometry(radius+offset,radius+offset,size,20,1,true,-arc/2,arc);
+  const material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});
+  const mesh=new THREE.Mesh(geo,material);
+  mesh.renderOrder=order;group.add(mesh);
+  return material;
+ }
+ ink(ctx=>{
+  ctx.font='bold 240px Georgia,serif';ctx.textAlign='center';
+  for(const [y,color] of [[213,'#fff3cf'],[205,'#574631'],[209,'#95764a']]){
+   ctx.fillStyle=color;ctx.fillText('S',128,y);
+  }
+ },.02,2);
+ const star=ink(ctx=>{
+  ctx.translate(178,56);
+  const glow=ctx.createRadialGradient(0,0,0,0,0,44);
+  glow.addColorStop(0,'#fffcef');glow.addColorStop(1,'#ffe5a600');
+  ctx.fillStyle=glow;ctx.fillRect(-44,-44,88,88);
+  ctx.fillStyle='#fffef5';
+  for(let i=0;i<4;i++){
+   ctx.beginPath();ctx.moveTo(-6,0);ctx.quadraticCurveTo(0,-6,0,-40);
+   ctx.quadraticCurveTo(1,-6,6,0);ctx.fill();ctx.rotate(Math.PI/2);
+  }
+ },.04,3);
+ const delay=()=>60000+Math.random()*120000;
+ let next=performance.now()+delay();
+ glintTank=now=>{
+  group.visible=showB&&cam.position.distanceToSquared(group.position)<900*900;
+  if(!group.visible)return;
+  const selected=hi&&cur?.b===a.b;
+  group.scale.set(selected?1.03:1,1,selected?1.03:1);
+  group.position.y=(rim+floor)/2+(selected ? .35 : 0);
+  if(now>next+1100)next=now+delay();
+  star.opacity=anim&&!calm&&now>=next ? .76*Math.sin(Math.PI*(now-next)/1100)**2 : 0;
+ };
+ return [v,m];
+}
 // Building shapes: plain boxes first, then the measured roofs (roofs.bin, made by build/roofs.py) once they arrive.
 let shp=M.b.map(b=>block(b,[1,1,1],4)),hN=0;const roofs=async()=>{const r=await fetch(/orris/i.test(M.area||'')?'roofs-orris.bin':'roofs.bin');if(!r.ok)return;const d=new DataView(await r.arrayBuffer());let o=4;if(d.getUint32(0,true)!=M.b.length)return;
  const L=[.35,.86,.37],out=[];for(const b of M.b){const n=d.getUint16(o,true);if(!n){o+=2;out.push(null);continue}const ax=d.getUint8(o+2),F=k=>d.getFloat32(o+4+4*k,true),x0=F(0),z0=F(1),c=Math.cos(F(2)),s=Math.sin(F(2)),cu=F(3),cv=F(4),base=F(5);o+=28;
@@ -462,7 +531,7 @@ let shp=M.b.map(b=>block(b,[1,1,1],4)),hN=0;const roofs=async()=>{const r=await 
    quad(A,B,C,D,Math.min(1.06,.42+.62*Math.max(0,w[0]*t*L[0]+w[1]*t*L[1]+w[2]*t*L[2])));
    if(!on.has(j*256+i-1))wall(A,D);if(!on.has(j*256+i+l))wall(B,C);
    const mix=(P,Q,t)=>P.map((k,n)=>k+(Q[n]-k)*t);for(const[r,P,Q]of[[j-1,A,B],[j+1,D,C]]){let st=-1;for(let k=0;k<=l;k++){const open=k<l&&!on.has(r*256+i+k);if(open&&st<0)st=k;if(!open&&st>=0){wall(mix(P,Q,st/l),mix(P,Q,k/l));st=-1}}}}
-  out.push([v,m])}
+  out.push(waterTank&&out.length===waterTank.b?roundTank(waterTank,v):[v,m])}
  shp=shp.map((q,i)=>out[i]||q);hN=0;paint();if(cur&&hi&&cur.b>=0)lift(cur)};
 const lift=a=>{if(hi){sc.remove(hi);hi.geometry.dispose()}const v=shp[a.b][0].slice(),b=M.b[a.b],n=b.length/2;let cx=0,cz=0;for(let i=0;i<b.length;i+=2){cx+=b[i]/n;cz+=b[i+1]/n}for(let i=0;i<v.length;i+=3){v[i]=cx+(v[i]-cx)*1.03;v[i+1]+=.35;v[i+2]=cz+(v[i+2]-cz)*1.03}const m=shp[a.b][1],N=v.length/3,k=m.length/N;hi=solid([[v,Array.from({length:N*3},(_,i)=>[.1,.45,.95][i%3]*m[k==1?i/3|0:i])]],1);hi.visible=showB;sc.add(hi)};
 const paint=()=>{const N=shp.reduce((a,q)=>a+q[0].length,0);if(hN!=N){if(homes){sc.remove(homes);homes.geometry.dispose();homes.material.dispose()}const g=new THREE.BufferGeometry(),P=new Float32Array(N);let o=0;for(const q of shp){P.set(q[0],o);o+=q[0].length}g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N),3));homes=new THREE.Mesh(g,K(1));
@@ -1682,5 +1751,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- ridge?.update(showB);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
+ glintTank?.(now);ridge?.update(showB);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
 }</script></body></html>
