@@ -4,6 +4,18 @@ function ridgeAntennas(scene,camera,height,hit){
  const V=THREE.Vector3,box=new THREE.BoxGeometry(),dish=new THREE.CylinderGeometry(1,1,1,16);
  const group=new THREE.Group(),targets=[];
  group.name='Big Rock Ridge';scene.add(group);
+ // A shared soft lens with a bright centre. Terrain still occludes each lamp.
+ const lens=document.createElement('canvas');
+ lens.width=lens.height=128;
+ const ctx=lens.getContext('2d'),glow=ctx.createRadialGradient(64,64,0,64,64,64);
+ for(const [stop,color] of [[0,'#fffde8'],[.09,'#fff4c8'],[.17,'#ff6242'],[.24,'#ff3425ce'],[.5,'#ff452747'],[1,'#ff452700']])glow.addColorStop(stop,color);
+ ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
+ ctx.translate(64,64);ctx.fillStyle='#fff8d8bf';
+ for(let i=0;i<4;i++){
+  ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(-4,0);
+  ctx.quadraticCurveTo(0,-8,0,-43);ctx.quadraticCurveTo(1,-8,4,0);ctx.fill();
+ }
+ const lampTexture=new THREE.CanvasTexture(lens);
  let hovered=false;
  function site(x,z,h,sx,sz,width,depth,yaw){
   const vertices=[],colors=[],origin=new V(x,height(x,z),z);
@@ -27,7 +39,7 @@ function ridgeAntennas(scene,camera,height,hit){
   for(let j=0;j<8;j++)for(let i=0;i<4;i++){
    const next=(i+1)%4,base=leg(i,j),top=leg(i,j+1);
    const color=j===3||j===6?paint:steel;
-   bar(base,top,.42,color);bar(top,leg(next,j+1),.25,color);
+   bar(base,top,.56,color);bar(top,leg(next,j+1),.32,color);
    bar(base,leg(next,j+1),.23,color);bar(leg(next,j),top,.23,color);
   }
   bar(new V(0,h-10,0),new V(0,h,0),.55,white);
@@ -51,18 +63,28 @@ function ridgeAntennas(scene,camera,height,hit){
    const part=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:c}));
    part.scale.set(w,t,d);part.position.y=y;hut.add(part);
   }
-  targets.push({mast,hut,h,width,scale:1});
+  const lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:lampTexture,depthWrite:false}));
+  lamp.renderOrder=4;
+  group.add(lamp);
+  targets.push({mast,hut,h,width,lamp,phase:targets.length*1.85,scale:1});
  }
  site(-2515.6,-2997.9,34,-2513.2,-3006,8,9,.32);
  site(-2380.8,-2956.4,43,-2392.5,-2961.7,19,9,.44);
- function update(show){
+ function update(show,now,motion){
   group.visible=show;
   if(!show){highlight(false);return}
   for(const t of targets){
    // Keep the lattice readable at valley scale without displacing its foot.
    const metres=camera.position.distanceTo(t.mast.position)*2*Math.tan(camera.fov*Math.PI/360)/innerHeight;
-   t.scale=THREE.MathUtils.clamp(metres*17/t.h,1,3.6);
+   t.scale=THREE.MathUtils.clamp(metres*26/t.h,1,5);
    t.mast.scale.setScalar(t.scale);
+   t.lamp.position.copy(t.mast.position);
+   t.lamp.position.y+=(t.h+.35)*t.scale;
+   // Stagger the two glints so the ridge never flashes all at once.
+   const phase=(now/1000+t.phase)%3.7;
+   const glint=motion&&phase<1.2 ? Math.sin(Math.PI*phase/1.2)**2 : 0;
+   t.lamp.material.opacity=hovered ? 1 : .66+.34*glint;
+   t.lamp.scale.setScalar(metres*(hovered?29:17+11*glint));
   }
  }
  function highlight(on){

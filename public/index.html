@@ -54,7 +54,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 :is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 :is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 :is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
-</style><link href="table.css?v=orbit2" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
+</style><link href="table.css?v=radio4" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
  <header>
@@ -139,6 +139,9 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 14 4 15 3 17h18c-1-2-2.5-3-2.5-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1.5"/></svg>
  Local alerts<span id="alertCount" hidden></span>
 </button>
+<button id="radioToggle" class="w" aria-label="NOAA Weather Radio" aria-pressed="false" aria-controls="birdRadio" title="Play NOAA Weather Radio">
+ <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 19 3"/><rect x="2" y="8" width="20" height="13" rx="3"/><circle cx="8" cy="14.5" r="3"/><path d="M14 13h5m-5 3h3"/></svg>
+</button>
 <section id="infoPanel" class="w" aria-labelledby="infoTitle" hidden></section>
 <div id="orbit">
  <button id="menuHub" aria-label="Map tools" aria-expanded="false" aria-controls="fan">
@@ -151,7 +154,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>if(!window.MAP.area)document.write('<script src="headwaters.js"><\/script>')</script>
 <script src="orris-zones.js"></script>
-<script src="ridge.js"></script>
+<script src="ridge.js?v=beacons"></script>
 <script src="runoff.js"></script>
 <script src="sky.js"></script>
 <script>{
@@ -1399,14 +1402,14 @@ function chooseTool(id){
    const panel=$(id==='vb'?'pv':'lm');
    panel.scrollTop=0;
    panel.querySelector('button:not([hidden])').focus({preventScroll:true});
-  }else if(id==='cm')hub.focus({preventScroll:true});
+  }else if(id==='cm'||id==='radioToggle')hub.focus({preventScroll:true});
  }
 }
-const toolsMenu=[['q','Search'],['vb','Explore'],['ly','Layers'],['cm','Comments'],['alerts','Alerts']];
+const toolsMenu=[['q','Search'],['vb','Explore'],['ly','Layers'],['cm','Comments'],['radioToggle','Radio'],['alerts','Alerts']];
 toolsMenu.forEach(([id,label],i)=>{
  const b=document.createElement('button'),text=document.createElement('span');
  b.dataset.action=id;
- b.style.setProperty('--angle',(i-2)*35+'deg');
+ b.style.setProperty('--angle',(i-2.5)*30+'deg');
  b.style.setProperty('--i',i);
  b.append($(id==='q'?'s':id).querySelector('svg').cloneNode(true));
  text.textContent=label;b.append(text);
@@ -1471,9 +1474,10 @@ function remember(bit){
 function hideCoach(){
  clearTimeout(coachTimer);clearTimeout(hideTimer);coach.hidden=true;
 }
+// The opening controls appear on every overview, even for returning visitors.
 function nudge(step){
  hideCoach();
- if(tips&step||tips===7)return;
+ if(step && (tips&step))return;
  coachTimer=setTimeout(()=>{
   if(tips&step||!radioPanel.hidden||document.hidden||document.querySelector('dialog[open],body.card,.spread,.finding,#tip:not([hidden]),#cb:not([hidden]),#l:not([hidden])')||panelOpen()||stroke?.painting)return;
   const text=$('coachText');
@@ -1483,19 +1487,22 @@ function nudge(step){
    key.textContent=action;label.textContent=message;
    text.append(key,label);
   }
-  if(step===1){
-   if(phone())hint('Drag','to pan. Use two fingers to turn.');
-   else hint('Drag','to pan.');
+  coach.classList.toggle('rainCue',step===0);
+  if(step===0){
+   const tap=touchInput.matches||phone();
+   hint(tap?'Tap':'Click','Trace a raindrop');
+   hint(tap?'Touch and hold':'Click and hold','Make it rain');
+   hint('Drag','Pan the map');
+   hint(tap?'Two-finger drag':'Shift + drag','Rotate and tilt');
+   hint(tap?'Pinch':'Mouse wheel','Zoom');
   }
   if(step===2)hint('Hold and drag','to paint a shower.');
   if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.');
-  if(step===8||(step===1&&!phone()&&!(tips&8))){
-   hint('Shift + drag','to rotate and tilt.');
-   remember(8);
-  }
-  coach.hidden=false;remember(step);
-  hideTimer=setTimeout(hideCoach,6500);
- },step===1?350:900);
+  if(step===8)hint('Shift + drag','to rotate and tilt.');
+  coach.hidden=false;
+  if(step)remember(step);
+  hideTimer=setTimeout(hideCoach,step===0?10000:6500);
+ },step===0?0:900);
 }
 coach.querySelector('button').onclick=()=>{remember(15);hideCoach()};
 document.addEventListener('pointerdown',e=>{
@@ -1504,8 +1511,17 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!coach.hidden){hideCoach();e.stopPropagation()}
 },true);
-hub.addEventListener('click',()=>remember(4));
-$('ly').addEventListener('click',()=>remember(4));
+let layersSeen=false;
+function acknowledgeLayers(){
+ layersSeen=true;
+ document.body.classList.remove('inviteLayers');
+ remember(4);
+}
+for(const button of [$('ly'),fan.querySelector('[data-action=ly]')]){
+ button.addEventListener('pointerenter',acknowledgeLayers);
+ button.addEventListener('focus',acknowledgeLayers);
+ button.addEventListener('click',acknowledgeLayers);
+}
 // Only preview overlays on the overview. Address links go straight to the home.
 let previewStart=null;
 function fadeLayers(alpha){
@@ -1520,7 +1536,8 @@ function fadeLayers(alpha){
 function finishPreview(keep=false){
  if(previewStart===null||$('nt').open)return;
  previewStart=null;
- $('ly').classList.remove('invite');
+ document.body.classList.remove('previewing');
+ if(!layersSeen&&!calm&&anim)document.body.classList.add('inviteLayers');
  fadeLayers(1);
  if(!keep)toggleData(false);
 }
@@ -1528,8 +1545,7 @@ function previewLayers(now){
  if(previewStart===null||$('nt').open)return;
  if(previewStart<0)previewStart=now;
  const elapsed=now-previewStart;
- if(elapsed>=4500){finishPreview();nudge(1);return}
- if(elapsed>=1900&&!calm&&anim)$('ly').classList.add('invite');
+ if(elapsed>=4500){finishPreview();nudge(0);return}
  if(elapsed>=3500&&!calm&&anim)fadeLayers(1-THREE.MathUtils.smoothstep(elapsed,3500,4500));
 }
 // Opening Layers takes ownership of the displayed switches. Other actions
@@ -1541,7 +1557,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 $('ly').addEventListener('click',()=>finishPreview(true),true);
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')finishPreview(e.target===$('ly'))},true);
-canvas.addEventListener('wheel',()=>finishPreview(),{passive:true});
+canvas.addEventListener('wheel',()=>{finishPreview();hideCoach()},{passive:true});
 const route=()=>{finishPreview();
  if(west&&location.hash==='#big-rock-ridge'){
   resetView();
@@ -1553,6 +1569,7 @@ const route=()=>{finishPreview();
  if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
  const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
  toggleData(true);previewStart=-1;
+ document.body.classList.add('previewing');
  all(1);
  ct.target.copy(fl.d);
  cam.position.copy(fl.b);
@@ -1568,15 +1585,23 @@ showLimits();
 // User-initiated direct listening only. The volunteer relay can lag or go offline.
 const radioPanel=$('birdRadio'),radioState=$('radioState'),birds=[];
 let player=null,radioTimeout;
+const radioButton=$('radioToggle'),fanRadio=fan.querySelector('[data-action=radioToggle]');
+radioButton.onclick=toggleRadio;
+fanRadio.setAttribute('aria-controls','birdRadio');
+function radioActive(active){
+ for(const button of [radioButton,fanRadio])button.setAttribute('aria-pressed',String(active));
+ radioButton.title=(active?'Stop':'Play')+' NOAA Weather Radio';
+}
+radioActive(false);
 function stopRadio(){
  clearTimeout(radioTimeout);
  const audio=player;player=null;
  if(audio){audio.pause();audio.removeAttribute('src');audio.load()}
- radioPanel.hidden=true;
+ radioPanel.hidden=true;radioActive(false);
 }
 function toggleRadio(){
  if(player){stopRadio();return}
- const audio=player=new Audio();
+ const audio=player=new Audio();radioActive(true);
  radioPanel.hidden=false;
  $('radioStop').textContent='Stop';
  $('radioStop').setAttribute('aria-label','Stop weather radio');
@@ -1751,5 +1776,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glintTank?.(now);ridge?.update(showB);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
+ glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()}};
 }</script></body></html>
