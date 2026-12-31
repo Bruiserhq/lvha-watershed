@@ -31,12 +31,14 @@ export class Comments{
    let j;try{j=JSON.parse(b)}catch{return J({error:'bad json'},400)}if(!j||typeof j!='object')return J({error:'bad request'},400);
    if(q.method=='DELETE'){if(!own)return J({error:'owner only'},403);if(typeof j.id!='string')return J({error:'bad request'},400);await this.s.delete('r:'+j.id);return J({ok:true})}
    const area=line(j.area,160),email=line(j.email,200),notes=line(j.notes,1000);
+   const radiusMiles=j.radiusMiles;
+   if(!Number.isFinite(radiusMiles)||radiusMiles<0.1||radiusMiles>30)return J({error:'radius'},400);
    if(area.length<2)return J({error:'area'},400);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return J({error:'email'},400);
    const now=Date.now(),ip=q.headers.get('cf-connecting-ip')||'';this.reqHits=this.reqHits.filter(h=>now-h[0]<36e5);
    if(this.reqHits.length>=60||this.reqHits.filter(h=>h[1]==ip).length>=5||(await this.s.list({prefix:'r:'})).size>=1000)return J({error:'full'},429);
    this.reqHits.push([now,ip]);const id=crypto.randomUUID();
-   await this.s.put('r:'+id,{id,at:new Date().toISOString(),area,email,notes});
+   await this.s.put('r:'+id,{id,at:new Date().toISOString(),area,radiusMiles,email,notes});
    return J({ok:true,id},201)}
   if(q.method=='GET')return J(await this.list(own));
   if(!['POST','PATCH','DELETE'].includes(q.method))return J({error:'method not allowed'},405);

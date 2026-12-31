@@ -1,18 +1,13 @@
 # Interface rules
 
-It should feel like a map people already know, not a dashboard. One question comes first: what about this address?
+Use these rules for a full neighborhood map. Only show controls backed by local data.
 
 ## On screen at rest
 
-- Search box, top left
-- One alert pill, top right: amber for a watch or advisory, red only for a warning
-- **Layers** button
-- One tool bar, bottom center: **Views**, **Water**, **Add ditch**, **Comment**
-- Zoom, compass and 2D, bottom right
-- A small color key, bottom left
-- One footer line: volunteer project, not an official warning, call 911, About, GitHub
-
-Nothing else. New features go inside one of these, not beside them.
+- Keep the terrain central. Place search, Explore and Layers together at the bottom on desktop. On phones expand tools from one thumb-sized button. Keep active alerts visible.
+- Keep panels near their controls. Preserve the camera when opening one.
+- Show one brief tip after the opening, then another after the first drop and one after the first shower. Skip learned actions. Remember dismissal locally. Suppress tips during dialogs, alerts and tool use.
+- Keep map limits, source links and local emergency guidance accessible.
 
 ## Opening notice
 
@@ -35,7 +30,7 @@ Sources never appear as footnotes, badges or icons beside each number.
 ## Colors
 
 - Red and orange: most hillside water if drains fail
-- Purple: past damage, and the land that drains to the chosen home
+- Purple: documented history at the geographic precision of the source
 - Yellow: ditches people reported
 - Blue: water with drains working
 - Gray: no exposure found. Never green. Green reads as safe.
@@ -48,10 +43,7 @@ Map style first, then home colors, then switches for stations, drains and ditche
 
 ## Water
 
-Rolling over **Water** opens two choices. On a phone, tap it.
-
-- **Animation:** a switch, on by default and subtle. Off for people whose device asks for less motion. Remember the choice.
-- **Flow path:** the pointer becomes a pin dropper. Click the hill to drop a pin and see where that water goes: blue with drains working, orange if they fail.
+Tap a hillside for one path. Hold to grow a shower. Immediate dragging moves the map. Offer working versus blocked comparisons only where local drainage data supports both. Respect reduced motion and provide an animation switch.
 
 ## Comments
 
@@ -71,7 +63,7 @@ A small label with one live number. Hover for a quick look, click for readings, 
 ## Look
 
 - One dark theme. Panels are near-black, with one accent color for actions.
-- Default view is dark satellite with a faint terrain grid. Also offer plain satellite, mesh and steepness.
+- Start in shaded relief. Offer alternate views when supported.
 - Sharp photos load only near the camera, so opening stays fast.
 - Street labels never overlap.
 - On phones, cards are bottom sheets and tool labels sit under their icons. Tap targets are at least 44 px.

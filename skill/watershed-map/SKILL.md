@@ -1,54 +1,43 @@
 ---
 name: watershed-map
-description: Build a navigable 3D drainage map for any area in the United States from a ZIP code, address, lat/long and radius, or a polygon (KML, KMZ or GeoJSON). Finds and checks the local data itself, cites every fact, and shows where hill water could go if drains fail. Use for "make one of these maps for my neighborhood", watershed, flood, mudflow or debris flow maps of a specific place.
+description: Build a private interactive 3D drainage map around a center point and radius. Use for requests to trace hillside runoff, make a watershed relief map for a neighborhood, or adapt the Lucas Valley map to coordinates, an address, a ZIP code or a boundary. Includes a terrain generator and a workflow for verifying local infrastructure and adding address cards.
 ---
 
 # Watershed map
 
-Give it a place. It builds a 3D map that anyone can search by address, showing where water runs, what drains toward each home, live gauges and where every fact came from.
+## Locate the center
 
-The reference build is https://github.com/Bruiserhq/lvha-watershed. Start from its page and scripts. Do not start from a blank file.
+Resolve the pin to WGS84 latitude then longitude. Verify the place and hemisphere against a map. Ask only when the location or units are ambiguous. Use 1.5 km when no radius is given. Preserve a supplied radius exactly, including the one-mile default on a submitted map request. A radius measures distance from the center to the edge.
 
-Two rulebooks. Read both before building:
+For a US ZIP use the Census ZCTA as an approximate boundary. For GeoJSON, KML or KMZ validate the boundary and projection. Use an enclosing circle for a preliminary view only. Clip the final display and address selection to the requested polygon.
 
-- `references/data.md`: how to find, check, cite and fill in data for an area nobody has mapped before.
-- `references/ui.md`: what the page contains, how it behaves and how it words risk.
+Keep names, emails, notes and private addresses out of commands, filenames, titles and public artifacts. The map includes exact coordinates. Confirm the intended public center before publishing. The tile service receives tile coordinates. Use an approved local dataset for sensitive locations.
 
-## Input
+## Generate a terrain preview
 
-| They give | Do this |
-|---|---|
-| ZIP code | Use the Census ZCTA boundary. If it is over 15 sq km, ask which neighborhood, or use the part they name. |
-| Address or lat/long | Use the radius given. With none, use 1.5 km. |
-| Polygon (KML, KMZ, GeoJSON) | Use it as the area people can search. |
+Run from this skill directory with Python 3.9+, curl and a virtual environment. Choose a fresh output directory.
 
-The area people search is not the area to compute. Extend the terrain uphill to the ridge line, so every drop that can reach a home starts inside the grid, and downhill to the first named creek or river. Check this: if a home's contributing area touches the grid edge, the grid is too small.
+```sh
+python3 -m venv /tmp/watershed-env
+/tmp/watershed-env/bin/python -m pip install -r scripts/requirements.txt
+/tmp/watershed-env/bin/python scripts/build_radius.py \
+  --center 37.8715 -122.273 --radius 1 --unit mi \
+  --name Berkeley --out /tmp/berkeley-map
+```
 
-Ask a question only if the place is ambiguous. Otherwise pick defaults and say what they were.
+Use m, km or mi. Supported radii are 100 m through 50 km within tile coverage near ±85° latitude. For larger regions use an appropriate regional elevation model or split the study into overlapping catchments. Never silently shrink a request.
 
-## Steps
+Open index.html with WebGL and internet access for Three.js. Keep sources.json alongside it. It records the center, projection, radius, spacing, maximum depression fill, build time and tile URLs. Use --cache with a new directory for fresh tiles. Build time is separate from survey date.
 
-1. **Fix the area.** Resolve the input, work out the state, county and city, choose the UTM zone, and set the compute area.
-2. **Find the data.** Follow `references/data.md`. Write `sources.json` as you go: one entry per layer with its URL, owner, date, terms, coverage, and status (`found`, `partial`, `missing`).
-3. **Show the source list before building.** One short table: what was found, what is missing, and what the map will not be able to say because of it.
-4. **Compute.** Trace flow twice: once with known ditches and pipes working, once with none of them. The second is the "if drains fail" result and it sets home colors.
-5. **Build the page.** Follow `references/ui.md`.
-6. **Check it.** Run every check below.
-7. **Deliver.** Give a private preview first. Publish only when the person says to.
+The builder samples [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on a centered grid up to 361 cells across. It fills depressions on a square 2.6 radii wide and traces each cell to one downhill neighbor. Ties on flats are arbitrary. Only the circle is shown. Paths stop at its edge. Padding cannot establish complete upstream coverage. The grid spacing can be finer than the source survey. Do not infer individual ditches, damage, flood depth, safety or property exposure from this preview. Report missing tiles, flat terrain or insufficient detail and seek better local elevations.
 
-## Checks
+## Build a full neighborhood map when requested
 
-- Every home card renders with no blank, `NaN` or `undefined`, and has a source for every fact.
-- Pick five homes. Compare computed drainage with a satellite photo and the terrain. Streams must sit in the low ground, not on streets or roofs.
-- Find a place with known past flooding or slides. If those homes score low, the method is wrong for this terrain. Fix it, or say so on the map.
-- Neighbors on the same drainage should not get very different results. If they do, find out why.
-- Open every source link.
-- Test at 1440, 820, 390 and 320 px wide.
-- Ask someone who lives there to check the ditches and creeks. Local knowledge beats terrain data. Until then, those lines are labeled unconfirmed.
+1. Read [data rules](references/data.md) and [interface rules](references/ui.md). Start from the [Lucas Valley project](https://github.com/Bruiserhq/lvha-watershed). Its build scripts require external inputs. Replace area-specific projections, bounds, labels, sky coordinates, alerts, feeds and contacts. Keep unrelated areas and private records separate.
+2. Inventory local elevation, imagery, buildings, streets, storm infrastructure and gauges. Record each source, owner, date, terms, coverage and verification status in the manifest. Show gaps before drawing conclusions. Outside the US use local agencies and units.
+3. Extend computation uphill to ridges and downstream to receiving water. Expand again if a selected home's contributing area touches the calculation boundary. Keep the requested display radius. Compare surface paths with mapped drainage only where connections and directions are supported.
+4. Regenerate roofs in building order. Cite every card fact, distinguish reported observations from calculations and avoid applying street history to individual buildings. Check at least five addresses against imagery and compare known events. Explain discrepancies. Omit unsupported features and never transfer Marin thresholds or emergency links by default.
 
-## Never
+## Verify and deliver
 
-- Never call a home safe, or give odds of a slide or flood.
-- Never fill a gap with a guess. Say it is missing.
-- Never show who lives at an address, or single out the person who asked for the map.
-- Never publish a commenter's email.
+Run `python -B scripts/test_radius.py` in the environment. Check coordinates, scale, edge clipping, low points and flat stretches against independent local mapping. Test tap, hold, rotation, zoom, clear, reset and source links at phone and desktop widths. For a full map also check search, layers, keyboard access and private submissions locally. State what was tested and what remains unverified. Deliver a private preview and source manifest. Publish only on request.

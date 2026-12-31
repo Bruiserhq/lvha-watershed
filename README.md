@@ -43,7 +43,7 @@ An interactive 3D relief map for exploring where hillside water could travel in 
 
 ## Make one for another place
 
-`skill/watershed-map/` holds instructions an AI coding agent can follow to build this kind of map for another area in the United States: how to find and check local data, what to show when it is missing, and how the page should work. It has not been tried on a second place yet.
+The [watershed-map skill](skill/watershed-map/SKILL.md) generates a circular 3D terrain map from a center and radius. Tap to trace water or hold to spread rain. The generator was tested in Berkeley. Address cards, infrastructure, gauges and historical reports require separate local records and checks.
 
 ## What is here
 

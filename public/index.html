@@ -88,7 +88,8 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
  <div id="rqBody">
   <p class="reqLead">Want a watershed map for another neighborhood or town in the US? Tell us where to look.</p>
   <form id="rqForm">
-   <label>Neighborhood, town, or ZIP code<input id="rqArea" required maxlength="160" placeholder="e.g. Mill Valley, CA 94941"></label>
+   <label>Center point, street, or town<input id="rqArea" required maxlength="160" placeholder="e.g. Mill Valley, CA 94941"></label>
+   <label>Radius from center (miles)<input id="rqRadius" type="number" min="0.1" max="30" step="any" required value="1"></label>
    <label>Email (private, shared only with the map owner)<input id="rqEmail" type="email" autocomplete="email" required maxlength="200"></label>
    <label>What water or drainage issue are you watching? (optional)<textarea id="rqNotes" maxlength="1000" placeholder="Creeks, hillside ditches, storm drains, past slides"></textarea></label>
    <p id="rqStatus" role="status" hidden></p>
@@ -97,7 +98,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
   <p class="f">Your email stays private and is never shown on the map. <a href="https://github.com/Bruiserhq/lvha-watershed/tree/main/skill/watershed-map" target="_blank" rel="noopener">Or build one yourself on GitHub ↗</a></p>
  </div>
  <div id="rqDone" hidden>
-  <p class="reqLead">Thanks, we got your request. We will follow up by email if we build a map for your area.</p>
+  <p class="reqLead">Thanks, we got your request. Your request is private.</p>
   <button class="go" id="rqOk" type="button">Back to map</button>
  </div>
 </dialog>
@@ -1134,16 +1135,16 @@ $('rqForm').onsubmit=async e=>{
  e.preventDefault();
  const btn=e.target.querySelector('button[type=submit]'),s=$('rqStatus');
  btn.disabled=true;btn.textContent='Sending';s.hidden=true;
- const d={area:$('rqArea').value.trim(),email:$('rqEmail').value.trim(),notes:$('rqNotes').value.trim()};
+ const d={radiusMiles:$('rqRadius').valueAsNumber,area:$('rqArea').value.trim(),email:$('rqEmail').value.trim(),notes:$('rqNotes').value.trim()};
  try{
   const r=await fetch('api/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw Error(j.error||r.status);
-  $('rqArea').value='';$('rqEmail').value='';$('rqNotes').value='';
+  $('rqRadius').value='1';$('rqArea').value='';$('rqEmail').value='';$('rqNotes').value='';
   $('rqBody').hidden=true;$('rqDone').hidden=false;$('rqOk').focus();
  }catch(err){
   btn.disabled=false;btn.textContent='Send request';s.hidden=false;s.className='er';
-  s.textContent={area:'Please enter a neighborhood, town, or ZIP code.',email:'Please enter an email address.',full:'Too many requests right now. Please try again later.'}[err.message]||'Could not send right now. Please try again.';
+  s.textContent={radius:'Choose a radius between 0.1 and 30 miles.',area:'Please enter a location.',email:'Please enter an email address.',full:'Too many requests right now. Please try again later.'}[err.message]||'Could not send right now. Please try again.';
  }
 };
 const reqBtn=document.createElement('button');

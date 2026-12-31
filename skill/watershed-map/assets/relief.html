@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watershed relief</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff9e8;background:radial-gradient(ellipse,#36534e,#0a1c20 75%);font:15px/1.5 system-ui}
+canvas{display:block;touch-action:none}header,footer,details{position:fixed;z-index:1;text-shadow:0 2px 6px #091516}
+header{top:4vh;left:5%;pointer-events:none;max-width:65%}h1{font:normal clamp(26px,4vw,56px)/1 Georgia;margin:0 0 8px;letter-spacing:-.04em}
+@media(max-width:360px){footer button{padding:12px 10px}}
+footer{bottom:max(18px,env(safe-area-inset-bottom));width:100%;text-align:center;pointer-events:none}
+button,summary{padding:12px 17px;font:inherit;border-radius:28px;border:1px solid #ffffff33;background:#102729;color:inherit;cursor:pointer;pointer-events:auto}
+button[aria-pressed=true]{background:#afeafa;color:#0a252a}details{right:4%;top:4vh;max-width:min(92%,365px);max-height:84vh;overflow:auto}
+details[open]{padding:14px 20px;border-radius:18px;background:#102729}summary{list-style:none;width:fit-content;margin-left:auto}
+a{color:#adeafb}small{display:block;margin-top:10px}#status{margin:8px auto;max-width:92%;text-wrap:balance}
+</style>
+<header><h1></h1><span id="scale"></span></header>
+<details><summary>Sources</summary><p id="limits"></p><p id="grid"></p>
+<p>Blue lines follow estimated low points after filling depressions. Flat ground can send water in an arbitrary direction. The terrain is exaggerated vertically for readability.</p>
+<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Attribution</a>
+<p>Data sources include USGS, SRTM, GMTED and ETOPO1. See the tile credits for regional sources and terms.</p></details>
+<footer><div id="status" role="status">Loading relief…</div>
+<button id="reset">Reset view</button> <button id="lines" aria-pressed="true">Drainage</button> <button id="clear">Clear</button>
+<small>Terrain estimate only · Do not use for safety decisions</small></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const data=__MAP_DATA__, $=id=>document.getElementById(id), n=data.n,mid=(n-1)/2;
+document.title=document.querySelector('h1').textContent=data.name;
+$('scale').textContent=+(data.radius_m/({km:1000,mi:1609.344,m:1}[data.display_unit])).toFixed(4)+' '+data.display_unit+' radius';
+$('limits').textContent=data.limitations;
+$('grid').textContent='Center '+data.latitude+', '+data.longitude+' · '+data.grid_m.toFixed(1)+' m grid. Actual terrain detail varies by source.';
+$('status').textContent='The 3D view needs WebGL and a connection to load Three.js.';
+const decode=(str,Type)=>new Type(Uint8Array.from(atob(str),c=>c.charCodeAt(0)).buffer);
+const h=decode(data.height,Float32Array),next=decode(data.next,Int32Array),areas=decode(data.area,Uint32Array);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.01,40),renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));const canvas=renderer.domElement;document.body.append(canvas);
+const control=new THREE.OrbitControls(camera,canvas);control.minDistance=.25;control.maxDistance=9;control.maxPolarAngle=1.48;
+const spacing=data.grid_m/data.radius_m, inside=k=>k>=0&&k<n*n&&Math.hypot(k%n-mid,Math.floor(k/n)-mid)*spacing<=1;
+let low=Infinity,high=-Infinity;
+h.forEach((v,k)=>{if(inside(k)){low=Math.min(low,v);high=Math.max(high,v)}});
+const heightScale=Math.min(3/data.radius_m,.65/Math.max(1,high-low));
+const xyz=(k,dy=0)=>[(k%n-mid)*spacing,(h[k]-low)*heightScale+dy,(Math.floor(k/n)-mid)*spacing];
+const vertices=[],colors=[],indices=[],streams=[],color=new THREE.Color();
+for(let k=0;k<h.length;k++){
+ vertices.push(...xyz(k));const t=(h[k]-low)/Math.max(1,high-low);
+ color.setRGB(.19+.65*t,.38+.42*t,.32+.24*t);colors.push(color.r,color.g,color.b);
+ if(!inside(k))continue;
+ if(areas[k]>=Math.max(24,n*n*.002)&&inside(next[k]))streams.push(...xyz(k,.003),...xyz(next[k],.003));
+ if(inside(k+1)&&inside(k+n)&&inside(k+n+1))indices.push(k,k+n,k+1,k+1,k+n,k+n+1);
+}
+if(!indices.length||high-low<.2)throw Error('Insufficient local relief');
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));scene.add(ground);
+const sun=new THREE.DirectionalLight(0xfff1cd,1.3);sun.position.set(-2,1.6,-1);scene.add(sun,new THREE.AmbientLight(0xd1eeff,.61));
+const lineGeo=new THREE.BufferGeometry();lineGeo.setAttribute('position',new THREE.Float32BufferAttribute(streams,3));
+const rivers=new THREE.LineSegments(lineGeo,new THREE.LineBasicMaterial({color:0x75ddff}));scene.add(rivers);
+const render=()=>renderer.render(scene,camera);
+function reset(){camera.position.set(.18,1.85,2.4).multiplyScalar(Math.max(1,1/camera.aspect));control.target.set(0,(high-low)*heightScale/2,0);control.update();render()}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();reset()}
+control.addEventListener('change',render);window.onresize=resize;resize();$('reset').onclick=reset;
+$('lines').onclick=()=>{$('lines').setAttribute('aria-pressed',rivers.visible=!rivers.visible);render()};
+const ray=new THREE.Raycaster(),rain=new THREE.Group(),drops=new Map(),message='Tap for one path. Hold to spread rain. Drag to rotate.';
+scene.add(rain);$('status').textContent=message;
+function clear(){drops.clear();while(rain.children.length){const o=rain.children[0];rain.remove(o);o.geometry.dispose();o.material.dispose()}}
+$('clear').onclick=()=>{clear();$('status').textContent=message;render()};
+function pour(k,r){
+ clear();let total=0;
+ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+  let a=k+j*n+i;
+  const w=r?1-(i*i+j*j)/(r*r):1;
+  if(!inside(a)||w<=0||Math.abs(a%n-k%n)!==Math.abs(i))continue;
+  total+=w;
+  while(inside(a)){drops.set(a,(drops.get(a)||0)+w);a=next[a]}
+ }
+ const segments=[[],[],[]];
+ for(const [a,q] of drops)if(inside(next[a]))segments[q>total*.45?2:q>total*.1?1:0].push(...xyz(a,.006),...xyz(next[a],.006));
+ segments.forEach((s,i)=>{if(!s.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(s,3));rain.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:[0x3dc6ff,0xaffaff,0xffffff][i]})))});
+ const pin=new THREE.Mesh(new THREE.SphereGeometry(.014,12,8),new THREE.MeshBasicMaterial({color:0xffc878}));pin.position.set(...xyz(k,.01));rain.add(pin);
+ $('status').textContent=Math.round(h[k])+' m elevation · '+(r?'Brighter paths collect more rain.':'Path ends at the map edge.');render();
+}
+let down,timer;
+function cancel(){clearInterval(timer);down=null}
+canvas.addEventListener('pointerdown',e=>{
+ cancel();if(!e.isPrimary||e.button)return;
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera);
+ const hit=ray.intersectObject(ground)[0];if(!hit)return;
+ const k=Math.round(mid+hit.point.z/spacing)*n+Math.round(mid+hit.point.x/spacing);
+ down={k,x:e.clientX,y:e.clientY,r:0};
+ timer=setInterval(()=>{down.r+=2;pour(k,down.r);if(down.r>=12)clearInterval(timer)},300);
+});
+canvas.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)cancel()});
+canvas.addEventListener('pointerup',()=>{if(down&&!down.r)pour(down.k,0);cancel()});
+canvas.addEventListener('pointercancel',cancel);window.addEventListener('blur',cancel);
+</script></html>
