@@ -61,11 +61,11 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
 <dialog id="nt" aria-labelledby="nh"><h1 id="nh">Assume this map is wrong.</h1><p>This is one neighbor’s unofficial map. No geologist or engineer has checked it.</p><p>Colors estimate where water could go if drains fail. They can’t predict floods or slides. Never use this map to decide whether to stay or leave.</p><div class="em"><b>In an emergency, call <a href="tel:911">911</a>.</b>If you see or hear a slide, or officials tell you to leave, go right away. <a href="https://emergency.marincounty.gov/see-latest-alerts" target="_blank" rel="noopener">Check Marin County alerts</a> or <a href="https://emergency.marincounty.gov/pages/alertmarin" target="_blank" rel="noopener">sign up for AlertMarin</a>.</div><button class="go" id="ok" autofocus>OK, I understand</button><p class="f"><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">See how it was made on GitHub</a></p></dialog>
 <button id="mast" title="Return to the overview"><strong id="place">Lucas Valley</strong><small>Follow the water</small></button>
 <section id="pathDesk" aria-label="Follow the water">
- <span id="hint" aria-live="polite">Tap a hill to follow the water, or a home to see what drains toward it.</span>
+ <span id="hint" aria-live="polite">Tap a hill for rain. Hold and drag to paint. Tap a home to explore.</span>
  <div id="compare" class="w" hidden>
   <button aria-pressed="true">Drains working</button>
   <button aria-pressed="false">Drains blocked</button>
-  <button id="endTrace" aria-label="Clear water path">×</button>
+  <button id="endTrace" aria-label="Clear painted rain">×</button>
  </div>
 </section>
 <div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
@@ -79,6 +79,7 @@ dialog{border:0;padding:28px;width:min(460px,calc(100vw - 32px));max-height:calc
 <div id="z" class="w"><button id="n" aria-label="Turn map to face north"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path d="m12 3 4 9H8z" fill="#ff6b5e"/><path d="m12 21 4-9H8z" fill="#dfe6ea"/></svg></button><button id="d" aria-label="Switch between flat and tilted view">2D</button><button id="zi" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
 <footer id="ft"><span class="o">Illustration only · Emergency 911</span><button id="limits">Map limits</button><button id="alerts">Local alerts</button><a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">GitHub</a></footer>
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="runoff.js"></script>
 <script>{
 const M=window.MAP,$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=()=>innerWidth<=760;
 const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -94,10 +95,10 @@ for(let j=0,n=0;j<H-1;j++)for(let i=0;i<W-1;i++){const a=j*W+i;ix.set([a,a+W,a+1
 const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(ix,1));tg.computeVertexNormals();
 const sat=new THREE.TextureLoader().load(M.sat);sat.anisotropy=8;
 const sel=new Uint8Array(W3*H3),st=new THREE.DataTexture(sel,W3,H3,THREE.LuminanceFormat);st.unpackAlignment=1;st.magFilter=st.minFilter=THREE.LinearFilter;st.needsUpdate=true;
-const TF=()=>({value:new THREE.Vector4(1,1,0,0)}),U={tf:TF(),sat:{value:sat},sel:{value:st},s:{value:1},md:{value:1},sh:{value:1}};
+const TF=()=>({value:new THREE.Vector4(1,1,0,0)}),U={raining:{value:0},tf:TF(),sat:{value:sat},sel:{value:st},s:{value:1},md:{value:1},sh:{value:1}};
 const mesh=new THREE.Mesh(tg,new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2,
 vertexShader:`varying vec3 p,n;varying vec2 u;varying float d;void main(){p=position;n=normal;u=uv;vec4 m=modelViewMatrix*vec4(position,1.);d=-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`uniform sampler2D sat,sel;uniform vec4 tf;uniform float s,md,sh;varying vec3 p,n;varying vec2 u;varying float d;
+fragmentShader:`uniform sampler2D sat,sel;uniform vec4 tf;uniform float s,md,sh,raining;varying vec3 p,n;varying vec2 u;varying float d;
 float ln(float v,float w){float f=abs(fract(v-.5)-.5)/max(fwidth(v),1e-5);return 1.-min(f/w,1.);}
 void main(){vec3 m=normalize(n);float l=mix(.61,clamp(dot(m,normalize(vec3(-.55,.6,-.55))),0.,1.),sh);
 vec3 a=texture2D(sat,u*tf.xy+tf.zw).rgb*(.72+.5*l),c=mix(vec3(.012,.07,.07),vec3(.05,.27,.25),l*1.1);c=mix(c,vec3(.55,.2,.06)*(.45+l),smoothstep(.87,.78,m.y)*.45);
@@ -113,7 +114,8 @@ if(md>3.5){
  c=mix(vec3(.085,.19,.18),grass,shade*.88+.12);
  c+=.054*ln(p.y/18.,.98)*smoothstep(.04,.27,length(m.xz));
  c=mix(c,a*.7+vec3(.19,.18,.13),near*.27);
- }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a;float q=texture2D(sel,vec2(u.x,1.-u.y)).r;c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),smoothstep(.3,.7,q)*.52);
+ }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a;float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),q*.68);
+else c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),smoothstep(.3,.7,q)*.52);
 gl_FragColor=vec4(mix(c,mix(vec3(.02,.039,.071),vec3(.875,.91,.925),s),smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
 // surrounding hills, coarser, so the ridge stations sit on real ground
 const X=M.cx,Xh=new Uint16Array(bin(X.H).buffer),inC=(x,z,m)=>x>M.x0+m&&z>M.z0+m&&x<M.x0+W*C-m&&z<M.z0+H*C-m;
@@ -121,7 +123,7 @@ const gh=(x,z)=>{if(inC(x,z,0))return ht(x,z);const i=Math.max(0,Math.min(X.w-1,
 let backdrop;{const w=X.w,h=X.h,p=new Float32Array(w*h*3),u=new Float32Array(w*h*2),id=new Uint32Array((w-1)*(h-1)*6);for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k++){const x=X.x0+(i+.5)*X.c,z=X.z0+(j+.5)*X.c;p[k*3]=x;p[k*3+1]=Xh[k]/10-(inC(x,z,45)?60:0);p[k*3+2]=z;u[k*2]=(i+.5)/w;u[k*2+1]=1-(j+.5)/h}
 for(let j=0,n=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;id.set([a,a+w,a+1,a+1,a+w,a+w+1],n);n+=6}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(id,1));g.computeVertexNormals();
-const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
+const bl=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.LuminanceFormat);bl.needsUpdate=true;const m=mesh.material.clone();m.uniforms={raining:U.raining,tf:TF(),sat:{value:new THREE.TextureLoader().load(X.sat)},sel:{value:bl},s:U.s,md:U.md,sh:U.sh};m.polygonOffsetFactor=4;m.polygonOffsetUnits=4;backdrop=new THREE.Mesh(g,m);sc.add(backdrop)}
 // sharp photos: 288 m tiles that load near the camera and draw over the same ground (build/photos.py)
 const PT=48*C,PX=Math.ceil((W-1)/48),PY=Math.ceil((H-1)/48),tiles=new Map(),TL=new THREE.TextureLoader();let tq=0,tb=0,PH=null;fetch('photo/tiles.json').then(r=>r.ok?r.json():null).then(j=>{if(j)PH=new Set(j[M.area?'orris':'lv'])}).catch(()=>{});
 const tileMesh=(i,j,tex)=>{const w=Math.min(48,W-1-i*48),h=Math.min(48,H-1-j*48),q=new Uint32Array(w*h*6);for(let b=0,n=0;b<h;b++)for(let a=0;a<w;a++){const k=(j*48+b)*W+i*48+a;q.set([k,k+W,k+1,k+1,k+W,k+W+1],n);n+=6}
@@ -328,7 +330,7 @@ $('ab').onclick=()=>{if(!$('c').hidden&&$('c').querySelector('.src')){shut();ret
  ${official}<p>${emergency}</p>
  <details class="so"><summary>Sources and how the colors work</summary>
  <p>Orange starts at 5 acres of steep hillside draining toward a home. Red starts at 20. These estimates don’t predict floods or slides.</p>
- <p>Tap a hillside to trace one possible route. With drains blocked, the path follows the slope alone. The home estimate allows water to spread. Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
+ <p>Rain tapers from the center of each brush stroke. Wider lines show more accumulated runoff. With drains blocked, each patch follows downhill terrain alone. These are relative amounts, not flood depths. The home estimate allows water to spread. Open a home’s Sources for local records. We haven’t verified every feature on the ground.</p><ul class="src">`
 +I('Terrain and slope',X('https://www.usgs.gov/3d-elevation-program','USGS 3D Elevation Program'))
 +I('Drainage and home colors',`Our rough calculation from USGS terrain (${X(B+'expose.py','exposure calculation')}, ${X(B+'flow3.py','flow routing')}), unverified`)
 +I('Ditches',M.area?`${X(C+'3abfefa82cdb464385cc36c8d4803f66/explore','City of San Rafael channels via Marin County')}, plus live neighbor marks`:`Neighbor reports traced from terrain, unconfirmed (${X(B+'ditches.py','traced lines')}), plus live neighbor marks`)
@@ -363,60 +365,131 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather()
 let wet=false,drops=[];const say=t=>{$('tip').textContent=t;$('tip').hidden=!t;if(t){const b=document.createElement('button');b.textContent='Done';b.onclick=()=>{if(cmOn)cmMode(false);else if(dig)digOff();else wetSet(false);say('')};$('tip').append(b)}};
 const wetSet=o=>{
  wet=o;
- if(!o)clearDrops();
+ if(!o){finishStroke();clearDrops()}
  say('');
 };
 $('an').setAttribute('aria-checked',anim);$('an').onclick=()=>{anim=!anim;AN.value=anim?1:0;$('an').setAttribute('aria-checked',anim);if(dots)dots.visible=anim&&(view3=='neon'||view3=='mesh');try{localStorage.setItem('anim',anim?'1':'0')}catch(e){}};
-const dg=new THREE.Group();sc.add(dg);const pinM=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.scale(2,2);const q=new Path2D('M16 30C16 30 6 18.500 6 12a10 10 0 0 1 20 0c0 6.500-10 18-10 18z');g.fillStyle='#8fd0ff';g.fill(q);g.lineWidth=2;g.strokeStyle='#07202f';g.stroke(q);g.beginPath();g.arc(16,12,3.5,0,7);g.fillStyle='#07202f';g.fill();const t=new THREE.CanvasTexture(k);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,sizeAttenuation:false,depthTest:false,transparent:true})})();
-const pour=(x,z)=>{
- clearDrops();
- let c=Math.floor((x-M.x0)/3),r=Math.floor((z-M.z0)/3);
- const paths=[[],[]],lengths=[0,0];
- for(let n=0;n<5000&&r>0&&c>0&&r<H3-1&&c<W3-1;n++){
-  paths[0].push(M.x0+(c+.5)*3,M.z0+(r+.5)*3);
-  const q=code(r*W3+c);
-  if(q>7)break;
-  lengths[0]+=q>3?Math.SQRT2*3:3;
-  r+=ST[q][0];c+=ST[q][1];
+const dg=new THREE.Group();sc.add(dg);
+const field=rainField(W3,H3,M.x0,M.z0);
+let blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false;
+const canvas=R.domElement,compare=$('compare');
+function downstream(k){
+ const cols=blocked?W:W3,rows=blocked?H:H3,i=Math.floor(k/cols),j=k%cols;
+ if(!i||!j||i===rows-1||j===cols-1)return -1;
+ if(!blocked){
+  const q=code(k);
+  return q>7?-1:k+ST[q][0]*cols+ST[q][1];
  }
- if(paths[0].length<6){say('Try a point farther uphill.');return}
- const {f}=failed();
- let k=Math.floor((z-M.z0)/C)*W+Math.floor((x-M.x0)/C);
- for(let n=0;n<3000;n++){
-  const i=k/W|0,j=k%W;
-  paths[1].push(M.x0+(j+.5)*C,M.z0+(i+.5)*C);
-  if(!i||!j||i==H-1||j==W-1)break;
-  let best=0,next=-1;
-  for(let d=0;d<8;d++){
-   const u=(i+DI[d])*W+j+DJ[d],g=(f[k]-f[u])/(d>3?Math.SQRT2:1);
-   if(g>best){best=g;next=d}
-  }
-  if(next<0)break;
-  lengths[1]+=C*(next>3?Math.SQRT2:1);
-  k+=DI[next]*W+DJ[next];
+ const f=FX.f;
+ let slope=0,next=-1;
+ for(let d=0;d<8;d++){
+  const u=k+DI[d]*cols+DJ[d],g=(f[k]-f[u])/(d>3?Math.SQRT2:1);
+  if(g>slope){slope=g;next=u}
  }
- const routes=paths.map((points,i)=>{
-  if(points.length<4)return null;
-  const width=Math.max(1.1,Math.min(7,ct.target.distanceTo(cam.position)*.0015));
-  const m=ribs([rib(points,width,i?[1,.52,.08]:[.04,.86,1],5)]);
-  m.renderOrder=3;sc.add(m);drops.push(m);return m;
- });
- const pin=new THREE.Sprite(pinM);
- pin.position.set(x,ht(x,z)+1,z);pin.center.set(.5,.05);pin.renderOrder=8;
- pin.userData={a:1,px:32};dg.add(pin);drops.push(pin);
- const compare=$('compare');
- compare.hidden=false;
- function select(i){
-  routes.forEach((m,j)=>{
-   if(m)m.visible=i===j;
-   compare.children[j].setAttribute('aria-pressed',i===j);
-  });
-  $('hint').textContent=routes[i]?'Estimated path · '+ft(lengths[i]*3.28084):'No downhill path found here.';
+ return next;
+}
+// A single batch of overlapping stream segments. A shared scale preserves
+// contrasts across the two views. Width compresses the range of accumulated rain.
+const waterMaterial=new THREE.ShaderMaterial({
+ uniforms:{clock:T,animate:AN,front:{value:0},pitch:{value:1},tint:{value:new THREE.Color()}},
+ transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`attribute vec3 brush;varying float strength,path;
+ uniform float pitch;
+ void main(){
+  vec4 a=modelViewMatrix*vec4(position,1.);
+  vec2 direction=(modelViewMatrix*vec4(brush.x,0.,brush.y,0.)).xy;
+  float w=abs(brush.z);
+  a.xy+=vec2(-direction.y,direction.x)/max(.15,length(direction))*brush.z*pitch*(-a.z);
+  strength=w;path=uv.x;
+  gl_Position=projectionMatrix*a;
+ }`,
+ fragmentShader:`uniform float clock,animate,front;uniform vec3 tint;varying float strength,path;
+ void main(){
+  float pulse=animate*pow(.5+.5*cos(path*.038-clock*3.3),5.);
+  float alpha=smoothstep(.12,1.05,strength)*(.71+pulse*.28);
+  gl_FragColor=vec4(mix(tint,vec3(1.),pulse*.82),alpha*(1.-smoothstep(front,front+55.,path)));
+ }`
+});
+function drawRunoff(){
+ if(blocked)failed();
+ const nodes=field.route(blocked,downstream),step=blocked?6:3,cols=blocked?W:W3;
+ let count=0;
+ for(const n of nodes.values())if(n.dest>=0&&n.q>=.25)count++;
+ const coords=new Float32Array(count*12),edges=new Float32Array(count*12);
+ const uvs=new Float32Array(count*8),indices=new Uint32Array(count*6);
+ let index=0;
+ for(const [k,n] of nodes){
+  if(n.dest<0||n.q<.25)continue;
+  const x=M.x0+(k%cols+.5)*step,z=M.z0+((k/cols|0)+.5)*step;
+  const u=M.x0+(n.dest%cols+.5)*step,v=M.z0+((n.dest/cols|0)+.5)*step;
+  const dx=(u-x)/n.length,dz=(v-z)/n.length;
+  const width=Math.min(4.6,.23*Math.pow(n.q,.32));
+  const start=index*4,level=step*.48;
+  const y=ht(x,z)+level,end=ht(u,v)+level;
+  coords.set([x,y,z,u,end,v,x,y,z,u,end,v],index*12);
+  edges.set([dx,dz,-width,dx,dz,-width,dx,dz,width,dx,dz,width],index*12);
+  uvs.set([n.dist,0,n.dist+n.length,0,n.dist,0,n.dist+n.length,0],index*8);
+  indices.set([start,start+1,start+2,start+2,start+1,start+3],index*6);
+  index++;
  }
- for(let i=0;i<2;i++)compare.children[i].onclick=()=>select(i);
- select(0);
- traceStart=performance.now();
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(coords,3));
+ g.setAttribute('brush',new THREE.BufferAttribute(edges,3));
+ g.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+ g.setIndex(new THREE.BufferAttribute(indices,1));
+ if(flow){flow.geometry.dispose();flow.geometry=g}
+ else{flow=new THREE.Mesh(g,waterMaterial);flow.renderOrder=6;flow.frustumCulled=false;sc.add(flow)}
+ waterMaterial.uniforms.tint.value.setHex(blocked?0xff9035:0x10d5ff);
+ for(const [k,q] of field.cells)sel[k]=Math.round(255*(1-Math.exp(-q)));
+ st.needsUpdate=true;dirty=false;lastBuild=performance.now();
+ $('hint').textContent=indices.length?'Wider streams carry more runoff.':'Try a patch farther uphill.';
+}
+// Fine rain falls over the brush only. Its footprint remains on the ground.
+const mist=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({
+ color:0xc6f4ff,transparent:true,depthWrite:false
+}));
+const streaks=new THREE.BufferAttribute(new Float32Array(180*6),3);
+mist.geometry.setAttribute('position',streaks);mist.frustumCulled=false;mist.visible=false;
+sc.add(mist);
+let spray=null;
+function dab(x,z,r,weight,now){
+ field.stamp(x,z,r,weight);spray={x,z,r,now};dirty=true;
+}
+function pour(x,z){
+ const mode=blocked;
+ clearDrops();wet=true;blocked=mode;
+ const now=performance.now();
+ const radius=Math.max(22,Math.min(185,cam.position.distanceTo(ct.target)*.045));
+ dab(x,z,radius,1,now);paintTime=now;
+ compare.hidden=false;U.raining.value=1;
+ syncDrains();drawRunoff();
+}
+function syncDrains(){
+ for(let i=0;i<2;i++)compare.children[i].setAttribute('aria-pressed',i===Number(blocked));
+}
+for(let i=0;i<2;i++)compare.children[i].onclick=()=>{
+ blocked=!!i;syncDrains();drawRunoff();
 };
+function paintFrame(now){
+ if(stroke?.painting&&now-stroke.last>=75)paintTo(now);
+ if(dirty&&now-lastBuild>=135)drawRunoff();
+ if(!flow)return;
+ const u=waterMaterial.uniforms;
+ u.pitch.value=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;
+ u.front.value=anim?(now-paintTime)*(M.area?.8:2.7):1e7;
+ mist.visible=anim&&!!spray&&now-spray.now<1750;
+ if(!mist.visible)return;
+ const {x,z,r}=spray;
+ mist.material.opacity=.6*Math.min(1,(1750-now+spray.now)/550);
+ for(let i=0;i<180;i++){
+  const a=i*2.39996,rad=r*Math.sqrt(1-Math.cbrt(1-i/180));
+  const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
+  const y=ht(px,pz)+r*(1-(i*.343+now*.00145)%1)*.82;
+  streaks.setXYZ(i*2,px,y,pz);streaks.setXYZ(i*2+1,px,y+r*.085,pz);
+ }
+ streaks.needsUpdate=true;
+}
+
 // camera
 const go=(p,t,ms)=>{const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
 const all=ms=>{
@@ -449,22 +522,17 @@ const base=new THREE.Group();sc.add(base);
  const board=new THREE.Mesh(new THREE.BoxGeometry((W-1)*C,Math.abs(floor)*.21,(H-1)*C),new THREE.MeshBasicMaterial({color:0x182c2c}));
  board.position.set(M.x0+W*3,floor*1.1,M.z0+H*3);base.add(board);
 }
-let traceStart=0;
 const initialHint=$('hint').textContent;
 $('endTrace').onclick=()=>wetSet(false);
 function clearDrops(){
- for(const m of drops){m.parent.remove(m);if(!m.isSprite){m.geometry.dispose();m.material.dispose()}else if(m.material!==pinM){m.material.map.dispose();m.material.dispose()}}
- drops=[];traceStart=0;
- $('compare').hidden=true;
- $('hint').textContent=initialHint;
- for(let i=0;i<2;i++)$('compare').children[i].onclick=null;
-}
-function traceFrame(now){
- if(traceStart){
-  const f=anim?Math.min(1,(now-traceStart)/2400):1;
-  for(const m of drops)if(!m.isSprite)m.geometry.setDrawRange(0,6*Math.ceil(m.geometry.index.count*f/6));
-  if(f>=1)traceStart=0;
+ for(const m of drops){m.parent.remove(m);m.material.map.dispose();m.material.dispose()}
+ drops=[];
+ if(flow){
+  sc.remove(flow);flow.geometry.dispose();flow=null;field.cells.clear();
+  sel.fill(0);st.needsUpdate=true;U.raining.value=0;
  }
+ mist.visible=false;spray=null;dirty=false;blocked=false;
+ compare.hidden=true;$('hint').textContent=initialHint;
 }
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
@@ -497,7 +565,7 @@ const views=M.area?[
 ]:[
  ['The whole valley',()=>all()],
  ['From Big Rock Ridge',()=>{go([-180,gh(-180,-1590)+190,-1590],[330,60,-30]);say('Look south, from the ridge toward the homes.')}],
- ['Along Miller Creek',()=>scene(1250,750,430,525,'The main creek runs along the valley floor. Tap a hillside to trace a route.')],
+ ['Along Miller Creek',()=>scene(1250,750,430,525,'The main creek runs along the valley floor. Hold and drag on a hillside to paint rain.')],
  ...M.places.filter(p=>p[0].includes('slide')).map(([name,x,z])=>[name,()=>{
    scene(x,z,240,300,name+' · Approximate location. The records describe streets, not individual homes.');
    const marker=lb(name,15,true);marker.position.set(x,ht(x,z)+5,z);dg.add(marker);drops.push(marker);
@@ -553,6 +621,58 @@ const cmAt=e=>!wet&&!dig&&!cmOn&&cg.visible&&cg.children.map(o=>{const v=o.posit
 R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
 const stAt=e=>!wet&&!dig&&!cmOn&&stg.visible&&stg.children.filter(o=>o.visible).map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect(),x=(v.x+1)/2*b.width,y=(1-v.y)/2*b.height;return{o,z:v.z,in:Math.abs(e.clientX-b.left-x-(.5-o.userData.f)*o.userData.a*31)<o.userData.a*15.5&&e.clientY-b.top<y+4&&e.clientY-b.top>y-33}}).filter(q=>q.in&&q.z<1).sort((a,b)=>a.z-b.z)[0];let ht0=0;R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||performance.now()-ht0<40)return;ht0=performance.now();if(cmOn){if(!cb&&!e.buttons){const h=hit(e.clientX,e.clientY);if(h){ringAt(...h);say(where(...h))}else ring.visible=false}return}const co=!e.buttons&&cmAt(e);if(co){hv();R.domElement.style.cursor='pointer';return}const o=!e.buttons&&stAt(e);hv(o?o.o.userData.s:null,e.clientX,e.clientY);R.domElement.style.cursor=o?'pointer':''});R.domElement.addEventListener('pointerleave',()=>hv());
+// A quick drag still pans. A stationary press starts an airbrush stroke.
+function paintTo(now){
+ const s=stroke;
+ if(!s?.painting)return;
+ const target=hit(s.x,s.y);
+ if(target){
+  const [x,z]=target,r=s.radius;
+  const n=Math.max(1,Math.ceil(Math.hypot(x-s.px,z-s.pz)/(r*.38)));
+  const amount=Math.min(400,Math.max(0,now-s.last))/650;
+  for(let j=1;j<=n;j++)dab(s.px+(x-s.px)*j/n,s.pz+(z-s.pz)*j/n,r,amount/n,now);
+  s.px=x;s.pz=z;
+ }
+ s.last=now;
+}
+function finishStroke(){
+ if(!stroke)return;
+ clearTimeout(stroke.timer);
+ if(stroke.painting){paintTo(performance.now());dn=null;if(dirty)drawRunoff()}
+ stroke=null;
+}
+canvas.addEventListener('pointerdown',e=>{
+ finishStroke();
+ if(e.button||!e.isPrimary||dig||cmOn||cb||stAt(e)||cmAt(e))return;
+ const s=stroke={id:e.pointerId,x:e.clientX,y:e.clientY,painting:false};
+ s.timer=setTimeout(()=>{
+  if(!dn||many||stroke!==s)return;
+  const h=hit(s.x,s.y);
+  if(!h)return;
+  if(cur||!$('c').hidden)clear();
+  wetSet(true);pour(...h);
+  Object.assign(s,{px:h[0],pz:h[1],last:performance.now(),painting:true,radius:spray.r});
+  canvas.setPointerCapture(s.id);
+ },270);
+});
+canvas.addEventListener('pointermove',e=>{
+ if(stroke?.id!==e.pointerId)return;
+ if(!stroke.painting){
+  if(Math.hypot(e.clientX-stroke.x,e.clientY-stroke.y)>6)finishStroke();
+  return;
+ }
+ stroke.x=e.clientX;stroke.y=e.clientY;e.stopImmediatePropagation();
+},true);
+canvas.addEventListener('touchmove',e=>{
+ if(stroke?.painting){e.preventDefault();e.stopImmediatePropagation()}
+},{capture:true,passive:false});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ canvas.addEventListener(type,e=>{
+  if(stroke?.id===e.pointerId)finishStroke();
+ },true);
+}
+window.addEventListener('blur',finishStroke);
+canvas.addEventListener('contextmenu',e=>{if(stroke)e.preventDefault()});
 R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}const co=cmAt(e);if(co){cmShow(co.o.userData.c);return}if(cb)cbShut();const sp=stAt(e);if(sp){stCard(sp.o.userData.s);return}if(!h){if(dig)return;wetSet(false);say('Tap inside the relief map.');return}if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
@@ -609,7 +729,7 @@ const route=()=>{const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);
   fl.axis=new THREE.Vector3(0,1,0);
  }else fl=null;
 }
-// One small turkey vulture riding a thermal. Model coordinates face down -Z.
+// A small group of turkey vultures riding a shared thermal. Model coordinates face down -Z.
 const glide=(()=>{
  const points=[],indices=[];
  function feather(outline,side){
@@ -627,16 +747,17 @@ const glide=(()=>{
  }
  const geometry=new THREE.BufferGeometry().setFromPoints(points);
  geometry.setIndex(indices);
- const bird=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
-  color:0x241f1b,side:THREE.DoubleSide,transparent:true,depthWrite:false
- }));
- bird.name='Turkey vulture';
- bird.visible=false;
- sc.add(bird);
+ const flock=Array.from({length:4},(_,i)=>{
+  const bird=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+   color:0x241f1b,side:THREE.DoubleSide,transparent:true,depthWrite:false
+  }));
+  bird.name='Turkey vulture';bird.visible=false;sc.add(bird);
+  return {bird,angle:i*1.58,delay:i*1.65,radius:[1,.64,1.28,.87][i],pace:[1,.88,1.1,.95][i]};
+ });
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const random=(a,b)=>a+Math.random()*(b-a);
  const turn=2*Math.PI;
- let start=0,span=0,x,z,r,y,phase,side,period;
+ let start=0,span=0,x,z,r,y,phase,side,period,count;
  function thermal(){
   x=M.area?random(2780,2930):random(-360,840);
   z=M.area?random(1970,2100):random(-1380,-920);
@@ -644,31 +765,36 @@ const glide=(()=>{
   y=0;
   for(let i=0;i<48;i++){
    const a=i*turn/48;
-   y=Math.max(y,ht(x+r*Math.cos(a),z+r*Math.sin(a)));
+   for(const b of flock)y=Math.max(y,ht(x+r*b.radius*Math.cos(a),z+r*b.radius*Math.sin(a)));
   }
   y+=M.area?38:95;
+  count=Math.random()<.5?3:4;
   phase=random(0,turn);side=Math.random()<.5?-1:1;
   period=random(34,46);span=period*random(.85,1.35);
  }
  return now=>{
-  bird.visible=false;
+  for(const b of flock)b.bird.visible=false;
   if(!anim||motion.matches||view3!=='table'||document.hidden){start=span=0;return}
   if(!start)start=now+random(5500,11500);
   const t=(now-start)/1000;
   if(t<0)return;
   if(!span)thermal();
   if(t>=span){span=0;start=now+random(50000,105000);return}
-  const a=phase+side*t*turn/period;
-  bird.position.set(x+r*Math.cos(a),y+r*.12*t/period,z+r*Math.sin(a));
+  for(let i=0;i<count;i++){
+  const {bird,angle,delay,radius,pace}=flock[i],age=t-delay;
+  if(age<0)continue;
+  const a=phase+angle+side*age*turn*pace/period;
+  bird.position.set(x+r*radius*Math.cos(a),y+r*(.12*age/period+i*.14),z+r*radius*Math.sin(a));
   bird.rotation.set(.025*Math.sin(t*.8),(side+1)*Math.PI/2-a,
-   -side*.21+.09*Math.sin(t*1.4)+.05*Math.sin(t*2.1),'YXZ');
+   -side*.21+.09*Math.sin(age*1.4)+.05*Math.sin(age*2.1),'YXZ');
   // Keep the silhouette tiny even when the camera moves close to the ridge.
   const distance=cam.position.distanceTo(bird.position);
   const unitsPerPixel=distance*Math.tan(cam.fov*Math.PI/360)*2/innerHeight;
   bird.scale.setScalar(Math.min(M.area?11:53,unitsPerPixel*8));
-  bird.material.opacity=.78*THREE.MathUtils.smoothstep(Math.min(t,span-t),0,3.5)
+  bird.material.opacity=.78*THREE.MathUtils.smoothstep(Math.min(age,span-t-i*.9),0,3.5)
    *THREE.MathUtils.smoothstep(distance,90,320);
   bird.visible=bird.material.opacity>0;
+  }
  };
 })();
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimationFrame(loop);if(anim)T.value=now/1000;if(dots&&dots.visible)run(Math.min(.05,(now-(run.t||now))/1000));run.t=now;
@@ -679,7 +805,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   cam.position.copy(fl.offset).multiplyScalar(1+.19*left).applyAxisAngle(fl.axis,-.21*left).add(fl.d);
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
- ct.update();traceFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ ct.update();paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;for(const o of stg.children){const q=o.userData.s,c=cam.position.distanceTo(o.position);o.visible=q.sub?c<420:q.far?c>=420:true}const f=2*Math.tan(cam.fov*Math.PI/360)/innerHeight;for(const s of[...near.children,...far.children,...stg.children,...cg.children,...dg.children,...(pin?[pin]:[])]){const h=s.userData.px*f;s.scale.set(h*s.userData.a,h,1)}
  const w=innerWidth,hh=innerHeight,bx=phone()?[[w-66,hh-370,w,hh-174],[0,0,w,135]]:[[w-96,hh-240,w,hh]];for(const s of[...(pin?[pin]:[]),...(stg.visible?stg.children:[]),...(near.visible?near:far).children]){const lab=s.parent==near||s.parent==far;if(lab)s.visible=true;else if(!s.visible)continue;V3.copy(s.position).project(cam);if(V3.z>1)continue;const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,y=(1-V3.y)/2*hh-H;if(lab&&bx.some(b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2)){s.visible=false;continue}bx.push([x,y,x+Wd,y+H])}
  glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all};

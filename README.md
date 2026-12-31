@@ -1,8 +1,8 @@
 # Lucas Valley watershed map
 
-An interactive relief model for exploring where hillside water could travel in Lucas Valley and Orris Terrace. Tap a hillside to compare a route with working drains (blue) and one with blocked drains (orange). Tap a home or search an address to see the hillside that could drain toward it. Select the place name to return to the overview.
+An interactive relief model for exploring where hillside water could travel in Lucas Valley and Orris Terrace. Tap a hillside to rain on a patch of land. Hold briefly and drag to paint across ridges. Drag immediately to pan. Tap a home or search an address to see the hillside that could drain toward it. Select the place name to return to the overview.
 
-Select a single point, then switch between the two paths from that point. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. No simulated rainfall amount, depth, speed or probability is implied.
+Rain is strongest at the center and tapers to zero at the edge. Holding still adds more. Switch between working drains (blue) and blocked drains (orange) for the same stroke. The brush sums relative amounts at junctions. Line widths use a compressed scale for readability. Working drains use the mapped flow directions. Blocked drains trace steepest descent over the filled terrain. The separate home calculation spreads flow across multiple downhill neighbors. This omits infiltration, capacity and travel time. Line width and motion do not represent measured flow, depth, speed or probability.
 
 The bottom bar has address search, **Explore** for viewpoints, history and community tools, and **Layers** for map features, styles and animation. **Local alerts** opens weather and official alert links. A brief opening camera move stops on interaction and is skipped for reduced motion, disabled animation and direct address links. Exposure colors, gauges and drainage infrastructure start hidden. The info button opens the sources. **Map limits** opens the full notice.
 
