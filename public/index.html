@@ -107,7 +107,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
  <a id="backValley" href="./" hidden><span aria-hidden="true">←</span> Return to Lucas Valley</a>
 </div>
 <aside id="coach" hidden>
- <span id="coachAction"></span><span id="coachText" role="status"></span>
+ <span id="coachText" role="status"></span>
  <button aria-label="Dismiss tips" title="Dismiss tips">×</button>
 </aside>
 <section id="pathDesk" aria-label="Follow the water">
@@ -1000,7 +1000,7 @@ $('cm').onclick=()=>{
 };
 {fetch('api/comments',OWN?{headers:{'x-admin':OWN}}:{}).then(r=>r.ok?r.json():null).then(j=>{if(j){cmt=j;$('cm').hidden=false;drawC()}}).catch(()=>{})}
 const cmAt=e=>!wet&&!dig&&cg.visible&&cg.children.map(o=>{const v=o.position.clone().project(cam),b=R.domElement.getBoundingClientRect();return{o,z:v.z,d:Math.hypot(e.clientX-b.left-(v.x+1)/2*b.width,e.clientY-b.top-(1-v.y)/2*b.height+17)}}).filter(q=>q.d<18&&q.z<1).sort((a,b)=>a.d-b.d)[0];
-R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY,stAt(e)]});
+R.domElement.addEventListener('wheel',()=>fl=null,{passive:true});let dn=null,many=false;R.domElement.addEventListener('pointerdown',e=>{fl=null;list([]);pvo(false);if(phone())lmo(false);$('q').blur();many=!e.isPrimary;dn=[e.clientX,e.clientY,stAt(e),e.pointerType==="mouse"&&e.shiftKey]});
 const rc=new THREE.Raycaster(),hit=(cx,cy)=>{const b=R.domElement.getBoundingClientRect();rc.setFromCamera({x:(cx-b.left)/b.width*2-1,y:1-(cy-b.top)/b.height*2},cam);const o=rc.ray.origin,d=rc.ray.direction;for(let t=0,p=0;t<11000;p=t,t+=5){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(x<M.x0||z<M.z0||x>M.x0+W*C||z>M.z0+H*C)continue;if(y<ht(x,z)+2){let a=p,e=t;for(let i=0;i<10;i++){const m=(a+e)/2;if(o.y+d.y*m<ht(o.x+d.x*m,o.z+d.z*m)+2)e=m;else a=m}return[o.x+d.x*e,o.z+d.z*e]}}};
 // Use the last rendered label bounds, even while a runoff path is showing.
 function stAt(e){
@@ -1044,7 +1044,7 @@ function finishStroke(){
 }
 canvas.addEventListener('pointerdown',e=>{
  finishStroke();
- if(e.button||!e.isPrimary||dig||cmOn||cb||dn?.[2]||cmAt(e))return;
+ if(e.button||!e.isPrimary||dn?.[3]||dig||cmOn||cb||dn?.[2]||cmAt(e))return;
  const s=stroke={id:e.pointerId,x:e.clientX,y:e.clientY,painting:false};
  s.timer=setTimeout(()=>{
   if(!dn||many||stroke!==s)return;
@@ -1073,7 +1073,15 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 window.addEventListener('blur',finishStroke);
 canvas.addEventListener('contextmenu',e=>{if(stroke)e.preventDefault()});
-R.domElement.addEventListener('pointerup',e=>{if(!dn||many||e.button||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
+R.domElement.addEventListener('pointerup',e=>{
+ if(!dn||many||e.button)return;
+ const dragged=Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6;
+ if(dn[3]){if(dragged)remember(8);return}
+ if(dragged){
+  if(!phone()&&e.pointerType==='mouse'&&!dig&&!cmOn)nudge(8);
+  return;
+ }
+ const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
@@ -1278,19 +1286,31 @@ function hideCoach(){
 }
 function nudge(step){
  hideCoach();
- if(tips&step)return;
+ if(tips&step||tips===7)return;
  coachTimer=setTimeout(()=>{
   if(tips&step||document.hidden||document.querySelector('dialog[open],body.card,.spread,.finding,#tip:not([hidden]),#cb:not([hidden]),#l:not([hidden])')||panelOpen()||stroke?.painting)return;
-  const [action,message]=step===1?[phone()?'Tap':'Click','a hillside to trace a drop.']:
-   step===2?['Hold and drag','to paint a shower.']:
-   [phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.'];
-  $('coachAction').textContent=action;
-  $('coachText').textContent=message;
+  const text=$('coachText');
+  text.replaceChildren();
+  function hint(action,message){
+   const key=document.createElement('b'),label=document.createElement('span');
+   key.textContent=action;label.textContent=message;
+   text.append(key,label);
+  }
+  if(step===1){
+   hint(phone()?'Tap':'Click','a hillside to trace a drop.');
+   if(!phone())hint('Drag','to pan.');
+  }
+  if(step===2)hint('Hold and drag','to paint a shower.');
+  if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.');
+  if(step===8||(step===1&&!phone()&&!(tips&8))){
+   hint('Shift + drag','to rotate and tilt.');
+   remember(8);
+  }
   coach.hidden=false;remember(step);
   hideTimer=setTimeout(hideCoach,6500);
  },step===1?350:900);
 }
-coach.querySelector('button').onclick=()=>{remember(7);hideCoach()};
+coach.querySelector('button').onclick=()=>{remember(15);hideCoach()};
 document.addEventListener('pointerdown',e=>{
  if(!coach.contains(e.target))hideCoach();
 },true);
