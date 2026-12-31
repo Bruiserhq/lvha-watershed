@@ -54,7 +54,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 :is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 :is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 :is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
-</style><link href="table.css?v=radio4" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
+</style><link href="table.css?v=landing" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
  <header>
@@ -1007,36 +1007,53 @@ const reliefBounds=new THREE.Box3().setFromBufferAttribute(tg.attributes.positio
 reliefBounds.min.y=M.area?-27:-136; // Include the underside of the relief board.
 // Fit both near and far corners against the four perspective planes. On tall
 // screens look along the valley so its long axis uses the available height.
-function overviewPose(intro=0){
+// Frame LVHA homes together with the ridge beacons, including their
+// maximum display height. The whole-valley control still fits the board.
+const landingPoints=west?A.filter(a=>a.lv).map(a=>new THREE.Vector3(a.x,ht(a.x,a.z),a.z)):[];
+if(west)for(const [x,z,h] of [[-2515.6,-2997.9,34],[-2380.8,-2956.4,43]]){
+ landingPoints.push(new THREE.Vector3(x,ht(x,z)+5*h,z));
+}
+function overviewPose(intro=0,landing=false){
  const tall=!M.area&&cam.aspect<.94;
- const yaw=(M.area ? .22 : tall ? 1.53 : .19)-intro*(tall ? .09 : .18);
- const pitch=M.area ? .53 : tall ? 1.12 : .60;
+ const focus=landing&&west?1-intro:0;
+ const wideYaw=(M.area ? .22 : tall ? 1.53 : .19)-intro*(tall ? .09 : .18);
+ const yaw=THREE.MathUtils.lerp(wideYaw,tall ? .67 : .47,focus);
+ const pitch=THREE.MathUtils.lerp(M.area ? .53 : tall ? 1.12 : .60,tall ? .70 : .43,focus);
  const back=new THREE.Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw);
  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  const up=new THREE.Vector3().crossVectors(back,right);
  const target=reliefBounds.getCenter(new THREE.Vector3());
  const half=reliefBounds.getSize(new THREE.Vector3()).multiplyScalar(.5);
  const tan=Math.tan(cam.fov*Math.PI/360),horizontal=tan*cam.aspect;
- const left=horizontal*.95,rightEdge=phone()?left:horizontal*(.94-108/innerWidth);
+ const left=horizontal*(.95-.11*focus),rightEdge=phone()?left:horizontal*(.94-108/innerWidth-.05*focus);
  const top=tan*(1-2*Math.min(.16,100/innerHeight));
  const bottom=tan*(1-2*Math.min(.23,154/innerHeight));
  // The farthest corner in direction n has these signed half-extents.
  function limit(axis,slope){
   const n=axis.clone().addScaledVector(back,slope);
-  return Math.abs(n.x)*half.x+Math.abs(n.y)*half.y+Math.abs(n.z)*half.z;
+  const full=Math.abs(n.x)*half.x+Math.abs(n.y)*half.y+Math.abs(n.z)*half.z;
+  if(!focus)return full;
+  let edge=-Infinity;
+  for(const point of landingPoints)edge=Math.max(edge,n.dot(point));
+  return THREE.MathUtils.lerp(full,edge-n.dot(target)+125,focus);
  }
  const r=limit(right,rightEdge),l=limit(right.clone().negate(),left);
  const t=limit(up,top),b=limit(up.clone().negate(),bottom);
  const distance=Math.max((r+l)/(left+rightEdge),(t+b)/(top+bottom))*(1+.15*intro);
  target.addScaledVector(right,(r-l+(left-rightEdge)*distance)/2);
  target.addScaledVector(up,(t-b+(bottom-top)*distance)/2);
+ if(focus){
+  // Bias the composition toward the central LVHA streets while retaining both masts.
+  const center=new THREE.Vector3(180,60,100).sub(target);
+  target.addScaledVector(right,focus*.88*center.dot(right));
+ }
  ct.maxDistance=Math.max(15000,Math.min(27000,distance*1.75));
  return {eye:back.multiplyScalar(distance).add(target),target};
 }
-const all=ms=>{
- const {eye,target}=overviewPose();
+const all=(ms,landing=false)=>{
+ const {eye,target}=overviewPose(0,landing);
  go(eye.toArray(),target.toArray(),ms);
- overviewActive=true;
+ overviewActive=landing?'landing':'whole';
 };
 ct.addEventListener('start',()=>{overviewActive=false});
 const zoom=f=>{const v=cam.position.clone().sub(ct.target).multiplyScalar(f),l=v.length();if(l<ct.minDistance||l>ct.maxDistance)return;go(ct.target.clone().add(v).toArray(),ct.target.toArray(),350)};$('zi').onclick=()=>zoom(.6);$('zo').onclick=()=>zoom(1.65);
@@ -1306,7 +1323,7 @@ R.domElement.addEventListener('pointerup',e=>{
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',()=>{
  view();
  if(overviewActive&&!fl?.intro){
-  const {eye,target}=overviewPose();
+  const {eye,target}=overviewPose(0,overviewActive==='landing');
   fl=null;cam.position.copy(eye);ct.target.copy(target);
  }
 });view();
@@ -1528,6 +1545,7 @@ function nudge(step){
    text.append(key,label);
   }
   coach.classList.toggle('rainCue',step===0);
+  coach.classList.toggle('belowRidge',step===0&&!!west);
   if(step===0){
    const tap=touchInput.matches||phone();
    hint(tap?'Tap':'Click','Trace a raindrop');
@@ -1610,12 +1628,12 @@ const route=()=>{finishPreview();
  const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);if(!route()){
  toggleData(true);previewStart=-1;
  document.body.classList.add('previewing');
- all(1);
+ all(1,true);
  ct.target.copy(fl.d);
  cam.position.copy(fl.b);
  if(anim&&!calm){
   fl.intro=true;
-  fl.ms=1850;
+  fl.ms=west?2800:1850;
   fl.t=null;
  }else fl=null;
 }
@@ -1783,7 +1801,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   // Render the first frame before timing the short arc into the overview.
   if(!$('nt').open)fl.t??=now;
   const u=Math.min(1,(now-(fl.t??now))/fl.ms),left=(1-u)**3*(1+3*u);
-  const {eye,target}=overviewPose(left);
+  const {eye,target}=overviewPose(left,true);
   cam.position.copy(eye);ct.target.copy(target);
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
@@ -1804,6 +1822,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   if(V3.z>1||V3.z< -1){s.userData.bounds=null;continue}
   const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,top=(1-V3.y)/2*hh-H;
   let y=top;
+  if(s.parent===stg&&s.userData.s.id==='PG123'&&showB&&dist>1300)y-=32;
   const overlaps=b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2;
   if(lab&&bx.some(overlaps)){s.visible=false;continue}
   if(s.parent===stg){
