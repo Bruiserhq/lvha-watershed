@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--bg:#0b1115;--p:#11181dea;--ink:#eef3f5;--mut:#a9b6bd;--ln:#ffffff1c;--hov:#ffffff12;--ac:#8ad0ff;--r:16px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink);overflow:hidden;height:100dvh;background:var(--bg);-webkit-font-smoothing:antialiased}
-#v{position:fixed;inset:0}canvas{display:block;touch-action:none}
+#v{position:fixed;inset:0}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}a{color:var(--ac);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .w{background:var(--p);border-radius:var(--r);box-shadow:0 0 0 1px var(--ln),0 10px 30px #0006;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
@@ -54,7 +54,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 :is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 :is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 :is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
-</style><link href="table.css" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
+</style><link href="table.css?v=orbit2" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
  <header>
@@ -1130,6 +1130,8 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerleave',()=>{hv();ridge?.highlight(false)});
 // A quick drag still pans. A stationary press starts an airbrush stroke.
+// Allow a thumb to settle before handing a drag to the camera.
+const touchSlop=12,dragThreshold=e=>e.pointerType==='touch'?touchSlop:6;
 function paintTo(now){
  const s=stroke;
  if(!s?.painting)return;
@@ -1160,19 +1162,23 @@ canvas.addEventListener('pointerdown',e=>{
   if(!h)return;
   if(cur||!$('c').hidden)clear();
   wetSet(true);pour(...h,true);
-  canvas.setPointerCapture(s.id);
+  if(!canvas.hasPointerCapture(s.id))canvas.setPointerCapture(s.id);
  },270);
 });
 canvas.addEventListener('pointermove',e=>{
  if(stroke?.id!==e.pointerId)return;
  if(!stroke.painting){
-  if(Math.hypot(e.clientX-stroke.x,e.clientY-stroke.y)>6)finishStroke();
+  if(Math.hypot(e.clientX-stroke.x,e.clientY-stroke.y)>dragThreshold(e))finishStroke();
   return;
  }
  stroke.x=e.clientX;stroke.y=e.clientY;e.stopImmediatePropagation();
 },true);
 canvas.addEventListener('touchmove',e=>{
- if(stroke?.painting){e.preventDefault();e.stopImmediatePropagation()}
+ if(!stroke||e.touches.length!==1)return;
+ const t=e.touches[0];
+ if(stroke.painting||Math.hypot(t.clientX-stroke.x,t.clientY-stroke.y)<=touchSlop){
+  e.preventDefault();e.stopImmediatePropagation();
+ }
 },{capture:true,passive:false});
 for(const type of ['pointerup','pointercancel','lostpointercapture']){
  canvas.addEventListener(type,e=>{
@@ -1183,7 +1189,7 @@ window.addEventListener('blur',finishStroke);
 canvas.addEventListener('contextmenu',e=>{if(stroke)e.preventDefault()});
 R.domElement.addEventListener('pointerup',e=>{
  if(!dn||many||e.button)return;
- const dragged=Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6;
+ const dragged=Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>dragThreshold(e);
  if(dn[3]){if(dragged)remember(8);return}
  if(dragged){
   if(!phone()&&e.pointerType==='mouse'&&!dig&&!cmOn)nudge(8);
