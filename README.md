@@ -25,6 +25,16 @@ Anyone with the link can mark a ditch with the **Add ditch** button and leave a 
 
 Marks are kept in a Durable Object called `Marks`. To copy them out, open `/api/ditches` on the public address.
 
+## Comments
+
+Anyone with the link can press **Comment**, or **Does this look wrong? Tell us** on a home's card, and pin a comment to a spot on the ground. An email address is required but not checked. Only the owner's browser can see emails. The public comment list never includes them.
+
+Each comment is screened by Llama Guard on Cloudflare Workers AI. Comments with links, contact details, swearing or anything flagged wait for the owner to approve them, and so does everything if the check fails or passes 150 in a day. That cap is there to stay inside Cloudflare's free daily allowance. The code is `src/comments.mjs`.
+
+## Make one for another place
+
+`skill/watershed-map` holds instructions an AI coding agent can follow to build this kind of map for another area in the United States: how to find and check local data, what to show when it is missing, and how the page should work. It has not been tried on a second place yet.
+
 ## Orris Terrace
 
 A second, separate area: Orris Terrace in San Rafael, the hill above it and Gallinas Creek below. Open it from **Views > Orris Terrace**, by searching the street, or at `?area=orris`. It has its own data file, `public/orris.js`, written by `build/build_orris.py`. Pipes and ditches there come from City of San Rafael records shared by Marin County. Flood ratings are from FEMA's National Flood Hazard Layer.
@@ -52,6 +62,9 @@ The first command prints a link and a code you can enter on any device. To try c
 | `src/worker.mjs` | Routes, plus the `Feeds` store that refreshes readings every 5 minutes |
 | `src/feeds.mjs` | Reads each station, creek gauge, alert and forecast source, with history |
 | `src/marks.mjs` | Ditch marks people add |
+| `src/comments.mjs` | Comments and their screening |
+| `build/photos.py` | Downloads sharp USGS photos and cuts them into tiles in `public/photo/`, loaded as people zoom in |
+| `skill/watershed-map/` | Instructions for building this map somewhere else |
 | `build/ditches.py` | Ditches reported by neighbors. Edit this to correct a ditch line. |
 | `build/flow2.py`, `flow3.py`, `build3.py` | Work out where water runs and write `data.js` |
 | `build/expose.py`, `spread.py` | For each home, the hillside area whose water could reach it if ditches and pipes fail |

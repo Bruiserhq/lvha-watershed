@@ -1,6 +1,7 @@
 // Serves the map and its feeds. A Durable Object refreshes the feeds every 5 minutes and keeps the home station's history.
 import{live,stations,history,plot}from'./feeds.mjs';
 export{Marks}from'./marks.mjs';
+export{Comments}from'./comments.mjs';
 const out=(b,type,s=200)=>new Response(b,{status:s,headers:{'content-type':type,'cache-control':s==200?'public, max-age=60':'no-store','x-robots-tag':'noindex'}});
 const J=(b,s)=>out(typeof b=='string'?b:JSON.stringify(b),'application/json',s);
 const IDS=/^(NBRC1|PG123|PG493|PG995|PG020|PG087|398PG|PG034|NVCC1|CMDC1|FXSC1|OR1680[123]|WU852)$/,KEEP=400*864e5,key=t=>'w:'+String(t).padStart(15,'0');
@@ -21,6 +22,7 @@ export class Feeds{
 const mem={};
 export default{
  async fetch(q,env){const u=new URL(q.url),m=/^\/plots\/(precip|ppVWCus|ppVWCds)\.png$/.exec(u.pathname);
+  if(u.pathname=='/api/comments')return env.COMMENTS.get(env.COMMENTS.idFromName('lvha')).fetch(q);
   if(u.pathname=='/api/ditches')return env.MARKS.get(env.MARKS.idFromName('lvha')).fetch(q);
   if(!m&&!/^\/api\/(live|stations|history)$/.test(u.pathname))return env.ASSETS.fetch(q);
   if(q.method!='GET')return out('Method not allowed','text/plain',405);

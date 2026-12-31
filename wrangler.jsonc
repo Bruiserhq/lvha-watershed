@@ -20,6 +20,10 @@
       {
         "name": "FEEDS",
         "class_name": "Feeds"
+      },
+      {
+        "name": "COMMENTS",
+        "class_name": "Comments"
       }
     ]
   },
@@ -35,6 +39,12 @@
       "new_sqlite_classes": [
         "Feeds"
       ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "Comments"
+      ]
     }
   ],
   "triggers": {
@@ -44,5 +54,8 @@
   },
   "observability": {
     "enabled": true
+  },
+  "ai": {
+    "binding": "AI"
   }
 }
