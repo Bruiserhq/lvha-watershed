@@ -54,7 +54,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 :is(#c,#infoPanel) .official{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;margin:14px 0 10px;background:var(--ac);color:#0b1d28;font-weight:650;text-decoration:none;border-radius:12px}
 :is(#c,#infoPanel) .so summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ac);font-size:15px}
 :is(#c,#infoPanel) .so summary:before{content:'▸'}:is(#c,#infoPanel) .so[open] summary:before{content:'▾'}
-</style><link href="table.css?v=rain3" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
+</style><link href="table.css?v=radio4" rel="stylesheet"><link rel="icon" href="data:,"></head><body>
 <div id="load">Loading map</div><div id="v"></div>
 <dialog id="nt" aria-labelledby="nh">
  <header>
@@ -138,6 +138,9 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <button id="alerts" aria-controls="infoPanel" aria-expanded="false">
  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 14 4 15 3 17h18c-1-2-2.5-3-2.5-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1.5"/></svg>
  Local alerts<span id="alertCount" hidden></span>
+</button>
+<button id="radioToggle" class="w" aria-label="NOAA Weather Radio" aria-pressed="false" aria-controls="birdRadio" title="Play NOAA Weather Radio">
+ <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 19 3"/><rect x="2" y="8" width="20" height="13" rx="3"/><circle cx="8" cy="14.5" r="3"/><path d="M14 13h5m-5 3h3"/></svg>
 </button>
 <section id="infoPanel" class="w" aria-labelledby="infoTitle" hidden></section>
 <div id="orbit">
@@ -1399,14 +1402,14 @@ function chooseTool(id){
    const panel=$(id==='vb'?'pv':'lm');
    panel.scrollTop=0;
    panel.querySelector('button:not([hidden])').focus({preventScroll:true});
-  }else if(id==='cm')hub.focus({preventScroll:true});
+  }else if(id==='cm'||id==='radioToggle')hub.focus({preventScroll:true});
  }
 }
-const toolsMenu=[['q','Search'],['vb','Explore'],['ly','Layers'],['cm','Comments'],['alerts','Alerts']];
+const toolsMenu=[['q','Search'],['vb','Explore'],['ly','Layers'],['cm','Comments'],['radioToggle','Radio'],['alerts','Alerts']];
 toolsMenu.forEach(([id,label],i)=>{
  const b=document.createElement('button'),text=document.createElement('span');
  b.dataset.action=id;
- b.style.setProperty('--angle',(i-2)*35+'deg');
+ b.style.setProperty('--angle',(i-2.5)*30+'deg');
  b.style.setProperty('--i',i);
  b.append($(id==='q'?'s':id).querySelector('svg').cloneNode(true));
  text.textContent=label;b.append(text);
@@ -1582,15 +1585,23 @@ showLimits();
 // User-initiated direct listening only. The volunteer relay can lag or go offline.
 const radioPanel=$('birdRadio'),radioState=$('radioState'),birds=[];
 let player=null,radioTimeout;
+const radioButton=$('radioToggle'),fanRadio=fan.querySelector('[data-action=radioToggle]');
+radioButton.onclick=toggleRadio;
+fanRadio.setAttribute('aria-controls','birdRadio');
+function radioActive(active){
+ for(const button of [radioButton,fanRadio])button.setAttribute('aria-pressed',String(active));
+ radioButton.title=(active?'Stop':'Play')+' NOAA Weather Radio';
+}
+radioActive(false);
 function stopRadio(){
  clearTimeout(radioTimeout);
  const audio=player;player=null;
  if(audio){audio.pause();audio.removeAttribute('src');audio.load()}
- radioPanel.hidden=true;
+ radioPanel.hidden=true;radioActive(false);
 }
 function toggleRadio(){
  if(player){stopRadio();return}
- const audio=player=new Audio();
+ const audio=player=new Audio();radioActive(true);
  radioPanel.hidden=false;
  $('radioStop').textContent='Stop';
  $('radioStop').setAttribute('aria-label','Stop weather radio');
