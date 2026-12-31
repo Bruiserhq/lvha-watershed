@@ -230,7 +230,9 @@ if(md>3.5){
  c=mix(c,a*.7*amb+vec3(.19,.18,.13)*amb,near*.27);
  }else if(md>2.5)c=mix(w*(.55+.6*l),a,.18);else if(md>1.5)c=a*vec3(.4,.52,.62)+gr;else if(md>.5)c=a*mix(vec3(1.),sunTint,.75)*mix(.54,1.,daylight);float q=texture2D(sel,vec2(u.x,1.-u.y)).r;if(raining>.5)c=mix(c,vec3(.49,.86,1.)*(.76+.4*l),q*.68);
 else c=mix(c,vec3(.67,.44,1.)*(.82+.45*l),q*.76);
-gl_FragColor=vec4(mix(c,fogColor,smoothstep(7000.,22000.,d)),1.);}`}));sc.add(mesh);
+float haze=smoothstep(7000.,22000.,d);
+if(md>3.5)haze=min(haze,.12);
+gl_FragColor=vec4(mix(c,fogColor,haze),1.);}`}));sc.add(mesh);
 // surrounding hills, coarser, so the ridge stations sit on real ground
 const X=M.cx,Xh=new Uint16Array(bin(X.H).buffer),inC=(x,z,m)=>x>M.x0+m&&z>M.z0+m&&x<M.x0+W*C-m&&z<M.z0+H*C-m;
 const gh=(x,z)=>{if(inC(x,z,0))return ht(x,z);const i=Math.max(0,Math.min(X.w-1,Math.floor((x-X.x0)/X.c))),j=Math.max(0,Math.min(X.h-1,Math.floor((z-X.z0)/X.c)));return Xh[j*X.w+i]/10};
@@ -999,12 +1001,44 @@ function paintFrame(now){
 }
 
 // camera
-const go=(p,t,ms)=>{const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
+const go=(p,t,ms)=>{overviewActive=false;const y=gh(p[0],p[2])+30;if(p[1]<y)p[1]=y;fl={a:cam.position.clone(),b:new THREE.Vector3(...p),c:ct.target.clone(),d:new THREE.Vector3(...t),t:performance.now(),ms:calm?1:ms||1500}};
+let overviewActive=false;
+const reliefBounds=new THREE.Box3().setFromBufferAttribute(tg.attributes.position);
+reliefBounds.min.y=M.area?-27:-136; // Include the underside of the relief board.
+// Fit both near and far corners against the four perspective planes. On tall
+// screens look along the valley so its long axis uses the available height.
+function overviewPose(intro=0){
+ const tall=!M.area&&cam.aspect<.94;
+ const yaw=(M.area ? .22 : tall ? 1.53 : .19)-intro*(tall ? .09 : .18);
+ const pitch=M.area ? .53 : tall ? 1.12 : .60;
+ const back=new THREE.Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw);
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const up=new THREE.Vector3().crossVectors(back,right);
+ const target=reliefBounds.getCenter(new THREE.Vector3());
+ const half=reliefBounds.getSize(new THREE.Vector3()).multiplyScalar(.5);
+ const tan=Math.tan(cam.fov*Math.PI/360),horizontal=tan*cam.aspect;
+ const left=horizontal*.95,rightEdge=phone()?left:horizontal*(.94-108/innerWidth);
+ const top=tan*(1-2*Math.min(.16,100/innerHeight));
+ const bottom=tan*(1-2*Math.min(.23,154/innerHeight));
+ // The farthest corner in direction n has these signed half-extents.
+ function limit(axis,slope){
+  const n=axis.clone().addScaledVector(back,slope);
+  return Math.abs(n.x)*half.x+Math.abs(n.y)*half.y+Math.abs(n.z)*half.z;
+ }
+ const r=limit(right,rightEdge),l=limit(right.clone().negate(),left);
+ const t=limit(up,top),b=limit(up.clone().negate(),bottom);
+ const distance=Math.max((r+l)/(left+rightEdge),(t+b)/(top+bottom))*(1+.15*intro);
+ target.addScaledVector(right,(r-l+(left-rightEdge)*distance)/2);
+ target.addScaledVector(up,(t-b+(bottom-top)*distance)/2);
+ ct.maxDistance=Math.max(15000,Math.min(27000,distance*1.75));
+ return {eye:back.multiplyScalar(distance).add(target),target};
+}
 const all=ms=>{
- const scale=M.area?1:phone()?1.24:Math.max(.98,Math.min(1.33,1.94*innerHeight/innerWidth));
- const p=M.area?[3140,phone()?700:590,phone()?3240:3090]:[-530+1320*scale,135+3400*scale,-1180+4730*scale];
- go(p,M.area?[2860,33,2210]:[-530,135,-1180],ms)
+ const {eye,target}=overviewPose();
+ go(eye.toArray(),target.toArray(),ms);
+ overviewActive=true;
 };
+ct.addEventListener('start',()=>{overviewActive=false});
 const zoom=f=>{const v=cam.position.clone().sub(ct.target).multiplyScalar(f),l=v.length();if(l<ct.minDistance||l>ct.maxDistance)return;go(ct.target.clone().add(v).toArray(),ct.target.toArray(),350)};$('zi').onclick=()=>zoom(.6);$('zo').onclick=()=>zoom(1.65);
 const orb=(az,po)=>{const l=cam.position.distanceTo(ct.target),t=ct.target;go([t.x+l*Math.sin(po)*Math.sin(az),t.y+l*Math.cos(po),t.z+l*Math.sin(po)*Math.cos(az)],t.toArray(),600)};
 $('n').onclick=()=>orb(0,ct.getPolarAngle());$('d').onclick=()=>orb(ct.getAzimuthalAngle(),ct.getPolarAngle()>.15?.01:1.0);
@@ -1269,7 +1303,13 @@ R.domElement.addEventListener('pointerup',e=>{
  }
  if(dn[4]){dn=null;toggleRadio();return}
  const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
-const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',view);view();
+const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',()=>{
+ view();
+ if(overviewActive&&!fl?.intro){
+  const {eye,target}=overviewPose();
+  fl=null;cam.position.copy(eye);ct.target.copy(target);
+ }
+});view();
 cam.position.set(M.home[0],2600,M.home[1]+3600);ct.target.set(M.home[0],90,M.home[1]-250);
 $('place').textContent=M.area?'Orris Terrace':'Lucas Valley';
 if(M.area){
@@ -1577,8 +1617,6 @@ const route=()=>{finishPreview();
   fl.intro=true;
   fl.ms=1850;
   fl.t=null;
-  fl.offset=fl.b.clone().sub(fl.d);
-  fl.axis=new THREE.Vector3(0,1,0);
  }else fl=null;
 }
 showLimits();
@@ -1745,7 +1783,8 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   // Render the first frame before timing the short arc into the overview.
   if(!$('nt').open)fl.t??=now;
   const u=Math.min(1,(now-(fl.t??now))/fl.ms),left=(1-u)**3*(1+3*u);
-  cam.position.copy(fl.offset).multiplyScalar(1+.19*left).applyAxisAngle(fl.axis,-.21*left).add(fl.d);
+  const {eye,target}=overviewPose(left);
+  cam.position.copy(eye);ct.target.copy(target);
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
  ct.update();previewLayers(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=(view3==='table'&&!inC(cam.position.x,cam.position.z,0))?-95:gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;skyGroup.position.copy(cam.position);starMat.uniforms.uTime.value=T.value;starMat.uniforms.uAnim.value=AN.value;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
