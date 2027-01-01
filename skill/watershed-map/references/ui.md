@@ -46,7 +46,7 @@ All data layers start visible by default, with a `Show all data` switch at the t
 
 ## Water
 
-Tap a hillside for one path. Hold to grow a rain cloud, or drag while holding to paint rain across slopes. Painted rain spots and runoff streams drain downhill after release (uphill edges clear first while water flows down channels until the map is clean; single taps pause briefly so the path can be read, then drain out too). Right after the opening notice closes and the overview camera settles, run a brief automatic demo of a single raindrop trace followed by a sweeping rain shower that drains downhill, skipped under reduced motion and cancelled immediately on any user interaction. Offer working versus blocked comparisons only where local drainage data supports both. Respect reduced motion and provide an animation switch.
+Tap a hillside for one path. Hold to grow a rain cloud, or drag while holding to paint rain across slopes. Painted rain spots and runoff streams drain downhill after release (uphill edges clear first while water flows down channels until the map is clean; single taps pause briefly so the path can be read, then drain out too). Right after the opening notice closes and the overview camera settles, run a brief automatic demo that shows on-map click and click-and-hold pointer cues over the hillside right before the trickle and rain cloud appear, then sweeps a rain shower that drains downhill, skipped under reduced motion and cancelled immediately on any user interaction. Offer working versus blocked comparisons only where local drainage data supports both. Respect reduced motion and provide an animation switch.
 
 ## Sky and night light
 

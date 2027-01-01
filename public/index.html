@@ -132,6 +132,38 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
   <span class="gItem tTilt"><svg viewBox="0 0 48 48"><path class="arc" d="M9 31c3.5-8 26.5-8 30 0M36 26l3 5-5 1.5"/><g class="pair"><circle class="dot" cx="18" cy="23" r="4.1"/><circle class="dot" cx="30" cy="23" r="4.1"/></g></svg><span>2 fingers</span><small>tilt</small></span>
  </div>
 </div>
+<div id="demoCue" aria-hidden="true" hidden>
+ <svg class="cueSvg cueDesk" viewBox="0 0 80 86">
+  <rect class="shell" x="26" y="34" width="30" height="44" rx="15"/>
+  <path class="lbtn" d="M27.3 51.2V49A13.7 13.7 0 0 1 40.2 35.3V51.2Z"/>
+  <path d="M26 52h30M41 34v18"/>
+  <rect class="wheel" x="39.2" y="39" width="3.6" height="8" rx="1.8"/>
+  <circle class="ring r1" cx="34" cy="43" r="7"/>
+  <circle class="ring r2" cx="34" cy="43" r="7"/>
+  <circle class="halo" cx="34" cy="43" r="9"/>
+  <circle class="holdArc" cx="34" cy="43" r="13.5" stroke-dasharray="85" stroke-dashoffset="85" transform="rotate(-90 34 43)"/>
+  <g transform="translate(33 41) rotate(-20)">
+   <g class="finger">
+    <path class="fingerBody" d="M -3.2 -14 L -3.2 -3 C -3.2 0.8 3.2 0.8 3.2 -3 L 3.2 -14 C 3.2 -10.2 7.6 -10.2 7.6 -13.5 C 7.6 -10.5 12 -10.5 12 -14 C 12 -11.2 15.8 -11.2 15.8 -15.5 C 15.8 -20.5 12.8 -24 7.5 -24 L -3.5 -24 C -7.2 -24 -9.8 -21.5 -10.8 -17.5 L -11.8 -13.5 C -12.4 -11 -9.5 -9.4 -7.5 -11.2 L -3.2 -14 Z"/>
+    <path class="fingerCrease" d="M 3.2 -14 V -16.8 M 7.6 -13.6 V -16.2 M 12 -14.1 V -16.2"/>
+   </g>
+  </g>
+ </svg>
+ <svg class="cueSvg cueTouch" viewBox="0 0 68 72">
+  <circle class="tapDot" cx="34" cy="48" r="4.5"/>
+  <circle class="ring r1" cx="34" cy="48" r="7"/>
+  <circle class="ring r2" cx="34" cy="48" r="7"/>
+  <circle class="halo" cx="34" cy="48" r="9"/>
+  <circle class="holdArc" cx="34" cy="48" r="14" stroke-dasharray="88" stroke-dashoffset="88" transform="rotate(-90 34 48)"/>
+  <g transform="translate(33 46) rotate(-18)">
+   <g class="finger">
+    <path class="fingerBody" d="M -3.2 -14 L -3.2 -3 C -3.2 0.8 3.2 0.8 3.2 -3 L 3.2 -14 C 3.2 -10.2 7.6 -10.2 7.6 -13.5 C 7.6 -10.5 12 -10.5 12 -14 C 12 -11.2 15.8 -11.2 15.8 -15.5 C 15.8 -20.5 12.8 -24 7.5 -24 L -3.5 -24 C -7.2 -24 -9.8 -21.5 -10.8 -17.5 L -11.8 -13.5 C -12.4 -11 -9.5 -9.4 -7.5 -11.2 L -3.2 -14 Z"/>
+    <path class="fingerCrease" d="M 3.2 -14 V -16.8 M 7.6 -13.6 V -16.2 M 12 -14.1 V -16.2"/>
+   </g>
+  </g>
+ </svg>
+ <span class="cueLabel"></span>
+</div>
 <section id="pathDesk" aria-label="Follow the water">
  <span id="hint" aria-live="polite"></span>
  <div id="compare" class="w" hidden>
@@ -1159,7 +1191,7 @@ function clearDrops(){
  }
  cloud.visible=mist.visible=false;spray=null;dirty=false;blocked=false;terrainOnly=false;
  U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;releaseTime=0;maxDrain=0;spotDrain=0;
- compare.hidden=true;$('hint').textContent='';
+ compare.hidden=true;if(!rainDemo)$('hint').textContent='';
 }
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
@@ -1648,51 +1680,106 @@ function cancelDemo(){
  if(rainDemo)stopRainDemo(true);
  if(!$('nt').open)document.body.classList.add('showHints');
 }
+const demoCue=$('demoCue'),demoLabel=demoCue.querySelector('.cueLabel'),demoV=new THREE.Vector3();
+function hideDemoCue(){demoCue.hidden=true;demoCue.className='';demoLabel.textContent=''}
+function placeDemoCue(wx,wz){
+ if(demoCue.hidden)return;
+ demoV.set(wx,ht(wx,wz),wz).project(cam);
+ if(demoV.z<-1||demoV.z>1){demoCue.style.visibility='hidden';return}
+ demoCue.style.visibility='';
+ const sx=Math.max(54,Math.min(innerWidth-54,(demoV.x+1)*innerWidth/2));
+ let sy=Math.max(96,Math.min(innerHeight-96,(1-demoV.y)*innerHeight/2));
+ if(phone()&&stg.visible){
+  for(const o of stg.children){
+   const b=o.userData.bounds;
+   if(!o.visible||!b)continue;
+   if(sx+42>b[0]&&sx-42<b[2]&&sy+46>b[1]&&sy-44<b[3])sy=Math.max(156,b[1]-50);
+  }
+ }
+ demoCue.style.left=sx.toFixed(1)+'px';demoCue.style.top=sy.toFixed(1)+'px';
+}
+function showDemoCue(mode,wx,wz){
+ const tap=touchInput.matches||phone();
+ demoLabel.textContent=mode==='click'?(tap?'Tap':'Click'):(tap?'Hold':'Click & hold');
+ demoCue.hidden=false;demoCue.className='';void demoCue.offsetWidth;demoCue.className=mode;
+ placeDemoCue(wx,wz);
+}
 function stopRainDemo(clearWater=false){
  if(!rainDemo)return;
  rainDemo=null;
+ hideDemoCue();
  document.body.classList.remove('demoClick','demoHold');
  $('hint').textContent='';
  if(clearWater)wetSet(false);
 }
 function startRainDemo(force=false){
  if(rainDemo||!anim||(!force&&(calm||fromModeSwitch||location.hash||$('nt').open||$('reqDlg').open||!$('c').hidden||panelOpen()||wet||stroke?.painting||dig||cmOn||cb)))return;
- rainDemo={phase:'wait',t0:performance.now(),dropStart:0,lastDab:0,showerStart:0};
+ rainDemo={phase:'wait',t0:performance.now(),stepStart:0,lastDab:0,pt:null};
 }
 function stepRainDemo(now){
  if(!rainDemo)return;
  if($('nt').open||$('reqDlg').open||!$('c').hidden||panelOpen()){stopRainDemo(true);return}
+ const dropPt=M.area?[2755,1897]:[320,-640];
+ const [x0,z0,x1,z1,baseR]=M.area?[2690,1875,2815,1925,75]:[50,-680,560,-560,225];
+ const tap=touchInput.matches||phone();
  if(rainDemo.phase==='wait'){
   if(now-rainDemo.t0<300)return;
-  rainDemo.phase='drop';rainDemo.dropStart=now;
+  rainDemo.phase='cueDrop';rainDemo.stepStart=now;rainDemo.pt=dropPt;
+  document.body.classList.add('demoClick');
+  $('hint').textContent=tap?'Tap a hillside to trace a raindrop':'Click a hillside to trace a raindrop';
+  showDemoCue('click',dropPt[0],dropPt[1]);
+  return;
+ }
+ if(rainDemo.phase==='cueDrop'){
+  placeDemoCue(dropPt[0],dropPt[1]);
+  if(now-rainDemo.stepStart<1150)return;
+  rainDemo.phase='drop';rainDemo.stepStart=now;
   clearDrops();wet=true;blocked=false;terrainOnly=false;
   paintTime=now;releaseTime=0;
   U.raining.value=0;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
-  const pt=M.area?[2755,1897]:[320,-640];
-  field.point(pt[0],pt[1]);
+  field.point(dropPt[0],dropPt[1]);
   compare.hidden=true;
-  document.body.classList.add('demoClick');
-  $('hint').textContent=(touchInput.matches||phone())?'Tap a hillside to trace a raindrop':'Click a hillside to trace a raindrop';
   drawRunoff();
+  demoCue.classList.add('fade');
   return;
  }
  if(rainDemo.phase==='drop'){
-  if(now-rainDemo.dropStart<2400)return;
-  rainDemo.phase='shower';rainDemo.showerStart=now;rainDemo.lastDab=0;
+  if(!demoCue.hidden){
+   if(now-rainDemo.stepStart>=350)hideDemoCue();
+   else placeDemoCue(dropPt[0],dropPt[1]);
+  }
+  if(now-rainDemo.stepStart<2200)return;
+  clearDrops();wet=false;
+  rainDemo.phase='cueHold';rainDemo.stepStart=now;rainDemo.pt=[x0,z0];
+  document.body.classList.remove('demoClick');
+  document.body.classList.add('demoHold');
+  $('hint').textContent=tap?'Hold and drag to make it rain':'Click and hold to make it rain';
+  showDemoCue('hold',x0,z0);
+  return;
+ }
+ if(rainDemo.phase==='cueHold'){
+  placeDemoCue(x0,z0);
+  if(now-rainDemo.stepStart<1350)return;
+  rainDemo.phase='shower';rainDemo.stepStart=now;rainDemo.lastDab=0;
   clearDrops();wet=true;blocked=false;terrainOnly=false;
   paintTime=now;releaseTime=0;
   U.raining.value=1;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
   compare.hidden=true;
-  document.body.classList.remove('demoClick');
-  document.body.classList.add('demoHold');
-  $('hint').textContent=(touchInput.matches||phone())?'Hold and drag to make it rain':'Click and hold to make it rain';
  }
  if(rainDemo.phase==='shower'){
-  const dt=now-rainDemo.showerStart;
+  const dt=now-rainDemo.stepStart;
+  if(!demoCue.hidden){
+   if(dt>=950)hideDemoCue();
+   else{
+    placeDemoCue(x0,z0);
+    if(dt>=600)demoCue.classList.add('fade');
+   }
+  }
   if(dt>=3400){
    if(dirty)drawRunoff();
    rainDemo.phase='draining';
    releaseTime=now;
+   hideDemoCue();
    document.body.classList.remove('demoClick','demoHold');
    $('hint').textContent='';
    return;
@@ -1700,7 +1787,6 @@ function stepRainDemo(now){
   if(!rainDemo.lastDab||now-rainDemo.lastDab>=75){
    rainDemo.lastDab=now;
    const u=Math.min(1,dt/3400);
-   const [x0,z0,x1,z1,baseR]=M.area?[2690,1875,2815,1925,75]:[50,-680,560,-560,225];
    const x=x0+(x1-x0)*u,z=z0+(z1-z0)*u;
    const strength=1-Math.exp(-dt/1100);
    const r=baseR*(.32+.68*strength);
@@ -1952,5 +2038,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),demoState:()=>rainDemo?{phase:rainDemo.phase}:null,startRainDemo,fade:()=>overlayFade.value};
+ glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),demoState:()=>rainDemo?{phase:rainDemo.phase,cue:demoCue.hidden?'':demoCue.className}:null,startRainDemo,fade:()=>overlayFade.value};
 }</script></body></html>
