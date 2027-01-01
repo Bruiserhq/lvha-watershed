@@ -42,11 +42,11 @@ Every color also has words. Anyone can turn home colors off.
 
 ## Layers
 
-Show all data briefly on opening if desired, then settle to the calm default with a single pulse on Layers and a `Show all data` switch to bring it back. Put map style first, then home colors, then switches for stations, drains and ditches, 3D buildings, hill shading, animation and optional wildlife or comments, then the line key. Home colors are drawn on the buildings, so turning buildings off hides them. Say so in the label.
+All data layers start visible by default, with a `Show all data` switch at the top of Layers to toggle optional overlays off or back on. Put map style first, then home colors, then switches for stations, drains and ditches, 3D buildings, hill shading, animation and optional wildlife or comments, then the line key. Home colors are drawn on the buildings, so turning buildings off hides them. Say so in the label.
 
 ## Water
 
-Tap a hillside for one path. Hold to grow a rain cloud, or drag while holding to paint rain across slopes. Painted rain spots and runoff streams drain downhill after release (uphill edges clear first while water flows down channels until the map is clean; single taps pause briefly so the path can be read, then drain out too). Offer working versus blocked comparisons only where local drainage data supports both. Respect reduced motion and provide an animation switch.
+Tap a hillside for one path. Hold to grow a rain cloud, or drag while holding to paint rain across slopes. Painted rain spots and runoff streams drain downhill after release (uphill edges clear first while water flows down channels until the map is clean; single taps pause briefly so the path can be read, then drain out too). Right after the opening notice closes and the overview camera settles, run a brief automatic demo of a single raindrop trace followed by a sweeping rain shower that drains downhill, skipped under reduced motion and cancelled immediately on any user interaction. Offer working versus blocked comparisons only where local drainage data supports both. Respect reduced motion and provide an animation switch.
 
 ## Sky and night light
 

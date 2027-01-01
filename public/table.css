@@ -160,26 +160,10 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  @keyframes notice-in{from{opacity:0;transform:translateY(8px)}}
 }
 
-/* The opening preview points to the control that restores the overlays. */
 #allData{padding:0 6px 4px;margin:4px 0 6px;border-bottom:1px solid var(--ln);font-weight:600}
 #k #kh{display:grid;gap:5px}
 #kh span{display:flex;align-items:center;gap:9px}
 #kh span i{border-radius:50%}
-@media(prefers-reduced-motion:no-preference){
- #lm:not([hidden]) #allData{animation:data-pulse 900ms ease-in-out 120ms 1}
- @keyframes data-pulse{
-  45%{background-color:#a4e1ed24;box-shadow:0 0 0 3px #a4e1ed30;transform:scale(1.025)}
- }
- .inviteLayers #tl #ly,
- .inviteLayers.spread #fan [data-action=ly],
- .inviteLayers:not(.spread,.finding,:has(#lm:not([hidden]),#pv:not([hidden]),#infoPanel:not([hidden]))) #menuHub{
-  animation:layer-pulse 2.3s ease-in-out infinite;
- }
- @keyframes layer-pulse{
-  0%,80%,100%{box-shadow:0 0 0 0 #a4e1ed00}
-  40%{background-color:#89d8e5;color:#14272a;box-shadow:0 0 0 6px #a4e1ed38}
- }
-}
 
 @media(max-width:460px){#mast strong{font-size:clamp(23px,calc(10vw - 8px),33px)}}
 :is(#c,#infoPanel) p.reading{margin:6px 0 10px;color:#d4e1dc;font-size:14px;line-height:1.45}
@@ -308,7 +292,7 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
 /* Floating white animated gesture icons positioned in the upper screen: zero boxes, zero pills. */
 #gestureHints{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:3;display:flex;align-items:flex-end;justify-content:center;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;opacity:0;transition:opacity .45s ease,transform .45s ease;filter:drop-shadow(0 2px 6px #000d)}
 body.showHints #gestureHints{opacity:1;transform:translateX(-50%)}
-body:is(.previewing,.spread,.finding,.card) #gestureHints,body:has(#birdRadio:not([hidden]),#compare:not([hidden]),#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints{opacity:0;pointer-events:none}
+body:is(.spread,.finding,.card) #gestureHints,body:has(dialog[open],#birdRadio:not([hidden]),#compare:not([hidden]),#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints{opacity:0;pointer-events:none}
 .deskIcons,.touchIcons{display:flex;align-items:flex-end;justify-content:center;gap:26px}
 .touchIcons{display:none}
 .gItem{--g-rest:.58;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;opacity:var(--g-rest);transition:opacity .3s ease,transform .3s ease}
@@ -333,12 +317,12 @@ body.card:has(#c .intro) #pathDesk{display:block;pointer-events:none}
  body.showHints #gestureHints{transform:none}
 }
 @media(max-width:760px),(pointer:coarse){
- #gestureHints{top:174px;left:50%;right:auto;transform:translateX(-50%) translateY(-6px);filter:drop-shadow(0 1px 2px #000) drop-shadow(0 2px 8px rgba(0,0,0,.95))}
+ #gestureHints{top:92px;left:50%;right:auto;transform:translateX(-50%) translateY(-6px);filter:drop-shadow(0 1px 2px #000) drop-shadow(0 2px 8px rgba(0,0,0,.95))}
  body.showHints #gestureHints{transform:translateX(-50%)}
  .deskIcons{display:none}
  .touchIcons{display:flex;gap:22px}
- .touchIcons .gItem{--g-rest:.78}
- .touchIcons .gItem svg{width:34px;height:34px;stroke-width:2.1}
+ .touchIcons .gItem{--g-rest:.78;gap:1px}
+ .touchIcons .gItem svg{width:28px;height:28px;stroke-width:2.2}
  .touchIcons .gItem>span,.touchIcons .gItem>small{color:#fff;opacity:.96;text-shadow:0 1px 3px #000,0 2px 7px #000}
  body.card:has(#c .intro) #pathDesk{bottom:auto;top:106px}
  body.card:has(#birdRadio:not([hidden])) #pathDesk{top:154px}
@@ -348,6 +332,8 @@ body.card:has(#c .intro) #pathDesk{display:block;pointer-events:none}
  .gItem svg{width:30px;height:30px}
 }
 @media(max-height:465px){body.card:has(#c .intro) #pathDesk{display:none}}
+body.demoClick :is(.gClick,.tTap),body.demoHold :is(.gHold,.tHold){opacity:1!important;transform:translateY(-2px) scale(1.08)}
+body.demoClick .gItem:not(.gClick,.tTap),body.demoHold .gItem:not(.gHold,.tHold){opacity:.34!important}
 @media(prefers-reduced-motion:reduce){.gItem{opacity:.82}}
 @media(prefers-reduced-motion:no-preference){
  body.showHints :is(.deskIcons,.touchIcons) .gItem{animation:g-beat4 8.8s ease-in-out infinite}
