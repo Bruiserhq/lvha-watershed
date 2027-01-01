@@ -30,6 +30,8 @@ html, body {
   font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   background: radial-gradient(ellipse at 50% 47%, #435954 0%, #223735 48%, #101e20 86%);
   -webkit-font-smoothing: antialiased;
+  touch-action: none;
+  overscroll-behavior: none;
   scrollbar-color: #71837c transparent;
 }
 ::selection { background: #b1e8f4; color: #14272a; }
@@ -42,7 +44,7 @@ html, body {
   pointer-events: none;
   background: linear-gradient(#0c191c91, transparent 21%, transparent 72%, #091619c9);
 }
-#view canvas { display: block; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+#view canvas { display: block; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #view canvas:active { cursor: grabbing; }
 body.hoverInspect #view canvas { cursor: pointer; }
 body.fireCursor #view canvas { cursor: crosshair; }
@@ -183,7 +185,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 /* Views and Controls popovers above the bottom dock */
 #pv, #lm {
   position: fixed; top: auto; bottom: var(--popup); left: 50%; transform: translateX(-50%);
-  width: 352px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  width: 352px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
   max-height: calc(100dvh - var(--popup) - 24px); z-index: 7; background: #142829fa;
 }
 #pv { width: 280px; padding: 12px 14px; }
@@ -371,7 +373,7 @@ input[type="range"] { width: 100%; accent-color: var(--ac); cursor: pointer; }
   color: var(--ink); background: #162c2c; border: 0; border-radius: 24px; padding: 0;
   width: min(492px, calc(100vw - 28px)); max-height: calc(100dvh - 32px);
   box-shadow: 0 0 0 1px #deebd431, 0 22px 62px #04111380;
-  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
 }
 #aboutDlg::backdrop, #compareDlg::backdrop { background: #08191ab0; backdrop-filter: blur(5px); }
 #aboutDlg header {
@@ -416,7 +418,7 @@ input[type="range"] { width: 100%; accent-color: var(--ac); cursor: pointer; }
 
 /* Compare dialog (matching watershed palette) */
 #compareDlg {
-  width: min(650px, calc(100vw - 24px)); max-height: calc(100dvh - 36px); overflow-y: auto;
+  width: min(650px, calc(100vw - 24px)); max-height: calc(100dvh - 36px); overflow-y: auto; touch-action: pan-y;
   padding: 22px; border-radius: 20px; border: 0; background: #162c2c; color: var(--ink);
   box-shadow: 0 0 0 1px #deebd431, 0 22px 62px #04111380;
 }
@@ -476,6 +478,7 @@ input[type="range"] { width: 100%; accent-color: var(--ac); cursor: pointer; }
   #inspectTip { left: 12px !important; right: 12px !important; width: auto; top: auto !important; bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
   #ft { font-size: 11px; gap: 8px; bottom: env(safe-area-inset-bottom); }
   #ft .of { display: none; }
+  #gateBadge { pointer-events: none; padding: 3px 9px; font-size: 10.5px; }
   .cmpCards { grid-template-columns: 1fr; }
 }
 
