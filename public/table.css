@@ -292,7 +292,7 @@ body:has(#coach:not([hidden])) #hint{visibility:hidden}
 /* Floating white animated gesture icons positioned in the upper screen: zero boxes, zero pills. */
 #gestureHints{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:3;display:flex;align-items:flex-end;justify-content:center;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;opacity:0;transition:opacity .45s ease,transform .45s ease;filter:drop-shadow(0 2px 6px #000d)}
 body.showHints #gestureHints{opacity:1;transform:translateX(-50%)}
-body:is(.spread,.finding,.card) #gestureHints,body:has(dialog[open],#birdRadio:not([hidden]),#compare:not([hidden]),#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints{opacity:0;pointer-events:none}
+body:is(.spread,.finding,.card) #gestureHints,body:has(dialog[open],#birdRadio:not([hidden]),#tip:not([hidden]),#coach:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #gestureHints{opacity:0;pointer-events:none}
 .deskIcons,.touchIcons{display:flex;align-items:flex-end;justify-content:center;gap:26px}
 .touchIcons{display:none}
 .gItem{--g-rest:.58;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;opacity:var(--g-rest);transition:opacity .3s ease,transform .3s ease}
@@ -530,3 +530,5 @@ body.demoClick .gItem:not(.gClick,.tTap),body.demoHold .gItem:not(.gHold,.tHold)
  #ridgePrompt:hover:before{border-bottom-color:#244144;border-right-color:transparent}
 }
 body:is(.spread,.finding,.card) #ridgePrompt,body:has(dialog[open],#birdRadio:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #ridgePrompt{opacity:0!important;pointer-events:none!important}
+body:is(.spread,.finding,.card) #demoCue,body:has(dialog[open],#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #demoCue{opacity:0!important}
+@media(prefers-reduced-motion:no-preference){#ridgePrompt.in{animation:cue-pop .32s ease-out}}

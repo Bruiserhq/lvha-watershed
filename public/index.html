@@ -679,7 +679,7 @@ const M_ST=[
 {id:'LO',k:'hill',s:'Lower nest',t:'Lower slope sensors (BALT2)',x:483,z:-853,sub:1,p:'ppVWCds'},
 {id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.05,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
 {id:'WU852',k:'wx',s:'LV-WeatherDog',t:'LV-WeatherDog home station (KCASANRA852)',x:286,z:160,d:'Its published position is rounded, so the marker can be a couple hundred feet off.'},
-{id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972},
+{id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972,f:.05},
 {id:'PG493',k:'wx',s:'South ridge',t:'Ridge south of the valley, PG&E station PG493',x:-3523,z:179},
 {id:'PG995',k:'wx',s:'PG995',t:'PG&E station PG995',x:-4810,z:844},{id:'PG020',k:'wx',s:'Upper valley',t:'Upper Lucas Valley, PG&E station PG020',x:-5985,z:-1220},
 {id:'PG087',k:'wx',s:'PG087',t:'PG&E station PG087, Novato side',x:-2726,z:-6494},{id:'398PG',k:'wx',s:'398PG',t:'PG&E station 398PG, Novato side',x:3060,z:-4946},
@@ -1384,7 +1384,7 @@ canvas.addEventListener('pointerdown',e=>{
   const h=hit(s.x,s.y);
   if(!h)return;
   if(cur||!$('c').hidden)clear();
-  wetSet(true);pour(...h,true);
+  userWater=true;wetSet(true);pour(...h,true);
   if(!canvas.hasPointerCapture(s.id))canvas.setPointerCapture(s.id);
  },270);
 });
@@ -1419,7 +1419,7 @@ R.domElement.addEventListener('pointerup',e=>{
   return;
  }
  if(dn[4]){dn=null;toggleRadio();return}
- const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
+ const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();userWater=true;wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',()=>{
  view();
  if(overviewActive&&!fl?.intro){
@@ -1454,7 +1454,7 @@ function showLimits(){
  $('nt').showModal();$('nt').scrollTop=0;
 }
 $('limits').onclick=showLimits;
-$('nt').addEventListener('close',()=>{$('ok').textContent='Back to map';if(!fl?.intro){document.body.classList.add('showHints');if(!introFade&&!fromModeSwitch&&!location.hash)startIntroFade()}try{sessionStorage.setItem('lvhaSeenLimits','1')}catch(e){}});
+$('nt').addEventListener('close',()=>{$('ok').textContent='Back to map';if(!fl?.intro)document.body.classList.add('showHints');try{sessionStorage.setItem('lvhaSeenLimits','1')}catch(e){}});
 $('closeLimits').onclick=$('ok').onclick=()=>$('nt').close();
 $('nt').onclick=e=>{
  if(e.target!==$('nt'))return;
@@ -1674,10 +1674,10 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!coach.hidden){hideCoach();e.stopPropagation()}
 },true);
 for(const button of [$('ly'),fan.querySelector('[data-action=ly]')]){
- button.addEventListener('click',()=>{finishIntroFade(true);remember(4)});
+ button.addEventListener('click',()=>{if(introFade){introFade.keepSensors=true;setSensorAlpha(1)}remember(4)});
 }
 const ridgePrompt=$('ridgePrompt'),ridgePromptText=ridgePrompt.querySelector('span');
-let introFade=null;
+let introFade=null,introFadeDone=false,pendingIntroFinish=false,userWater=false,ridgeHover=false;
 function setSensorAlpha(a){for(const o of stg.children)o.material.opacity=a}
 function placeRidgePrompt(){
  if(ridgePrompt.hidden||!ridge)return;
@@ -1687,7 +1687,7 @@ function placeRidgePrompt(){
  if(phone()){
   const sx=Math.max(122,Math.min(innerWidth-122,p.x));
   const pg=stg.children.find(o=>o.visible&&o.userData.s.id==='PG123')?.userData.bounds;
-  const top=pg?Math.max(194,pg[3]+8):Math.max(154,p.y+28);
+  const top=pg?Math.max(191,pg[3]+10):Math.max(154,p.y+28);
   ridgePrompt.style.left=sx.toFixed(1)+'px';ridgePrompt.style.top=top.toFixed(1)+'px';
  }else{
   const sx=Math.max(16,Math.min(innerWidth-260,p.x+18));
@@ -1696,45 +1696,46 @@ function placeRidgePrompt(){
  }
 }
 function startIntroFade(){
- introFade={t0:performance.now(),alpha:1,promptDismissed:false};
+ if(introFade||introFadeDone)return;
+ introFade={t0:performance.now(),last:performance.now(),alpha:1,promptDismissed:false,keepSensors:false};
  if(ridge){
   ridgePromptText.textContent=(touchInput.matches||phone())?'Tap towers for weather radio':'Click towers for weather radio';
-  ridgePrompt.hidden=false;ridgePrompt.style.opacity='1';ridgePrompt.style.pointerEvents='';
+  ridgePrompt.hidden=false;ridgePrompt.classList.add('in');ridgePrompt.style.opacity='1';ridgePrompt.style.pointerEvents='';
   placeRidgePrompt();
  }
 }
 function finishIntroFade(keepSensors=false){
  if(!introFade)return;
+ introFadeDone=true;
+ const keep=keepSensors||introFade.keepSensors;
  introFade=null;
- ridgePrompt.hidden=true;ridgePrompt.style.opacity='';ridgePrompt.style.pointerEvents='';
+ ridgePrompt.hidden=true;ridgePrompt.classList.remove('in');ridgePrompt.style.opacity='';ridgePrompt.style.pointerEvents='';
  setSensorAlpha(1);
- if(!keepSensors){stations.set(false);refreshData(false)}
+ if(!keep){stations.set(false);refreshData(false)}
 }
 function stepIntroFade(now){
  if(!introFade)return;
- if($('nt').open){introFade.t0=now;return}
- const elapsed=now-introFade.t0;
+ const dt=now-(introFade.last||now);introFade.last=now;
  if(!introFade.promptDismissed&&!ridgePrompt.hidden)placeRidgePrompt();
- if(calm||!anim){if(elapsed>=4000)finishIntroFade(false);return}
- if(elapsed<3800){introFade.alpha=1;return}
- if(elapsed>=5000){finishIntroFade(false);return}
- const alpha=1-THREE.MathUtils.smoothstep(elapsed,3800,5000);
+ if($('nt').open||ridgeHover){introFade.t0+=dt;return}
+ const elapsed=now-introFade.t0;
+ if(calm||!anim){if(elapsed>=3400)finishIntroFade(false);return}
+ if(elapsed<3400){introFade.alpha=1;return}
+ if(elapsed>=4600){finishIntroFade(false);return}
+ const alpha=1-THREE.MathUtils.smoothstep(elapsed,3400,4600);
  introFade.alpha=alpha;
- setSensorAlpha(alpha);
+ if(!introFade.keepSensors)setSensorAlpha(alpha);
  if(!introFade.promptDismissed&&!ridgePrompt.hidden){
   ridgePrompt.style.opacity=alpha.toFixed(3);
   ridgePrompt.style.pointerEvents='none';
  }
 }
-ridgePrompt.onclick=e=>{e.stopPropagation();if(introFade)introFade.promptDismissed=true;ridgePrompt.hidden=true;ridge?.highlight(false);toggleRadio()};
-ridgePrompt.onpointerenter=()=>ridge?.highlight(true);
-ridgePrompt.onpointerleave=()=>ridge?.highlight(false);
+ridgePrompt.onclick=e=>{e.stopPropagation();if(introFade)introFade.promptDismissed=true;ridgePrompt.hidden=true;ridgePrompt.classList.remove('in');ridgeHover=false;ridge?.highlight(false);toggleRadio()};
+ridgePrompt.onpointerenter=()=>{ridgeHover=true;ridge?.highlight(true)};
+ridgePrompt.onpointerleave=()=>{ridgeHover=false;ridge?.highlight(false)};
+ridgePrompt.onfocus=()=>{ridgeHover=true;ridge?.highlight(true)};
+ridgePrompt.onblur=()=>{ridgeHover=false;ridge?.highlight(false)};
 let pendingRainDemo=false;
-function cancelDemo(){
- pendingRainDemo=false;
- if(rainDemo)stopRainDemo(true);
- if(!$('nt').open)document.body.classList.add('showHints');
-}
 const demoCue=$('demoCue'),demoLabel=demoCue.querySelector('.cueLabel'),demoV=new THREE.Vector3();
 function hideDemoCue(){demoCue.hidden=true;demoCue.className='';demoLabel.textContent=''}
 function placeDemoCue(wx,wz){
@@ -1769,11 +1770,12 @@ function stopRainDemo(clearWater=false){
 }
 function startRainDemo(force=false){
  if(rainDemo||!anim||(!force&&(calm||fromModeSwitch||location.hash||$('nt').open||$('reqDlg').open||!$('c').hidden||panelOpen()||wet||stroke?.painting||dig||cmOn||cb)))return;
- rainDemo={phase:'wait',t0:performance.now(),stepStart:0,lastDab:0,pt:null};
+ rainDemo={phase:'wait',t0:performance.now(),last:performance.now(),stepStart:0,lastDab:0,pt:null,towerTriggered:false};
 }
 function stepRainDemo(now){
  if(!rainDemo)return;
- if($('nt').open||$('reqDlg').open||!$('c').hidden||panelOpen()){stopRainDemo(true);return}
+ const frameDt=now-(rainDemo.last||now);rainDemo.last=now;
+ if($('nt').open||$('reqDlg').open){rainDemo.t0+=frameDt;rainDemo.stepStart+=frameDt;return}
  const dropPt=M.area?[2755,1897]:[320,-640];
  const [x0,z0,x1,z1,baseR]=M.area?[2690,1875,2815,1925,75]:[50,-680,560,-560,225];
  const tap=touchInput.matches||phone();
@@ -1789,12 +1791,14 @@ function stepRainDemo(now){
   placeDemoCue(dropPt[0],dropPt[1]);
   if(now-rainDemo.stepStart<1150)return;
   rainDemo.phase='drop';rainDemo.stepStart=now;
-  clearDrops();wet=true;blocked=false;terrainOnly=false;
-  paintTime=now;releaseTime=0;
-  U.raining.value=0;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
-  field.point(dropPt[0],dropPt[1]);
-  compare.hidden=true;
-  drawRunoff();
+  if(!userWater){
+   clearDrops();wet=true;blocked=false;terrainOnly=false;
+   paintTime=now;releaseTime=0;
+   U.raining.value=0;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
+   field.point(dropPt[0],dropPt[1]);
+   compare.hidden=true;
+   drawRunoff();
+  }
   demoCue.classList.add('fade');
   return;
  }
@@ -1804,7 +1808,7 @@ function stepRainDemo(now){
    else placeDemoCue(dropPt[0],dropPt[1]);
   }
   if(now-rainDemo.stepStart<2200)return;
-  clearDrops();wet=false;
+  if(!userWater){clearDrops();wet=false}
   rainDemo.phase='cueHold';rainDemo.stepStart=now;rainDemo.pt=[x0,z0];
   document.body.classList.remove('demoClick');
   document.body.classList.add('demoHold');
@@ -1816,10 +1820,12 @@ function stepRainDemo(now){
   placeDemoCue(x0,z0);
   if(now-rainDemo.stepStart<1350)return;
   rainDemo.phase='shower';rainDemo.stepStart=now;rainDemo.lastDab=0;
-  clearDrops();wet=true;blocked=false;terrainOnly=false;
-  paintTime=now;releaseTime=0;
-  U.raining.value=1;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
-  compare.hidden=true;
+  if(!userWater){
+   clearDrops();wet=true;blocked=false;terrainOnly=false;
+   paintTime=now;releaseTime=0;
+   U.raining.value=1;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
+   compare.hidden=true;
+  }
  }
  if(rainDemo.phase==='shower'){
   const dt=now-rainDemo.stepStart;
@@ -1830,16 +1836,20 @@ function stepRainDemo(now){
     if(dt>=600)demoCue.classList.add('fade');
    }
   }
+  if(dt>=950&&!rainDemo.towerTriggered){
+   rainDemo.towerTriggered=true;
+   if(!introFade&&!introFadeDone)startIntroFade();
+  }
   if(dt>=3400){
-   if(dirty)drawRunoff();
+   if(!userWater){if(dirty)drawRunoff();releaseTime=now}
    rainDemo.phase='draining';
-   releaseTime=now;
    hideDemoCue();
    document.body.classList.remove('demoClick','demoHold');
    $('hint').textContent='';
+   if(userWater)stopRainDemo(false);
    return;
   }
-  if(!rainDemo.lastDab||now-rainDemo.lastDab>=75){
+  if(!userWater&&(!rainDemo.lastDab||now-rainDemo.lastDab>=75)){
    rainDemo.lastDab=now;
    const u=Math.min(1,dt/3400);
    const x=x0+(x1-x0)*u,z=z0+(z1-z0)*u;
@@ -1850,11 +1860,13 @@ function stepRainDemo(now){
   }
   return;
  }
- if(rainDemo.phase==='draining'&&(!wet||!flow))stopRainDemo(false);
+ if(rainDemo.phase==='draining'&&(userWater||!wet||!flow))stopRainDemo(false);
 }
-document.addEventListener('pointerdown',e=>{if($('nt').open)return;if(introFade&&e.target===canvas&&stAt(e))finishIntroFade(true);cancelDemo()},true);
-document.addEventListener('keydown',e=>{if(!$('nt').open&&e.key!=='Tab')cancelDemo()},true);
-canvas.addEventListener('wheel',()=>{if(!$('nt').open)cancelDemo();hideCoach()},{passive:true});
+document.addEventListener('pointerdown',e=>{
+ if($('nt').open)return;
+ if(introFade&&e.target===canvas&&stAt(e))introFade.keepSensors=true;
+},true);
+canvas.addEventListener('wheel',()=>hideCoach(),{passive:true});
 const route=()=>{
  if(west&&location.hash==='#big-rock-ridge'){
   resetView();
@@ -1864,7 +1876,7 @@ const route=()=>{
   return true;
  }
  if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
- const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',()=>{cancelDemo();route()});
+ const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',()=>{if(location.hash){stopRainDemo(false);if(introFade)finishIntroFade(false)}route()});
 let fromModeSwitch=false,seenLimits=false;
 try{
  seenLimits=sessionStorage.getItem('lvhaSeenLimits')==='1';
@@ -1881,6 +1893,7 @@ try{
  }
 }catch(e){}
 if(!fromModeSwitch&&!route()){
+ pendingIntroFinish=true;
  pendingRainDemo=anim&&!calm;
  all(1,true);
  ct.target.copy(fl.d);
@@ -1895,10 +1908,7 @@ if(!fromModeSwitch&&!route()){
  refreshData(false);
 }
 if(!(fromModeSwitch&&seenLimits))showLimits();
-if(!$('nt').open&&!fl?.intro){
- document.body.classList.add('showHints');
- if(!introFade&&!fromModeSwitch&&!location.hash)startIntroFade();
-}
+if(!$('nt').open&&!fl?.intro)document.body.classList.add('showHints');
 // User-initiated direct listening only. The volunteer relay can lag or go offline.
 const radioPanel=$('birdRadio'),radioState=$('radioState'),birds=[];
 let player=null,radioTimeout;
@@ -2064,14 +2074,16 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   const u=Math.min(1,(now-(fl.t??now))/fl.ms),left=(1-u)**3*(1+3*u);
   const {eye,target}=overviewPose(left,true);
   cam.position.copy(eye);ct.target.copy(target);
-  if(u===1){
-   fl=null;
-   document.body.classList.add('showHints');
-   startIntroFade();
-   if(pendingRainDemo){pendingRainDemo=false;startRainDemo()}
-  }
+  if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
- ct.update();stepIntroFade(now);stepRainDemo(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=(view3==='table'&&!inC(cam.position.x,cam.position.z,0))?-95:gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;skyGroup.position.copy(cam.position);starMat.uniforms.uTime.value=T.value;starMat.uniforms.uAnim.value=AN.value;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ ct.update();
+ if(pendingIntroFinish&&!fl&&!$('nt').open){
+  pendingIntroFinish=false;
+  document.body.classList.add('showHints');
+  if(pendingRainDemo){pendingRainDemo=false;startRainDemo()}
+  else if(!introFade&&!introFadeDone)startIntroFade();
+ }
+ stepIntroFade(now);stepRainDemo(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=(view3==='table'&&!inC(cam.position.x,cam.position.z,0))?-95:gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;skyGroup.position.copy(cam.position);starMat.uniforms.uTime.value=T.value;starMat.uniforms.uAnim.value=AN.value;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;
  inletDots.material.size=5+6*(1-THREE.MathUtils.smoothstep(dist,350,2400));
  // Only the full landscape styles draw the terrain around the relief model.
@@ -2086,15 +2098,19 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   if(lab)s.visible=true;else if(!s.visible)continue;
   V3.copy(s.position).project(cam);
   if(V3.z>1||V3.z< -1){s.userData.bounds=null;continue}
-  const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,top=(1-V3.y)/2*hh-H;
-  let y=top;
-  if(s.parent===stg&&s.userData.s.id==='PG123'&&showB&&dist>1300)y-=32;
+  const H=s.userData.px,Wd=H*s.userData.a,ax=(V3.x+1)/2*w,ay=(1-V3.y)/2*hh,top=ay-H;
+  let cx=s.userData.f??s.center.x,y=top;
+  if(s.parent===stg&&s.userData.s.id==='PG123'&&showB&&dist>1300){
+   cx=-24/Wd;
+   y=Math.max(top,phone()?150:144);
+  }
+  const x=ax-Wd*cx;
   const overlaps=b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2;
   if(lab&&bx.some(overlaps)){s.visible=false;continue}
   if(s.parent===stg){
    // Stack crowded badges and use their displayed positions for taps.
    while(stationBoxes.some(overlaps))y-=H+3;
-   s.center.y=(top-y)/H;
+   s.center.set(cx,(y-top)/H);
    s.userData.bounds=[x,y,x+Wd,y+H,V3.z];
    stationBoxes.push(s.userData.bounds);
   }
