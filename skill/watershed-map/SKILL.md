@@ -1,6 +1,6 @@
 ---
 name: watershed-map
-description: Build a private interactive 3D drainage map around a center point and radius, with an optional matching evacuation and wildfire mode. Use for requests to trace hillside runoff, make a watershed relief map for a neighborhood, add a Follow the water / Escape the fire switcher, or adapt the Lucas Valley map to coordinates, an address, a ZIP code or a boundary.
+description: Build a private interactive 3D drainage map around a center point and radius, with an optional matching evacuation and wildfire mode. Use for requests to trace hillside runoff, make a watershed relief map for a neighborhood, add a Storm / Evacuation switcher, or adapt the Lucas Valley map to coordinates, an address, a ZIP code or a boundary.
 ---
 
 # Watershed map
@@ -9,7 +9,7 @@ description: Build a private interactive 3D drainage map around a center point a
 
 Work in the extracted watershed-map directory. If the user has not specified a center and radius, ask for the missing details together and suggest one mile. A town and state, public landmark or pin is enough. If you cannot execute Python or download terrain, say which capability is missing. Never claim a map was generated without opening the output.
 
-Build the circular preview with the included script. Use the [Lucas Valley repository](https://github.com/Bruiserhq/lvha-watershed) as the reference for the full neighborhood map, including downhill-draining rain, connected two-shade purple slope drainage, real-time sky and stars with a night light button, floating upper-screen gesture icons, and the optional **Escape the fire** evacuation mode. When a feature depends on missing local records, show the working terrain first and explain the gap.
+Build the circular preview with the included script. Use the [Lucas Valley repository](https://github.com/Bruiserhq/lvha-watershed) as the reference for the full neighborhood map, including downhill-draining rain, connected two-shade purple slope drainage, real-time sky and stars with a night light button, floating upper-screen gesture icons, and the optional **Evacuation** mode. When a feature depends on missing local records, show the working terrain first and explain the gap.
 
 ## Locate the center
 
@@ -43,7 +43,7 @@ The preview supports tapping to trace one downhill path and holding to paint rai
 2. Inventory local elevation, imagery, buildings, streets, storm infrastructure and gauges. Record each source, owner, date, terms, coverage and verification status in the manifest. Show gaps before drawing conclusions. Outside the US use local agencies and units.
 3. Extend computation uphill to ridges and downstream to receiving water. Expand again if a selected home's contributing area touches the calculation boundary. Keep the requested display radius. Compare surface paths with mapped drainage only where connections and directions are supported.
 4. Regenerate roofs in building order. Cite every card fact, distinguish reported observations from calculations and avoid applying street history to individual buildings. Check at least five addresses against imagery and compare known events. Explain discrepancies. Omit unsupported features and never transfer Marin thresholds or emergency links by default.
-5. **Optional Escape the fire mode:** If the user asks for an evacuation or wildfire simulator, read [evacuation rules](references/evac.md). Add `/evac/` in the same Cloudflare Worker's `./public` directory, mirror the watershed UI, link both modes with a top-left mode switcher that preserves camera pose, keep jam details on rollover or tap only, make fire drops instant with non-blocking forecast updates, and route emergency units to the active fire perimeter.
+5. **Optional Evacuation mode:** If the user asks for an evacuation or wildfire simulator, read [evacuation rules](references/evac.md). Add `/evac/` in the same Cloudflare Worker's `./public` directory, mirror the watershed UI, link both modes with a top-left typography-only `STORM | EVACUATION` switcher that preserves camera pose, keep jam details on rollover or tap only, make fire drops instant with non-blocking forecast updates, and route emergency units to the active fire perimeter.
 
 ## Verify and deliver
 

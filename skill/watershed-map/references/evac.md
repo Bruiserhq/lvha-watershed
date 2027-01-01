@@ -1,6 +1,6 @@
 # Optional evacuation and wildfire mode
 
-Add **Escape the fire** under `public/evac/` only when the user asks for an evacuation or wildfire view alongside their watershed map. Keep it clearly labeled as an unofficial planning illustration, never an official evacuation order or fire forecast.
+Add **Evacuation** under `public/evac/` only when the user asks for an evacuation or wildfire view alongside their watershed map. Keep it clearly labeled as an unofficial planning illustration, never an official evacuation order or fire forecast.
 
 Use the Lucas Valley reference implementation in `public/evac/` (`index.html`, `style.css`, `app.js`, `sim.js`, `fire.js`, `data/network.json`), `evac/build/fetch_osm.mjs`, and `evac/tests/sim.cjs`.
 
@@ -30,7 +30,7 @@ Use the Lucas Valley reference implementation in `public/evac/` (`index.html`, `
 ## Mirrored UI and rollover-only jam inspection
 
 - Match the watershed map's dark-glass surface, Georgia serif title, compact pill dock (`Play`, speed, reset, gate toggle, `Drop fire`, `Views`, `Controls`), right-hand camera rail (`compass`, `2D/3D`, `+`, `-`, plus night light button), ridgeline `Map limits` dialog (`"Assume this model is rough."`), and footer.
-- Add a top-left segmented pill (`Follow the water` / `Escape the fire`) under the place title on both maps, storing the camera pose briefly in `sessionStorage` so switching modes keeps the user's view. Hide the toggle on sub-areas that do not have an evacuation mode. Skip the second limits dialog on mode switch only after the user already dismissed limits in that tab.
+- Add a top-left typography-only segmented pill (`STORM | EVACUATION`, no icons) under the place title on both maps, storing the camera pose briefly in `sessionStorage` so switching modes keeps the user's view. Hide the toggle on sub-areas that do not have an evacuation mode. Skip the second limits dialog on mode switch only after the user already dismissed limits in that tab.
 - Show traffic backups on the pavement with glowing red and amber road ribbons and subtle ground rings. Never clutter the map with permanent floating `Jam` popups. Put cause, queued and stopped counts, average speed, queue length, longest wait, stoplight state, gate state, fire stats, and responder status inside a rollover tooltip on desktop and a tap card on phone, with click-to-zoom on jams.
 
 ## Hosting and verification

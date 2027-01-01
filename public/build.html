@@ -30,8 +30,8 @@ small{display:block;color:#b8cac5;margin-top:20px;border-top:1px solid #ffffff25
 <body>
 <main>
 <nav class="topNav" aria-label="Maps">
-<a href="/">← Follow the water</a>
-<a href="/evac/">Escape the fire ↗</a>
+<a href="/">← Storm</a>
+<a href="/evac/">Evacuation ↗</a>
 </nav>
 <h1>Make yours</h1>
 <p>Attach the skill ZIP to an AI coding assistant with Python and internet access. Then paste the prompt below to build a watershed map, and optionally add the matching evacuation and wildfire simulator.</p>
@@ -41,18 +41,18 @@ small{display:block;color:#b8cac5;margin-top:20px;border-top:1px solid #ffffff25
 </nav>
 <section>
 <h2>Prompt for your AI</h2>
-<p id="prompt" tabindex="0">Build an interactive 3D neighborhood map modeled on Lucas Valley. Ask me where to center it, how far out to go (suggest a one-mile radius), and whether I also want the Escape the fire evacuation and wildfire mode.
+<p id="prompt" tabindex="0">Build an interactive 3D neighborhood map modeled on Lucas Valley. Ask me where to center it, how far out to go (suggest a one-mile radius), and whether I also want the Evacuation mode (traffic and wildfire).
 
 Unzip the attached watershed-map skill and follow SKILL.md, including references/data.md, references/ui.md, and references/evac.md if I want evacuation mode. Use https://github.com/Bruiserhq/lvha-watershed as the reference. Start with a circular 3D terrain preview where I can tap to trace a drop and hold to make it rain, then watch wet paths drain downhill after I let go.
 
-For the full map, check local sources for creeks, storm drains, buildings, and roofs. Match the real-time sky and night light toggle, connected two-shade purple slope shading on home cards, and upper-screen gesture icons. If I ask for Escape the fire, add /evac/ in the same Cloudflare Worker with a Follow the water / Escape the fire switcher that keeps my camera view, OpenStreetMap roads and signals, any local gates or bottlenecks, a live evacuation time curve, rollover-only jam details, instant fire drop with background forecast, and responders staging along the fire perimeter.
+For the full map, check local sources for creeks, storm drains, buildings, and roofs. Match the real-time sky and night light toggle, connected two-shade purple slope shading on home cards, and upper-screen gesture icons. If I ask for Evacuation mode, add /evac/ in the same Cloudflare Worker with a typography-only Storm / Evacuation switcher that keeps my camera view, OpenStreetMap roads and signals, any local gates or bottlenecks, a live evacuation time curve, rollover-only jam details, instant fire drop with background forecast, and responders staging along the fire perimeter.
 
 Link every source, explain gaps, and leave out anything you can’t verify. Test on phone and desktop with zero browser errors. Show me a private preview and the files. Ask before publishing.</p>
 <button id="copy">Copy prompt</button>
 <span id="status" role="status"></span>
 </section>
 
-<small>The skill includes instructions for both Follow the water and Escape the fire, the circular terrain generator, and the viewer with downhill-draining rain. Local records vary across the US. Neither water paths nor evacuation and fire models can tell you whether a home is safe or when to leave.</small>
+<small>The skill includes instructions for both Storm and Evacuation modes, the circular terrain generator, and the viewer with downhill-draining rain. Local records vary across the US. Neither water paths nor evacuation and fire models can tell you whether a home is safe or when to leave.</small>
 </main>
 <script>
 const promptText=document.getElementById('prompt'),statusText=document.getElementById('status');
