@@ -52,11 +52,11 @@ Tap a hillside for one path. Hold to grow a rain cloud, or drag while holding to
 
 Compute real-time sun position, twilight palette, and bright star positions once at load (rounded to about 15 minutes) from the local latitude and longitude so the sky stays accurate without constant polling. When the sky is dim or dark, show a persistent map-light toggle button on the right camera rail so users can brighten the terrain on demand.
 
-## Mode switcher and Escape the fire UI
+## Mode switcher and Evacuation UI
 
-When both watershed and evacuation modes exist, add a compact segmented pill under the serif place title (`Follow the water` / `Escape the fire`). Preserve the camera pose across switches using `sessionStorage` so users land in the same spot, and hide the toggle on sub-areas without evacuation mode.
+When both Storm and Evacuation modes exist, add a compact typography-only segmented pill under the serif place title (`STORM | EVACUATION`, small tracked uppercase caps with no icons). Preserve the camera pose across switches using `sessionStorage` so users land in the same spot, and hide the toggle on sub-areas without evacuation mode.
 
-In **Escape the fire**, mirror the watershed map's dark-glass style, serif masthead, bottom pill dock (`Play`, speed, reset, gate toggle, `Drop fire`, `Views`, `Controls`), right camera rail (night light, compass, `2D/3D`, `+`, `-`), ridgeline limits dialog, and footer. Place the live evacuation time distribution curve in a collapsible card at top right (folding to one bar on phones). Highlight jams with glowing red and amber pavement ribbons and subtle ground rings, and save jam details, cause, counts, waits, signals, gate status, fire stats, and responder status for rollover on desktop or tap on phone. Never leave floating `Jam` popups over the valley. See [evacuation rules](evac.md).
+In **Evacuation**, mirror the watershed map's dark-glass style, serif masthead, bottom pill dock (`Play`, speed, reset, gate toggle, `Drop fire`, `Views`, `Controls`), right camera rail (night light, compass, `2D/3D`, `+`, `-`), ridgeline limits dialog, and footer. Place the live evacuation time distribution curve in a collapsible card at top right (folding to one bar on phones). Highlight jams with glowing red and amber pavement ribbons and subtle ground rings, and save jam details, cause, counts, waits, signals, gate status, fire stats, and responder status for rollover on desktop or tap on phone. Never leave floating `Jam` popups over the valley. See [evacuation rules](evac.md).
 
 ## Comments
 

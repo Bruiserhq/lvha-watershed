@@ -1,4 +1,4 @@
 interface:
   display_name: "Watershed Map"
   short_description: "3D drainage map with optional wildfire evacuation mode"
-  default_prompt: "Use $watershed-map to build a private 3D watershed map within one mile of my chosen center (and optionally add an Escape the fire evacuation mode). Verify the paths and list missing data."
+  default_prompt: "Use $watershed-map to build a private 3D watershed map within one mile of my chosen center (and optionally add an Evacuation mode). Verify the paths and list missing data."

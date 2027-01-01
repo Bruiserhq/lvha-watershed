@@ -13,8 +13,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:
 #mast strong{display:block;font:normal clamp(36px,4vw,66px)/1.04 Georgia,serif;letter-spacing:-.04em}
 #mast small{display:block;margin:10px 0 0 3px;letter-spacing:.19em;font-size:11px;text-transform:uppercase;color:#dbede7;font-weight:600}
 #modeSwitch{display:inline-flex;align-items:center;gap:3px;margin-top:10px;padding:4px;border-radius:999px;background:#132627e8;box-shadow:0 0 0 1px #e0f0db40,0 8px 20px #04151570;text-shadow:none}
-.modeOpt{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#dbede7;white-space:nowrap;transition:background .15s,color .15s}
-.modeOpt svg.i{width:14px;height:14px;stroke-width:2}
+.modeOpt{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:#dbede7;white-space:nowrap;transition:background .15s,color .15s}
 .modeOpt:hover{background:#35504f;color:var(--ink)}
 .modeOpt[aria-current=page]{background:#e9ecdc;color:#16302f}
 /* Search and map controls share a bottom edge. */
@@ -87,8 +86,7 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
  body:has(#backValley:not([hidden])) #infoPanel{--panel-top:100px}
  #mast{left:16px;top:18px}#mast strong{font-size:33px}#mast small{font-size:9px;margin:6px 0 0 1px}
  #modeSwitch{margin-top:6px;padding:3px;gap:2px}
- .modeOpt{height:28px;padding:0 9px;font-size:10px;letter-spacing:.03em;gap:4px}
- .modeOpt svg.i{width:12px;height:12px}
+ .modeOpt{height:27px;padding:0 11px;font-size:10px;letter-spacing:.08em}
  #left{left:12px;right:12px;margin-left:0;width:auto}
  #tl{padding:5px;gap:2px}#tl #s{margin-right:2px;padding-left:10px}#tl #s svg{width:17px}
  #tl #vb,#tl #ly{flex-direction:column;gap:2px;padding:0 10px;font-size:12px;height:50px;border-radius:22px;min-width:64px}
@@ -107,7 +105,7 @@ body.card #pathDesk,body.card #k,body:has(#tip:not([hidden])) #hint{display:none
 :is(#c,#infoPanel) summary{padding-block:10px}
 #c .intro{margin-top:12px}
 #pv button:focus-visible{outline-offset:-2px}
-@media(max-width:365px){#mast strong{font-size:27px}.modeOpt{padding:0 7px;font-size:9.5px}#tl #vb,#tl #ly{padding:0 5px;min-width:53px}#tl #s svg{display:none}}
+@media(max-width:365px){#mast strong{font-size:27px}.modeOpt{padding:0 9px;font-size:9.5px}#tl #vb,#tl #ly{padding:0 5px;min-width:53px}#tl #s svg{display:none}}
 #compare #endTrace{width:44px;padding:0;font-size:22px}
 #hint{max-width:calc(100vw - 44px);margin:0 auto 10px;text-wrap:balance}
 @media(max-width:500px){#compare{gap:2px}#compare button{padding:0 10px;font-size:13px}}

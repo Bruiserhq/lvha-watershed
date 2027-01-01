@@ -82,14 +82,14 @@ Link as deep as the source allows: the address record, the map at that spot, the
 
 ## Evacuation roads, signals and wildfire assumptions
 
-- For the optional **Escape the fire** mode (see [evacuation rules](evac.md)), derive drivable roads, lanes, speeds, traffic signals, highway exit sinks, and local emergency gates or bollards from OpenStreetMap aligned to the same metric grid as the terrain.
+- For the optional **Evacuation** mode (see [evacuation rules](evac.md)), derive drivable roads, lanes, speeds, traffic signals, highway exit sinks, and local emergency gates or bollards from OpenStreetMap aligned to the same metric grid as the terrain.
 - Match residential evacuation origins to mapped buildings or addresses inside the study area, and note the exact area covered.
 - State dry-brush wildfire assumptions explicitly (grid size, wind direction and speed range, uphill boost, road/home fuel breaks, and ember spotting) and disclose omissions: background highway traffic, outside neighborhoods, parked cars, crashes, fuel moisture maps, and firefighting drops.
 - Keep build scripts and test fixtures outside `public/` so only static runtime files are deployed.
 
 ## Single-Worker static hosting
 
-- Host both `/` (**Follow the water**) and `/evac/` (**Escape the fire**) from one Cloudflare Worker configured to serve `./public` (`wrangler.jsonc`).
+- Host both `/` (**Storm**) and `/evac/` (**Evacuation**) from one Cloudflare Worker configured to serve `./public` (`wrangler.jsonc`).
 - Evacuation simulation and wildfire spread run entirely in the visitor's browser, reusing the terrain, pitched roofs, aerial tiles, and sky module already hosted for the watershed map with zero extra server compute.
 
 ## Live readings

@@ -82,15 +82,13 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   box-shadow: 0 0 0 1px #e0f0db40, 0 8px 20px #04151570; text-shadow: none;
 }
 .modeOpt {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
-  border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: 0.06em;
+  display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 14px;
+  border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: 0.1em;
   text-transform: uppercase; text-decoration: none; color: #dbede7; white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
-.modeOpt svg.i { width: 14px; height: 14px; stroke-width: 2; }
 .modeOpt:hover { background: #35504f; color: var(--ink); }
 .modeOpt[aria-current="page"] { background: #e9ecdc; color: #16302f; }
-.modeOpt[aria-current="page"] .flameIcon { stroke: #b83c10; fill: #ff7a3b33; }
 
 /* Top-right metrics pill and info button */
 #tr {
@@ -442,8 +440,7 @@ input[type="range"] { width: 100%; accent-color: var(--ac); cursor: pointer; }
   #mast { left: 14px; top: 14px; }
   #mast strong { font-size: 26px; }
   #modeSwitch { margin-top: 8px; padding: 3px; gap: 2px; }
-  .modeOpt { height: 28px; padding: 0 9px; font-size: 10px; letter-spacing: 0.03em; gap: 4px; }
-  .modeOpt svg.i { width: 12px; height: 12px; }
+  .modeOpt { height: 27px; padding: 0 11px; font-size: 10px; letter-spacing: 0.08em; }
 
   #tr { top: 14px; right: 12px; gap: 6px; }
   #metrics { height: 40px; padding: 0 10px; gap: 10px; }
