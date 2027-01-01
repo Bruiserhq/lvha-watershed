@@ -10,6 +10,7 @@
   const bin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const phone = () => window.innerWidth <= 760;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const Hh = new Uint16Array(W * H);
   {
@@ -60,8 +61,8 @@
   const sc = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 3, 36000);
   const ct = new THREE.MapControls(cam, R.domElement);
-  ct.enableDamping = true; ct.dampingFactor = 0.1; ct.maxPolarAngle = Math.PI * 0.485;
-  ct.minDistance = 45; ct.maxDistance = 12000; ct.screenSpacePanning = false;
+  ct.enableDamping = !calm; ct.dampingFactor = 0.1; ct.maxPolarAngle = 2.25;
+  ct.minDistance = 70; ct.maxDistance = 18000; ct.screenSpacePanning = false;
 
   const hemiLight = new THREE.HemisphereLight(0xd9ecff, 0x3b453a, 0.58);
   const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.65);
@@ -329,6 +330,11 @@
     m.uniforms = { ...U, sat: { value: tex }, tf: { value: new THREE.Vector4(kx, ky, -C / 2 / PT - i, 1 - ky + C / 2 / PT + j) } };
     const o = new THREE.Mesh(g, m); o.renderOrder = 0.1; return o;
   }
+  function dropTile(k, t) {
+    if (t.o) { sc.remove(t.o); t.o.geometry.dispose(); t.o.material.dispose(); }
+    if (t.x) t.x.dispose();
+    tiles.delete(k);
+  }
   function sharp(now) {
     if (now - tq < 280 || !PH || U.md.value > 3) return;
     tq = now;
@@ -343,12 +349,16 @@
       }
     }
     L.sort((a, b) => a[0] - b[0]);
+    const want = new Set(L.slice(0, cap).map(q => q[1] + '_' + q[2]));
+    for (const [k, t] of tiles) {
+      if (!want.has(k) && tiles.size > cap && !t.busy) dropTile(k, t);
+    }
     for (const [, i, j] of L.slice(0, cap)) {
       const k = i + '_' + j;
       if (tb >= 4 || tiles.has(k)) continue;
       const t = { busy: 1 }; tiles.set(k, t); tb++;
       TL.load(`/photo/lv/${i - photoOffset}_${j - photoOffset}.webp`, tex => {
-        tb--; t.busy = 0; tex.anisotropy = 8; t.o = tileMesh(i, j, tex); sc.add(t.o);
+        tb--; t.busy = 0; tex.anisotropy = 8; t.x = tex; t.o = tileMesh(i, j, tex); sc.add(t.o);
       }, undefined, () => { tb--; t.busy = 0; });
     }
   }
@@ -573,6 +583,9 @@
   // Runtime state.
   let network = null, sim = null, fire = null;
   let running = false, speedMult = 15, lastFrame = 0, simAcc = 0, lastRoadTint = 0, lastFireTexVer = -1, lastHotspotCheck = 0;
+  let lastJamSimTime = -1, lastJamFireVer = -1, lastHotspotSimTime = -1, lastHotspotFireVer = -1;
+  let lastVehSimTime = -1, lastVehFireVer = -1, lastVehCamDist = -1, activeEmgCount = 0;
+  let interacting = false;
   let fireDropMode = false, distMode = 'exit', forecastData = null, prevForecastData = null, forecastTimer = null, forecastRunId = 0, fireBannerTimer = null;
   let roadMesh = null, jamMesh = null, connRibbon = null;
   let activeHotspots = [];
@@ -674,7 +687,10 @@
 
   // Camera transitions & presets.
   let fl = null;
-  function go(eye, tgt, ms = 1000) { fl = { a: cam.position.clone(), b: new THREE.Vector3(...eye), c: ct.target.clone(), d: new THREE.Vector3(...tgt), t: performance.now(), ms }; }
+  function go(eye, tgt, ms = 1000) {
+    const ey = Math.max(eye[1], gh(eye[0], eye[2]) + 30);
+    fl = { a: cam.position.clone(), b: new THREE.Vector3(eye[0], ey, eye[2]), c: ct.target.clone(), d: new THREE.Vector3(...tgt), t: performance.now(), ms: calm ? 1 : ms };
+  }
   function preset(name, instant = false) {
     if (!network) return;
     const p = network.meta.presets[name]; if (!p) return;
@@ -783,7 +799,8 @@
       const runner = window.EvacSim.createForecastRunner(network, cfg, snap, gh, 18000);
       const pump = () => {
         if (runId !== forecastRunId) return;
-        const done = runner.step(10);
+        if (interacting) { forecastTimer = setTimeout(pump, 60); return; }
+        const done = runner.step(phone() ? 5 : 10);
         if (done) {
           if (forecastData) prevForecastData = forecastData;
           forecastData = runner.getResult();
@@ -872,6 +889,8 @@
     syncPlayUI();
     simAcc = 0;
     activeHotspots = [];
+    lastJamSimTime = -1; lastJamFireVer = -1; lastHotspotSimTime = -1; lastHotspotFireVer = -1;
+    lastVehSimTime = -1; lastVehFireVer = -1; lastVehCamDist = -1; activeEmgCount = 0;
     updateHud(); updateOccMeta(); syncFireUI();
     scheduleForecast(true);
   }
@@ -1116,8 +1135,12 @@
     return null;
   }
 
+  let lastHoverTs = 0;
   R.domElement.addEventListener('pointermove', e => {
-    if (e.buttons || fireDropMode || pinnedInspect) return;
+    if (e.pointerType !== 'mouse' || e.buttons || fireDropMode || pinnedInspect) return;
+    const now = performance.now();
+    if (now - lastHoverTs < 40) return;
+    lastHoverTs = now;
     const hit = inspectAt(e.clientX, e.clientY);
     document.body.classList.toggle('hoverInspect', Boolean(hit));
     if (hit) { hoveredEntity = hit; showInspect(e.clientX, e.clientY, hit, false); }
@@ -1148,10 +1171,38 @@
     return pt.x >= b.x0 && pt.x < b.x0 + b.cols * b.cell && pt.z >= b.z0 && pt.z < b.z0 + b.rows * b.cell;
   }
 
-  let pDownXY = null;
-  R.domElement.addEventListener('pointerdown', e => { pDownXY = [e.clientX, e.clientY]; });
+  const activePointers = new Set();
+  let pDownXY = null, multiTouch = false;
+  R.domElement.addEventListener('wheel', () => { fl = null; }, { passive: true });
+  R.domElement.addEventListener('touchstart', () => { interacting = true; }, { passive: true });
+  for (const ev of ['touchend', 'touchcancel']) {
+    R.domElement.addEventListener(ev, e => { if (e.touches.length === 0) interacting = false; }, { passive: true });
+  }
+  R.domElement.addEventListener('pointerdown', e => {
+    fl = null;
+    pvo(false);
+    if (phone()) lmo(false);
+    activePointers.add(e.pointerId);
+    if (activePointers.size > 1 || !e.isPrimary) {
+      multiTouch = true;
+      pDownXY = null;
+      return;
+    }
+    pDownXY = [e.clientX, e.clientY];
+  });
+  function endPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 0) multiTouch = false;
+    pDownXY = null;
+  }
+  R.domElement.addEventListener('pointercancel', endPointer);
+  R.domElement.addEventListener('lostpointercapture', endPointer);
+  window.addEventListener('blur', () => { activePointers.clear(); multiTouch = false; pDownXY = null; interacting = false; });
   R.domElement.addEventListener('pointerup', e => {
-    if (!pDownXY) return;
+    activePointers.delete(e.pointerId);
+    const wasMulti = multiTouch || activePointers.size > 0;
+    if (activePointers.size === 0) multiTouch = false;
+    if (wasMulti || !pDownXY || e.button) { pDownXY = null; return; }
     const moved = Math.hypot(e.clientX - pDownXY[0], e.clientY - pDownXY[1]);
     pDownXY = null;
     const slop = e.pointerType === 'touch' ? 12 : 8;
@@ -1234,64 +1285,86 @@
       sh.preBulb.visible = st.preempted && flash;
     }
 
-    if (now - lastRoadTint > 380) {
+    const simT = sim.getSummary().simTime;
+    const fVer = fire ? fire.getVersion() : -1;
+    if ((simT !== lastJamSimTime || fVer !== lastJamFireVer) && (now - lastRoadTint > 380 || lastJamSimTime < 0)) {
       lastRoadTint = now;
+      lastJamSimTime = simT; lastJamFireVer = fVer;
       rebuildJamMesh(now);
     }
 
-    if (now - lastHotspotCheck > 700) {
+    if ((simT !== lastHotspotSimTime || fVer !== lastHotspotFireVer) && (now - lastHotspotCheck > 700 || lastHotspotSimTime < 0)) {
       lastHotspotCheck = now;
+      lastHotspotSimTime = simT; lastHotspotFireVer = fVer;
       activeHotspots = sim.getHotspots();
     }
 
-    sim.getVehicles(vehBuf);
-    emgScreenBuf = [];
-    let nSed = 0, nSuv = 0, nBrk = 0, nEmg = 0;
-    const camPos = cam.position;
-    for (let i = 0; i < vehBuf.length; i++) {
-      const v = vehBuf[i];
-      const y = gh(v.x, v.z) + 1.0;
-      const yf = gh(v.x + v.hx * 2.5, v.z + v.hz * 2.5), yb = gh(v.x - v.hx * 2.5, v.z - v.hz * 2.5);
-      const dist = Math.hypot(camPos.x - v.x, camPos.y - y, camPos.z - v.z);
-      const sScale = v.flash ? Math.max(1.25, Math.min(3.1, dist / 620)) : Math.max(1.0, Math.min(2.15, dist / 820));
-      dummy.position.set(v.x, y, v.z);
-      dummy.rotation.set(-Math.atan2(yf - yb, 5.0), Math.atan2(v.hx, v.hz), 0);
-      dummy.scale.setScalar(sScale); dummy.updateMatrix();
-      if (v.flash) {
-        if (nEmg < MAX_EMG) {
-          const g = emgPool[nEmg++]; g.visible = true;
-          g.position.copy(dummy.position); g.rotation.copy(dummy.rotation); g.scale.setScalar(sScale);
-          const u = g.userData, isFire = v.kind === 'fire';
-          u.isFireGroup.visible = isFire; u.shGroup.visible = !isFire;
-          if (isFire) {
-            u.fBarL.material.color.setHex(flash ? 0xff221c : 0x550808);
-            u.fBarR.material.color.setHex(flash ? 0x606060 : 0xffffff);
-            u.halo.material.map = flash ? redHaloTex : blueHaloTex;
-            u.halo.scale.setScalar(Math.max(14, Math.min(36, dist * 0.032)));
-          } else {
-            u.sBarL.material.color.setHex(flash ? 0xff221c : 0x440808);
-            u.sBarR.material.color.setHex(flash ? 0x0b2548 : 0x2692ff);
-            u.halo.material.map = flash ? redHaloTex : blueHaloTex;
-            u.halo.scale.setScalar(Math.max(12, Math.min(30, dist * 0.026)));
+    const camDist = cam.position.distanceTo(ct.target);
+    const needVehRebuild = simT !== lastVehSimTime || fVer !== lastVehFireVer || lastVehSimTime < 0 || Math.abs(camDist - lastVehCamDist) / Math.max(1, lastVehCamDist) > 0.08;
+    if (needVehRebuild) {
+      lastVehSimTime = simT; lastVehFireVer = fVer; lastVehCamDist = camDist;
+      sim.getVehicles(vehBuf);
+      emgScreenBuf = [];
+      let nSed = 0, nSuv = 0, nBrk = 0, nEmg = 0;
+      const camPos = cam.position;
+      for (let i = 0; i < vehBuf.length; i++) {
+        const v = vehBuf[i];
+        const y = gh(v.x, v.z) + 1.0;
+        const yf = gh(v.x + v.hx * 2.5, v.z + v.hz * 2.5), yb = gh(v.x - v.hx * 2.5, v.z - v.hz * 2.5);
+        const dist = Math.hypot(camPos.x - v.x, camPos.y - y, camPos.z - v.z);
+        const sScale = v.flash ? Math.max(1.25, Math.min(3.1, dist / 620)) : Math.max(1.0, Math.min(2.15, dist / 820));
+        dummy.position.set(v.x, y, v.z);
+        dummy.rotation.set(-Math.atan2(yf - yb, 5.0), Math.atan2(v.hx, v.hz), 0);
+        dummy.scale.setScalar(sScale); dummy.updateMatrix();
+        if (v.flash) {
+          if (nEmg < MAX_EMG) {
+            const g = emgPool[nEmg++]; g.visible = true;
+            g.position.copy(dummy.position); g.rotation.copy(dummy.rotation); g.scale.setScalar(sScale);
+            const u = g.userData, isFire = v.kind === 'fire';
+            u.isFireGroup.visible = isFire; u.shGroup.visible = !isFire;
+            if (isFire) {
+              u.fBarL.material.color.setHex(flash ? 0xff221c : 0x550808);
+              u.fBarR.material.color.setHex(flash ? 0x606060 : 0xffffff);
+              u.halo.material.map = flash ? redHaloTex : blueHaloTex;
+              u.halo.scale.setScalar(Math.max(14, Math.min(36, dist * 0.032)));
+            } else {
+              u.sBarL.material.color.setHex(flash ? 0xff221c : 0x440808);
+              u.sBarR.material.color.setHex(flash ? 0x0b2548 : 0x2692ff);
+              u.halo.material.map = flash ? redHaloTex : blueHaloTex;
+              u.halo.scale.setScalar(Math.max(12, Math.min(30, dist * 0.026)));
+            }
+            const sp = proj2D(v.x, y + 4, v.z);
+            if (sp.z < 1) emgScreenBuf.push({ sx: sp.x, sy: sp.y, v });
           }
-          const sp = proj2D(v.x, y + 4, v.z);
-          if (sp.z < 1) emgScreenBuf.push({ sx: sp.x, sy: sp.y, v });
+        } else if (v.kind === 'suv' && nSuv < MAX_CIV) {
+          suvBody.setMatrixAt(nSuv, dummy.matrix); suvTrim.setMatrixAt(nSuv, dummy.matrix);
+          suvBody.setColorAt(nSuv, CAR_COLORS[v.colorIdx % CAR_COLORS.length]); nSuv++;
+          if (v.braking && nBrk < MAX_CIV) brakeLights.setMatrixAt(nBrk++, dummy.matrix);
+        } else if (nSed < MAX_CIV) {
+          sedanBody.setMatrixAt(nSed, dummy.matrix); sedanTrim.setMatrixAt(nSed, dummy.matrix);
+          sedanBody.setColorAt(nSed, CAR_COLORS[v.colorIdx % CAR_COLORS.length]); nSed++;
+          if (v.braking && nBrk < MAX_CIV) brakeLights.setMatrixAt(nBrk++, dummy.matrix);
         }
-      } else if (v.kind === 'suv' && nSuv < MAX_CIV) {
-        suvBody.setMatrixAt(nSuv, dummy.matrix); suvTrim.setMatrixAt(nSuv, dummy.matrix);
-        suvBody.setColorAt(nSuv, CAR_COLORS[v.colorIdx % CAR_COLORS.length]); nSuv++;
-        if (v.braking && nBrk < MAX_CIV) brakeLights.setMatrixAt(nBrk++, dummy.matrix);
-      } else if (nSed < MAX_CIV) {
-        sedanBody.setMatrixAt(nSed, dummy.matrix); sedanTrim.setMatrixAt(nSed, dummy.matrix);
-        sedanBody.setColorAt(nSed, CAR_COLORS[v.colorIdx % CAR_COLORS.length]); nSed++;
-        if (v.braking && nBrk < MAX_CIV) brakeLights.setMatrixAt(nBrk++, dummy.matrix);
+      }
+      activeEmgCount = nEmg;
+      for (let i = nEmg; i < MAX_EMG; i++) emgPool[i].visible = false;
+      sedanBody.count = sedanTrim.count = nSed; suvBody.count = suvTrim.count = nSuv; brakeLights.count = nBrk;
+      for (const im of [sedanBody, sedanTrim, suvBody, suvTrim, brakeLights]) im.instanceMatrix.needsUpdate = true;
+      if (sedanBody.instanceColor) sedanBody.instanceColor.needsUpdate = true;
+      if (suvBody.instanceColor) suvBody.instanceColor.needsUpdate = true;
+    } else if (activeEmgCount > 0) {
+      for (let i = 0; i < activeEmgCount; i++) {
+        const u = emgPool[i].userData;
+        if (u.isFireGroup.visible) {
+          u.fBarL.material.color.setHex(flash ? 0xff221c : 0x550808);
+          u.fBarR.material.color.setHex(flash ? 0x606060 : 0xffffff);
+        } else {
+          u.sBarL.material.color.setHex(flash ? 0xff221c : 0x440808);
+          u.sBarR.material.color.setHex(flash ? 0x0b2548 : 0x2692ff);
+        }
+        u.halo.material.map = flash ? redHaloTex : blueHaloTex;
       }
     }
-    for (let i = nEmg; i < MAX_EMG; i++) emgPool[i].visible = false;
-    sedanBody.count = sedanTrim.count = nSed; suvBody.count = suvTrim.count = nSuv; brakeLights.count = nBrk;
-    for (const im of [sedanBody, sedanTrim, suvBody, suvTrim, brakeLights]) im.instanceMatrix.needsUpdate = true;
-    if (sedanBody.instanceColor) sedanBody.instanceColor.needsUpdate = true;
-    if (suvBody.instanceColor) suvBody.instanceColor.needsUpdate = true;
 
     if (network) {
       const [gx, gz] = network.meta.connectorCenter;
@@ -1330,10 +1403,12 @@
       if (now - lastDistRefresh > 500) { lastDistRefresh = now; renderDistCard(); }
     }
     ct.update();
+    const minY = gh(cam.position.x, cam.position.z) + 6;
+    if (cam.position.y < minY) cam.position.y = minY;
     skyGroup.position.copy(cam.position);
     starMat.uniforms.uTime.value = now / 1000;
     sharp(now); updateScene(now);
-    $('z2d').textContent = ct.getPolarAngle() > 0.18 ? '2D' : '3D';
+    $('z2d').textContent = ct.getPolarAngle() > 0.15 ? '2D' : '3D';
     $('n').firstChild.style.transform = `rotate(${ct.getAzimuthalAngle()}rad)`;
     R.render(sc, cam);
     requestAnimationFrame(loop);
@@ -1516,10 +1591,15 @@
     const l = cam.position.distanceTo(ct.target), t = ct.target;
     go([t.x + l * Math.sin(po) * Math.sin(az), t.y + l * Math.cos(po), t.z + l * Math.sin(po) * Math.cos(az)], t.toArray(), 600);
   };
+  const zoom = f => {
+    const v = cam.position.clone().sub(ct.target).multiplyScalar(f), l = v.length();
+    if (l < ct.minDistance || l > ct.maxDistance) return;
+    go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350);
+  };
   $('n').onclick = () => orb(0, ct.getPolarAngle());
-  $('z2d').onclick = () => orb(ct.getAzimuthalAngle(), ct.getPolarAngle() > 0.18 ? 0.04 : 0.92);
-  $('zIn').onclick = () => { const v = cam.position.clone().sub(ct.target).multiplyScalar(0.65); go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350); };
-  $('zOut').onclick = () => { const v = cam.position.clone().sub(ct.target).multiplyScalar(1.55); go(ct.target.clone().add(v).toArray(), ct.target.toArray(), 350); };
+  $('z2d').onclick = () => orb(ct.getAzimuthalAngle(), ct.getPolarAngle() > 0.15 ? 0.01 : 1.0);
+  $('zIn').onclick = () => zoom(0.6);
+  $('zOut').onclick = () => zoom(1.65);
 
   $('compareBtn').onclick = openCompare;
   $('pvCompareBtn').onclick = openCompare;
@@ -1545,7 +1625,8 @@
     else if (!$('pv').hidden) { pvo(false); $('vb').focus(); }
     else if (!$('lm').hidden) { lmo(false); $('ly').focus(); }
   });
-  ct.addEventListener('start', () => { fl = null; if (!pinnedInspect) hideInspect(); });
+  ct.addEventListener('start', () => { interacting = true; fl = null; if (!pinnedInspect) hideInspect(); });
+  ct.addEventListener('end', () => { interacting = false; });
   window.addEventListener('resize', () => {
     R.setSize(window.innerWidth, window.innerHeight);
     cam.aspect = window.innerWidth / window.innerHeight;
@@ -1598,6 +1679,9 @@
       fireActive: () => Boolean(fire && fire.isActive()),
       fireIgnitions: () => fire ? fire.getStats().ignitionPts : [],
       gh,
+      cam,
+      ct,
+      tiles,
       staged: () => sim ? sim.getStagedEmergency() : [],
       clearFire: () => $('clearFireBtn').click(),
       inspectAt: (sx, sy) => inspectAt(sx, sy),
