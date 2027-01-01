@@ -1355,10 +1355,22 @@ canvas.addEventListener('pointerleave',()=>{hv();ridge?.highlight(false)});
 // A quick drag still pans. A stationary press starts an airbrush stroke.
 // Allow a thumb to settle before handing a drag to the camera.
 const touchSlop=12,dragThreshold=e=>e.pointerType==='touch'?touchSlop:6;
+const touchOffset=(cx,cy)=>{
+ const b=R.domElement.getBoundingClientRect();
+ return[
+  Math.max(Math.min(cx,b.left+24),cx-56),
+  Math.min(Math.max(cy,b.bottom-72),cy+68)
+ ];
+};
+const cloudHit=(cx,cy,offset)=>{
+ if(!offset)return hit(cx,cy);
+ const[ox,oy]=touchOffset(cx,cy);
+ return hit(ox,oy)||hit(cx,cy);
+};
 function paintTo(now){
  const s=stroke;
  if(!s?.painting)return;
- const target=hit(s.x,s.y);
+ const target=cloudHit(s.x,s.y,s.offset);
  if(target){
   const strength=1-Math.exp(-Math.max(0,now-paintTime)/1450);
   const [x,z]=target,r=s.radius*(.23+.77*strength);
@@ -1378,10 +1390,10 @@ function finishStroke(){
 canvas.addEventListener('pointerdown',e=>{
  finishStroke();
  if(e.button||!e.isPrimary||dn?.[3]||dn?.[4]||dig||cmOn||cb||dn?.[2]||cmAt(e))return;
- const s=stroke={id:e.pointerId,x:e.clientX,y:e.clientY,painting:false};
+ const s=stroke={id:e.pointerId,x:e.clientX,y:e.clientY,painting:false,offset:phone()||e.pointerType==='touch'};
  s.timer=setTimeout(()=>{
   if(!dn||many||stroke!==s)return;
-  const h=hit(s.x,s.y);
+  const h=cloudHit(s.x,s.y,s.offset);
   if(!h)return;
   if(cur||!$('c').hidden)clear();
   userWater=true;wetSet(true);pour(...h,true);
@@ -2116,5 +2128,5 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),demoState:()=>rainDemo?{phase:rainDemo.phase,cue:demoCue.hidden?'':demoCue.className}:null,introFade:()=>introFade?{alpha:introFade.alpha,promptVisible:!ridgePrompt.hidden,promptDismissed:introFade.promptDismissed}:null,stations,startRainDemo,fade:()=>overlayFade.value};
+ glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),cloudPos:()=>cloud.visible?cloud.position.toArray():null,spray:()=>spray?{...spray}:null,demoState:()=>rainDemo?{phase:rainDemo.phase,cue:demoCue.hidden?'':demoCue.className}:null,introFade:()=>introFade?{alpha:introFade.alpha,promptVisible:!ridgePrompt.hidden,promptDismissed:introFade.promptDismissed}:null,stations,startRainDemo,fade:()=>overlayFade.value};
 }</script></body></html>

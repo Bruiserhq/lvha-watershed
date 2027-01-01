@@ -1125,21 +1125,46 @@
   });
   R.domElement.addEventListener('pointerleave', () => { if (!pinnedInspect) hideInspect(); });
 
+  function terrainHitAt(sx, sy) {
+    const rect = R.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((sx - rect.left) / rect.width) * 2 - 1,
+      -((sy - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, cam);
+    const hits = raycaster.intersectObject(terrainMesh, false);
+    return hits.length ? hits[0].point : null;
+  }
+  function mobileDropPoint(sx, sy) {
+    const rect = R.domElement.getBoundingClientRect();
+    return [
+      Math.max(Math.min(sx, rect.left + 24), sx - 52),
+      Math.min(Math.max(sy, rect.bottom - 72), sy + 56)
+    ];
+  }
+  function inFireBounds(pt) {
+    if (!pt || !fire || !fire.bounds) return Boolean(pt);
+    const b = fire.bounds;
+    return pt.x >= b.x0 && pt.x < b.x0 + b.cols * b.cell && pt.z >= b.z0 && pt.z < b.z0 + b.rows * b.cell;
+  }
+
   let pDownXY = null;
   R.domElement.addEventListener('pointerdown', e => { pDownXY = [e.clientX, e.clientY]; });
   R.domElement.addEventListener('pointerup', e => {
     if (!pDownXY) return;
     const moved = Math.hypot(e.clientX - pDownXY[0], e.clientY - pDownXY[1]);
     pDownXY = null;
-    if (moved > 8) return;
+    const slop = e.pointerType === 'touch' ? 12 : 8;
+    if (moved > slop) return;
     if (fireDropMode) {
-      const rect = R.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-      raycaster.setFromCamera(ndc, cam);
-      const hits = raycaster.intersectObject(terrainMesh, false);
-      if (hits.length) {
-        if (dropFireAt(hits[0].point.x, hits[0].point.z)) setFireDropMode(false);
+      let pt = null;
+      if (phone() || e.pointerType === 'touch') {
+        const [ox, oy] = mobileDropPoint(e.clientX, e.clientY);
+        const offPt = terrainHitAt(ox, oy);
+        if (inFireBounds(offPt)) pt = offPt;
       }
+      if (!pt) pt = terrainHitAt(e.clientX, e.clientY);
+      if (pt && dropFireAt(pt.x, pt.z)) setFireDropMode(false);
       return;
     }
     const hit = inspectAt(e.clientX, e.clientY);
@@ -1571,6 +1596,8 @@
       forecast: () => forecastData,
       dropFire: (x, z) => dropFireAt(x, z),
       fireActive: () => Boolean(fire && fire.isActive()),
+      fireIgnitions: () => fire ? fire.getStats().ignitionPts : [],
+      gh,
       staged: () => sim ? sim.getStagedEmergency() : [],
       clearFire: () => $('clearFireBtn').click(),
       inspectAt: (sx, sy) => inspectAt(sx, sy),
