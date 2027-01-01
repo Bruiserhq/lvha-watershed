@@ -1358,8 +1358,8 @@ const touchSlop=12,dragThreshold=e=>e.pointerType==='touch'?touchSlop:6;
 const touchOffset=(cx,cy)=>{
  const b=R.domElement.getBoundingClientRect();
  return[
-  Math.max(Math.min(cx,b.left+24),cx-56),
-  Math.min(Math.max(cy,b.bottom-72),cy+68)
+  Math.max(Math.min(cx,b.left+28),cx-46),
+  Math.max(Math.min(cy,b.top+96),cy-54)
  ];
 };
 const cloudHit=(cx,cy,offset)=>{

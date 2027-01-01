@@ -1138,8 +1138,8 @@
   function mobileDropPoint(sx, sy) {
     const rect = R.domElement.getBoundingClientRect();
     return [
-      Math.max(Math.min(sx, rect.left + 24), sx - 52),
-      Math.min(Math.max(sy, rect.bottom - 72), sy + 56)
+      Math.max(Math.min(sx, rect.left + 28), sx - 46),
+      Math.max(Math.min(sy, rect.top + 96), sy - 52)
     ];
   }
   function inFireBounds(pt) {

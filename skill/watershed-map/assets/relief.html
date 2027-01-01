@@ -145,8 +145,8 @@ function cancel(){clearInterval(timer);down=null}
 function cellAt(e,offset){
  let cx=e.clientX,cy=e.clientY;
  if(offset){
-  cx=Math.max(Math.min(cx,24),cx-52);
-  cy=Math.min(Math.max(cy,innerHeight-72),cy+56);
+  cx=Math.max(Math.min(cx,28),cx-46);
+  cy=Math.max(Math.min(cy,96),cy-52);
  }
  ray.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},camera);
  const hit=ray.intersectObject(ground)[0];
