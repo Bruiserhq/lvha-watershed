@@ -142,9 +142,15 @@ function pour(k,r){
 }
 let down,timer;
 function cancel(){clearInterval(timer);down=null}
-function cellAt(e){
- ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera);
- const hit=ray.intersectObject(ground)[0];if(!hit)return;
+function cellAt(e,offset){
+ let cx=e.clientX,cy=e.clientY;
+ if(offset){
+  cx=Math.max(Math.min(cx,28),cx-46);
+  cy=Math.max(Math.min(cy,96),cy-52);
+ }
+ ray.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},camera);
+ const hit=ray.intersectObject(ground)[0];
+ if(!hit)return offset?cellAt(e,false):undefined;
  const k=Math.round(mid+hit.point.z/spacing)*n+Math.round(mid+hit.point.x/spacing);
  return k;
 }
@@ -152,12 +158,17 @@ canvas.addEventListener('pointerdown',e=>{
  cancel();if(!e.isPrimary||e.button||e.shiftKey||e.ctrlKey||e.metaKey)return;
  const k=cellAt(e);if(k===undefined)return;
  stopDrain();
- down={k,x:e.clientX,y:e.clientY,r:0};
- timer=setInterval(()=>{down.r=Math.min(12,down.r+2);pour(down.k,down.r)},300);
+ down={k,x:e.clientX,y:e.clientY,r:0,offset:e.pointerType==='touch'||innerWidth<=760};
+ timer=setInterval(()=>{
+  const first=!down.r;
+  down.r=Math.min(12,down.r+2);
+  if(first&&down.offset)down.k=cellAt({clientX:down.x,clientY:down.y},true)??down.k;
+  pour(down.k,down.r);
+ },300);
 });
 canvas.addEventListener('pointermove',e=>{
  if(!down)return;
- if(down.r){e.stopImmediatePropagation();down.k=cellAt(e)??down.k}
+ if(down.r){e.stopImmediatePropagation();down.k=cellAt(e,down.offset)??down.k}
  else if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)cancel();
 },true);
 canvas.addEventListener('touchmove',e=>{if(down?.r){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false});
