@@ -77,26 +77,68 @@ function reset(){camera.position.set(.18,1.85,2.4).multiplyScalar(Math.max(1,1/c
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();reset()}
 control.addEventListener('change',render);window.onresize=resize;resize();$('reset').onclick=reset;
 $('lines').onclick=()=>{$('lines').setAttribute('aria-pressed',rivers.visible=!rivers.visible);render()};
-const ray=new THREE.Raycaster(),rain=new THREE.Group(),drops=new Map(),message=matchMedia('(pointer: coarse)').matches?'Tap for a drop. Hold for rain. Use two fingers to turn.':'Click for a drop. Hold for rain. Drag to pan. Shift + drag to turn.';
+const ray=new THREE.Raycaster(),rain=new THREE.Group(),drops=new Map(),dropTop=new Map(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,message=matchMedia('(pointer: coarse)').matches?'Tap for a drop. Hold for rain. Use two fingers to turn.':'Click for a drop. Hold for rain. Drag to pan. Shift + drag to turn.';
 scene.add(rain);$('status').textContent=message;
-function clear(){drops.clear();removeRain()}
-function removeRain(){while(rain.children.length){const o=rain.children[0];rain.remove(o);o.geometry.dispose();o.material.dispose()}}
+let rainMats=[],drainTimer=0,drainRaf=0;
+function stopDrain(){clearTimeout(drainTimer);cancelAnimationFrame(drainRaf);drainTimer=drainRaf=0}
+function clear(){stopDrain();drops.clear();dropTop.clear();removeRain()}
+function removeRain(){rainMats=[];while(rain.children.length){const o=rain.children[0];rain.remove(o);o.geometry.dispose();o.material.dispose()}}
 $('clear').onclick=()=>{clear();$('status').textContent=message;render()};
+function startDrain(isShower){
+ stopDrain();if(!rainMats.length)return;
+ const delay=calm?(isShower?1200:2200):(isShower?250:1400),dur=isShower?3600:2600;
+ drainTimer=setTimeout(()=>{
+  if(calm){clear();$('status').textContent=message;render();return}
+  const t0=performance.now();
+  const tick=now=>{
+   const u=Math.min(1,(now-t0)/dur)*1.12;
+   for(const m of rainMats)m.uniforms.uDrain.value=u;
+   render();
+   if(now-t0<dur)drainRaf=requestAnimationFrame(tick);
+   else{clear();$('status').textContent=message;render()}
+  };
+  drainRaf=requestAnimationFrame(tick);
+ },delay);
+}
 function pour(k,r){
- if(!r||r===2)clear();else removeRain();let total=0;
+ stopDrain();if(!r||r===2)clear();else removeRain();
  for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
   let a=k+j*n+i;
   const w=r?1-(i*i+j*j)/(r*r):1;
   if(!inside(a)||w<=0||Math.abs(a%n-k%n)!==Math.abs(i))continue;
-  total+=w;
-  while(inside(a)){drops.set(a,(drops.get(a)||0)+w);a=next[a]}
+  let step=0;
+  while(inside(a)){
+   drops.set(a,(drops.get(a)||0)+w);
+   const prev=dropTop.get(a);
+   if(prev===undefined||step<prev)dropTop.set(a,step);
+   a=next[a];step++;
+  }
  }
- total=0;for(const amount of drops.values())total=Math.max(total,amount);
- const segments=[[],[],[]];
- for(const [a,q] of drops)if(inside(next[a]))segments[q>total*.45?2:q>total*.1?1:0].push(...xyz(a,.006),...xyz(next[a],.006));
- segments.forEach((s,i)=>{if(!s.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(s,3));rain.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:[0x3dc6ff,0xaffaff,0xffffff][i]})))});
+ let total=0,maxStep=1;
+ for(const amount of drops.values())total=Math.max(total,amount);
+ for(const s of dropTop.values())if(s>maxStep)maxStep=s;
+ const segs=[[],[],[]],ords=[[],[],[]];
+ for(const [a,q] of drops)if(inside(next[a])){
+  const b=next[a],bi=q>total*.45?2:q>total*.1?1:0;
+  segs[bi].push(...xyz(a,.006),...xyz(b,.006));
+  ords[bi].push((dropTop.get(a)||0)/maxStep,Math.max((dropTop.get(a)||0)/maxStep,(dropTop.get(b)||0)/maxStep));
+ }
+ const palette=[0x3dc6ff,0xaffaff,0xffffff];
+ segs.forEach((s,i)=>{
+  if(!s.length)return;
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(s,3));
+  g.setAttribute('aOrder',new THREE.Float32BufferAttribute(ords[i],1));
+  const m=new THREE.ShaderMaterial({
+   transparent:true,depthWrite:false,
+   uniforms:{uColor:{value:new THREE.Color(palette[i])},uDrain:{value:0}},
+   vertexShader:'attribute float aOrder;varying float vOrder;void main(){vOrder=aOrder;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform vec3 uColor;uniform float uDrain;varying float vOrder;void main(){float a=smoothstep(uDrain-.04,uDrain+.08,vOrder);if(a<.01)discard;gl_FragColor=vec4(uColor,a);}'
+  });
+  rainMats.push(m);rain.add(new THREE.LineSegments(g,m));
+ });
  const pin=new THREE.Mesh(new THREE.SphereGeometry(.014,12,8),new THREE.MeshBasicMaterial({color:0xffc878}));pin.position.set(...xyz(k,.01));rain.add(pin);
- $('status').textContent=Math.round(h[k])+' m elevation · '+(r?'Brighter paths collect more rain.':'Path ends at the map edge.');render();
+ $('status').textContent=Math.round(h[k])+' m elevation · '+(r?'Brighter paths collect more rain. Release to watch it drain.':'Path ends at the map edge.');render();
 }
 let down,timer;
 function cancel(){clearInterval(timer);down=null}
@@ -109,6 +151,7 @@ function cellAt(e){
 canvas.addEventListener('pointerdown',e=>{
  cancel();if(!e.isPrimary||e.button||e.shiftKey||e.ctrlKey||e.metaKey)return;
  const k=cellAt(e);if(k===undefined)return;
+ stopDrain();
  down={k,x:e.clientX,y:e.clientY,r:0};
  timer=setInterval(()=>{down.r=Math.min(12,down.r+2);pour(down.k,down.r)},300);
 });
@@ -119,6 +162,6 @@ canvas.addEventListener('pointermove',e=>{
 },true);
 canvas.addEventListener('touchmove',e=>{if(down?.r){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false});
 canvas.addEventListener('contextmenu',e=>{if(down)e.preventDefault()});
-canvas.addEventListener('pointerup',()=>{if(down&&!down.r)pour(down.k,0);cancel()});
+canvas.addEventListener('pointerup',()=>{if(down){const wasRain=down.r>0;if(!wasRain)pour(down.k,0);startDrain(wasRain)}cancel()});
 canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('lostpointercapture',cancel);window.addEventListener('blur',cancel);
 </script></html>

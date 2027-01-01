@@ -132,6 +132,39 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
   <span class="gItem tTilt"><svg viewBox="0 0 48 48"><path class="arc" d="M9 31c3.5-8 26.5-8 30 0M36 26l3 5-5 1.5"/><g class="pair"><circle class="dot" cx="18" cy="23" r="4.1"/><circle class="dot" cx="30" cy="23" r="4.1"/></g></svg><span>2 fingers</span><small>tilt</small></span>
  </div>
 </div>
+<div id="demoCue" aria-hidden="true" hidden>
+ <svg class="cueSvg cueDesk" viewBox="0 0 80 86">
+  <rect class="shell" x="26" y="34" width="30" height="44" rx="15"/>
+  <path class="lbtn" d="M27.3 51.2V49A13.7 13.7 0 0 1 40.2 35.3V51.2Z"/>
+  <path d="M26 52h30M41 34v18"/>
+  <rect class="wheel" x="39.2" y="39" width="3.6" height="8" rx="1.8"/>
+  <circle class="ring r1" cx="34" cy="43" r="7"/>
+  <circle class="ring r2" cx="34" cy="43" r="7"/>
+  <circle class="halo" cx="34" cy="43" r="9"/>
+  <circle class="holdArc" cx="34" cy="43" r="13.5" stroke-dasharray="85" stroke-dashoffset="85" transform="rotate(-90 34 43)"/>
+  <g transform="translate(33 41) rotate(-20)">
+   <g class="finger">
+    <path class="fingerBody" d="M -3.2 -14 L -3.2 -3 C -3.2 0.8 3.2 0.8 3.2 -3 L 3.2 -14 C 3.2 -10.2 7.6 -10.2 7.6 -13.5 C 7.6 -10.5 12 -10.5 12 -14 C 12 -11.2 15.8 -11.2 15.8 -15.5 C 15.8 -20.5 12.8 -24 7.5 -24 L -3.5 -24 C -7.2 -24 -9.8 -21.5 -10.8 -17.5 L -11.8 -13.5 C -12.4 -11 -9.5 -9.4 -7.5 -11.2 L -3.2 -14 Z"/>
+    <path class="fingerCrease" d="M 3.2 -14 V -16.8 M 7.6 -13.6 V -16.2 M 12 -14.1 V -16.2"/>
+   </g>
+  </g>
+ </svg>
+ <svg class="cueSvg cueTouch" viewBox="0 0 68 72">
+  <circle class="tapDot" cx="34" cy="48" r="4.5"/>
+  <circle class="ring r1" cx="34" cy="48" r="7"/>
+  <circle class="ring r2" cx="34" cy="48" r="7"/>
+  <circle class="halo" cx="34" cy="48" r="9"/>
+  <circle class="holdArc" cx="34" cy="48" r="14" stroke-dasharray="88" stroke-dashoffset="88" transform="rotate(-90 34 48)"/>
+  <g transform="translate(33 46) rotate(-18)">
+   <g class="finger">
+    <path class="fingerBody" d="M -3.2 -14 L -3.2 -3 C -3.2 0.8 3.2 0.8 3.2 -3 L 3.2 -14 C 3.2 -10.2 7.6 -10.2 7.6 -13.5 C 7.6 -10.5 12 -10.5 12 -14 C 12 -11.2 15.8 -11.2 15.8 -15.5 C 15.8 -20.5 12.8 -24 7.5 -24 L -3.5 -24 C -7.2 -24 -9.8 -21.5 -10.8 -17.5 L -11.8 -13.5 C -12.4 -11 -9.5 -9.4 -7.5 -11.2 L -3.2 -14 Z"/>
+    <path class="fingerCrease" d="M 3.2 -14 V -16.8 M 7.6 -13.6 V -16.2 M 12 -14.1 V -16.2"/>
+   </g>
+  </g>
+ </svg>
+ <span class="cueLabel"></span>
+</div>
+<button id="ridgePrompt" class="w" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg><span></span></button>
 <section id="pathDesk" aria-label="Follow the water">
  <span id="hint" aria-live="polite"></span>
  <div id="compare" class="w" hidden>
@@ -143,7 +176,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <div id="left"><div id="tl" class="w" role="group" aria-label="Map controls"><button id="ab" aria-controls="infoPanel" class="w" aria-label="About this map" title="About this map" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button><div id="s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="l" aria-label="Search an address" placeholder="Search an address" autocomplete="off" spellcheck="false"><button id="x" aria-label="Clear search" hidden>×</button></div></div>
 <ul id="l" class="w" role="listbox" hidden></ul><section id="c" class="w" aria-live="polite" hidden></section></div>
 <div id="tr"><button id="ly" aria-expanded="false" aria-controls="lm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>Layers</button></div>
-<section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><button id="allData" class="sw" role="switch" aria-checked="false"><span>Show all data</span><b></b></button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
+<section id="lm" class="w" aria-label="Layers" hidden><h2>Layers</h2><button id="lx" aria-label="Close layers">×</button><button id="allData" class="sw" role="switch" aria-checked="true"><span>Show all data</span><b></b></button><div id="fs"></div><h3>Map style</h3><div id="ms" role="group" aria-label="Map style"></div><h3>Home colors</h3><div id="fh"></div><details><summary>Line colors</summary><div class="ky"><div><i style="background:#1a8cff"></i>Creek or small channel</div><div><i style="background:#52bde8"></i>Hillside channel</div><div><i style="background:#ffdb33"></i><span id="dk1">Ditch, neighbor reported</span></div><div><i style="background:#8b959e"></i>Storm pipe</div><div><i style="background:#fff;height:10px;width:10px;border-radius:50%;margin:0 5px"></i>Pipe inlet to keep clear</div></div></details></section>
 <div id="tip" class="w" role="status" hidden></div><div id="hv" class="w" hidden></div>
 <section id="cb" class="w" aria-label="Comment" hidden></section>
 <div id="k" class="w"><div id="kh" hidden></div><div id="ks" hidden><i style="background:linear-gradient(90deg,#5b9a5b,#e6c84b,#e8842c,#c62828);width:40px;height:6px"></i>Gentle to steep ground</div><div id="kp" hidden><i style="background:#8b3ff0"></i>Hillside draining here (brighter on steep slopes)</div></div>
@@ -168,7 +201,7 @@ dl{margin:0 0 12px;border-top:1px solid var(--ln)}dl div{display:flex;justify-co
 <script>document.write('<script src="'+(/[?&]area=orris/.test(location.search)?'orris.js':'data.js')+'"><\/script>')</script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>if(!window.MAP.area)document.write('<script src="headwaters.js"><\/script>')</script>
 <script src="orris-zones.js"></script>
-<script src="ridge.js?v=beacons"></script>
+<script src="ridge.js?v=anchor"></script>
 <script src="runoff.js"></script>
 <script src="sky.js"></script>
 <script>{
@@ -462,7 +495,7 @@ const FL=[
  ['Exposed if drains fail','#ffb23e',a=>a.x10>=5&&a.x10<20,'5 to under 20 acres'],
  ['Past mud or flooding','#ca9aff',a=>!!past(a),'Past street damage'],
  ['Near a ditch or channel','#54ffde',a=>!a.up&&a.r<=250,'Near a ditch or channel']
-],act=FL.map(()=>false);
+],act=FL.map(()=>true);
 function keyHomes(){
  $('kh').hidden=!showB||!act.some(Boolean);
  $('kh').innerHTML=FL.map(([,color,,label],i)=>act[i]?`<span><i style="background:${color}"></i>${label}</span>`:'').join('');
@@ -578,6 +611,7 @@ function chip(group,title,color,checked,change,optional=true){
  }
  b.onclick=()=>{set(!checked);refreshData(group==='fh')};
  if(optional)dataLayers.push({set,get on(){return checked}});
+ b.set=set;
  $(group).append(b);return b;
 }
 function refreshData(repaint=true){
@@ -590,12 +624,12 @@ function toggleData(on){
  refreshData();
 }
 $('allData').onclick=()=>toggleData($('allData').getAttribute('aria-checked')!=='true');
-drains.visible=false;
-chip('fs','Storm drains and ditches','#8b959e',false,v=>{drains.visible=v;mk.visible=v||!!dig});
-chip('fs','Stations and sensors','#19b39b',false,v=>stg.visible=v);
+drains.visible=true;
+chip('fs','Storm drains and ditches','#8b959e',true,v=>{drains.visible=v;mk.visible=v||!!dig});
+const stations=chip('fs','Stations and sensors','#19b39b',true,v=>stg.visible=v);
 const buildings=chip('fs','3D buildings and home colors','#7f93ad',true,v=>{showB=v;bVis()},false);
 chip('fs','Hill shading','#5f7d6a',true,v=>{U.sh.value=v?1:0},false);
-FL.forEach(([title,color],i)=>chip('fh',title,color,false,v=>{
+FL.forEach(([title,color],i)=>chip('fh',title,color,true,v=>{
  act[i]=v;
  if(v&&!showB)buildings.click();
 }));
@@ -634,7 +668,7 @@ const pick=(a,jump)=>{if(phone()){document.body.classList.remove('finding');upda
  try{history.replaceState(null,'','#'+a.slug)}catch(e){}if(jump!==false)home(a)};
 const home=a=>{let g=[0,0];const r=60;g=[ht(a.x+r,a.z)-ht(a.x-r,a.z),ht(a.x,a.z+r)-ht(a.x,a.z-r)];let m=Math.hypot(...g);if(m<1)g=[0,-1],m=1;const u=[g[0]/m,g[1]/m],y=ht(a.x,a.z);go([a.x-u[0]*400,y+290,a.z-u[1]*400],[a.x+u[0]*70,y+12,a.z+u[1]*70])};
 // stations and sensors
-const stg=new THREE.Group();sc.add(stg);stg.visible=false;let wx={};
+const stg=new THREE.Group();sc.add(stg);stg.visible=true;let wx={};
 const badge=(t,v,c,f)=>{f=f||.5;const k=document.createElement('canvas'),g=k.getContext('2d'),F='500 34px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';g.font=F;const s=v?t+'  '+v:t,w=Math.ceil(g.measureText(s).width)+76;k.width=w;k.height=86;g.font=F;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.roundRect(3,5,w-6,58,29);g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(2,2,w-4,58,29);g.fill();g.beginPath();g.moveTo(w*f-12,58);g.lineTo(w*f+12,58);g.lineTo(w*f,84);g.fill();g.fillStyle=c;g.beginPath();g.arc(32,31,13,0,7);g.fill();g.fillStyle='#202124';g.fillText(s,56,43);const o=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),sizeAttenuation:false,depthTest:false,transparent:true}));o.material.map.minFilter=THREE.LinearFilter;o.userData={a:w/86,px:31,f};o.center.set(f,0);return o};
 const SK={hill:'#c5221f',wx:'#00796b',creek:'#1a73e8'};
 const drawSt=()=>{while(stg.children.length){const o=stg.children[0];o.material.map.dispose();o.material.dispose();stg.remove(o)}for(const s of M_ST){const l=wx[s.id],o=badge(s.s,l&&l.v,SK[s.k],s.f);o.position.set(s.x,gh(s.x,s.z)+(s.up||6),s.z);o.renderOrder=6;o.userData.s=s;stg.add(o)}};
@@ -645,7 +679,7 @@ const M_ST=[
 {id:'LO',k:'hill',s:'Lower nest',t:'Lower slope sensors (BALT2)',x:483,z:-853,sub:1,p:'ppVWCds'},
 {id:'NBRC1',k:'wx',s:'Big Rock',t:'Big Rock fire weather station',x:633,z:-778,f:.05,d:'Published coordinates are rounded and do not match its listed 1,500 ft elevation, so its true spot is likely higher on the ridge.'},
 {id:'WU852',k:'wx',s:'LV-WeatherDog',t:'LV-WeatherDog home station (KCASANRA852)',x:286,z:160,d:'Its published position is rounded, so the marker can be a couple hundred feet off.'},
-{id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972},
+{id:'PG123',k:'wx',s:'Ridge top',t:'Big Rock Ridge top, PG&E station PG123',x:-2439,z:-2972,f:.05},
 {id:'PG493',k:'wx',s:'South ridge',t:'Ridge south of the valley, PG&E station PG493',x:-3523,z:179},
 {id:'PG995',k:'wx',s:'PG995',t:'PG&E station PG995',x:-4810,z:844},{id:'PG020',k:'wx',s:'Upper valley',t:'Upper Lucas Valley, PG&E station PG020',x:-5985,z:-1220},
 {id:'PG087',k:'wx',s:'PG087',t:'PG&E station PG087, Novato side',x:-2726,z:-6494},{id:'398PG',k:'wx',s:'398PG',t:'PG&E station 398PG, Novato side',x:3060,z:-4946},
@@ -827,7 +861,7 @@ const wetSet=o=>{
 $('an').setAttribute('aria-checked',anim);$('an').onclick=()=>{anim=!anim;AN.value=anim?1:0;$('an').setAttribute('aria-checked',anim);if(dots)dots.visible=anim&&(view3=='neon'||view3=='mesh');try{localStorage.setItem('anim',anim?'1':'0')}catch(e){}};
 const dg=new THREE.Group();sc.add(dg);
 const field=rainField(W3,H3,M.x0,M.z0);
-let terrainOnly=false,blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false,releaseTime=0,maxDrain=0,spotDrain=0;
+let terrainOnly=false,blocked=false,flow=null,stroke=null,paintTime=0,lastBuild=0,dirty=false,releaseTime=0,maxDrain=0,spotDrain=0,rainDemo=null;
 const canvas=R.domElement,compare=$('compare');
 function downstream(k){
  const cols=blocked?W:W3,rows=blocked?H:H3,i=Math.floor(k/cols),j=k%cols;
@@ -921,7 +955,7 @@ function drawRunoff(){
   sel[k]=Math.round(255*(1-Math.exp(-depth))*(.55+.45*Math.pow(down,.7)));
  }
  st.needsUpdate=true;dirty=false;lastBuild=performance.now();
- $('hint').textContent=!count?'Try a point farther uphill.':terrainOnly?'Terrain only · Drains aren’t modeled here.':spray?'Wider streams carry more runoff.':'Hold the hillside to build a rain cloud.';
+ if(!rainDemo)$('hint').textContent=!count?'Try a point farther uphill.':terrainOnly?'Terrain only · Drains aren’t modeled here.':spray?'Wider streams carry more runoff.':'Hold the hillside to build a rain cloud.';
 }
 // Fine rain falls over the brush only. Ground wetness and streams drain downhill after release.
 const mist=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({
@@ -1159,7 +1193,7 @@ function clearDrops(){
  }
  cloud.visible=mist.visible=false;spray=null;dirty=false;blocked=false;terrainOnly=false;
  U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;releaseTime=0;maxDrain=0;spotDrain=0;
- compare.hidden=true;$('hint').textContent='';
+ compare.hidden=true;if(!rainDemo)$('hint').textContent='';
 }
 
 const lmo=o=>{$('lm').hidden=!o;$('ly').setAttribute('aria-expanded',o)},pvo=o=>{$('pv').hidden=!o;$('vb').setAttribute('aria-expanded',o)};VW.forEach(([v,t])=>{const b=document.createElement('button');b.className=v;b.innerHTML='<i></i>'+t;b.onclick=()=>look(v);$('ms').append(b)});
@@ -1234,7 +1268,7 @@ views.forEach(([name,action],i)=>{
 });
 
 // ditch marking: both copies share one list on the public worker
-let dig=null,mine=[],keys={};try{keys=JSON.parse(localStorage.getItem('marks'))||{}}catch(e){}let OWN='';try{const m=/^#own=([0-9a-f]{64})$/.exec(location.hash);if(m){localStorage.setItem('own',m[1]);history.replaceState(null,'',location.pathname)}OWN=localStorage.getItem('own')||''}catch(e){}const ADM=!!OWN;const mk=new THREE.Group(),lots=new THREE.Group();sc.add(mk,lots);mk.visible=false;
+let dig=null,mine=[],keys={};try{keys=JSON.parse(localStorage.getItem('marks'))||{}}catch(e){}let OWN='';try{const m=/^#own=([0-9a-f]{64})$/.exec(location.hash);if(m){localStorage.setItem('own',m[1]);history.replaceState(null,'',location.pathname)}OWN=localStorage.getItem('own')||''}catch(e){}const ADM=!!OWN;const mk=new THREE.Group(),lots=new THREE.Group();sc.add(mk,lots);mk.visible=true;
 const drawM=()=>{while(mk.children.length){const o=mk.children[0];o.geometry.dispose();mk.remove(o)}const R=mine.map(d=>rib(d.p,1.3,[1,.86,.2],3));if(dig&&dig.length>2)R.push(rib(dig,1.6,[.3,1,.4],3.4));if(R.length){const m=ribs(R);m.renderOrder=4;mk.add(m)}if(dig&&dig.length){const v=[];for(let i=0;i<dig.length;i+=2)v.push(dig[i],ht(dig[i],dig[i+1])+5,dig[i+1]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const p=new THREE.Points(g,new THREE.PointsMaterial({size:9*Math.min(devicePixelRatio,2),sizeAttenuation:false,color:0x4dff66}));p.renderOrder=5;mk.add(p)}};
 const send=async(m,b)=>{const r=await fetch('api/ditches',{method:m,headers:{'content-type':'application/json',...(OWN?{'x-admin':OWN}:{})},body:JSON.stringify(b)});if(!r.ok)throw Error(r.status);const j=await r.json();mine=j.list;if(j.key){keys[j.id]=j.key;try{localStorage.setItem('marks',JSON.stringify(keys))}catch(e){}}};
 const digCard=(msg)=>{const v=$('dn')?$('dn').value:'';card(`<h1>Mark a ditch</h1><p>Tap along the ditch from its top to where it empties. Zoom in close first. ${M.area?'':'Thin lines are property lines.'}</p><input id="dn" aria-label="Name or note" placeholder="Name or note, optional" maxlength="120"><div class="bt"><button id="du" ${dig.length?'':'disabled'}>Undo tap</button><button id="ds" class="go" ${dig.length>2?'':'disabled'}>Save ditch</button></div>${msg?`<p role="status">${esc(msg)}</p>`:''}${mine.map(d=>`<div class="dl"><span>${esc(d.name||'Ditch')}</span>${ADM||keys[d.id]?`<button data-i="${esc(d.id)}">Delete</button>`:''}</div>`).join('')}<p class="f">Saved ditches show in yellow. Anyone with the map link can see them and their notes. Address results do not change until the drainage is recalculated.</p>`);$('dn').value=v;
@@ -1245,7 +1279,7 @@ const digOn=async()=>{if(cmOn)cmMode(false);wetSet(false);dig=[];mk.visible=true
 $('dt').onclick=()=>dig?digOff():digOn();fetch('api/ditches').then(r=>r.ok?r.json():null).then(j=>{if(j){mine=j;$('dt').hidden=false;drawM()}}).catch(()=>{});
 // comments: pinned to a point on the ground and shared by everyone with the link (src/comments.mjs)
 const KN={note:'A comment on this spot',closer:'The ditch or channel is closer than shown',farther:'The ditch or channel is farther than shown',missing:'A ditch, pipe or wall is missing',threat:'There is another threat here',high:'The rating looks too high',low:'The rating looks too low'},BARE=['closer','farther','high','low'];
-let cmt=[],cmOn=false,cb=null,cmk={};try{cmk=JSON.parse(localStorage.getItem('comments'))||{}}catch(e){}const cg=new THREE.Group();sc.add(cg);cg.visible=false;
+let cmt=[],cmOn=false,cb=null,cmk={};try{cmk=JSON.parse(localStorage.getItem('comments'))||{}}catch(e){}const cg=new THREE.Group();sc.add(cg);cg.visible=true;
 const dot=c=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.beginPath();g.moveTo(32,60);g.lineTo(23,44);g.lineTo(41,44);g.fillStyle=c;g.fill();g.beginPath();g.arc(32,27,20,0,7);g.fill();g.lineWidth=3;g.strokeStyle='#0b1216';g.stroke();g.fillStyle='#0b1216';for(const x of[23,32,41]){g.beginPath();g.arc(x,27,3,0,7);g.fill()}const t=new THREE.CanvasTexture(k);t.minFilter=THREE.LinearFilter;return t},DT=[dot('#fff'),dot('#ffc75a')];
 const drawC=()=>{
  const count=cmt.filter(c=>inC(c.x,c.z,0)).length;
@@ -1268,7 +1302,7 @@ const cmNew=(x,z,a)=>{ringAt(x,z);say('');cbOpen(x,z,`<h1>${a?esc(a.t):'Add a co
 const cmShow=c=>{const L=cmt.filter(q=>inC(q.x,q.z,0)),i=L.findIndex(q=>q.id==c.id);ringAt(c.x,c.z);cbOpen(c.x,c.z,`<h1>${esc(c.home||KN[c.kind]||KN.note)}</h1><p class="f">${esc(c.name||'A neighbor')} · ${new Date(c.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</p>${c.home||c.kind!='note'?`<p style="margin:10px 0 0;font-weight:600">${c.home?KN[c.kind]||'':''}</p>`:''}<p class="tx" style="margin-top:8px">${esc(c.text)}</p><p class="f">${where(c.x,c.z)}</p>${ADM&&c.state=='held'?`<p class="f">Waiting for review: ${esc(c.why)}</p>`:''}<div class="nv"><button data-n="-1" aria-label="Previous comment">‹</button><span>${i+1} of ${L.length}</span><button data-n="1" aria-label="Next comment">›</button>${ADM&&c.state=='held'?'<button id="cok">Approve</button>':''}${ADM||cmk[c.id]?'<button id="cdl">Delete</button>':''}</div>`);
  $('cb').querySelectorAll('[data-n]').forEach(b=>{b.disabled=L.length<2;b.onclick=()=>{const q=L[(i+ +b.dataset.n+L.length)%L.length];cmShow(q);const o=cam.position.clone().sub(ct.target);go([q.x+o.x,ht(q.x,q.z)+o.y,q.z+o.z],[q.x,ht(q.x,q.z),q.z],700)}});
  const act2=async(b,m)=>{b.disabled=true;try{await cmSend(m,{id:c.id,key:cmk[c.id]});const q=cmt.find(q=>q.id==c.id);q?cmShow(q):cbShut()}catch(e){b.disabled=false;b.textContent='Try again'}};if($('cok'))$('cok').onclick=e=>act2(e.target,'PATCH');if($('cdl'))$('cdl').onclick=e=>act2(e.target,'DELETE')};
-const comments=chip('fs','Comments','#ffffff',false,on=>{
+const comments=chip('fs','Comments','#ffffff',true,on=>{
  cg.visible=on;
  if(!on){if(cmOn)cmMode(false);else cbShut()}
 });
@@ -1350,7 +1384,7 @@ canvas.addEventListener('pointerdown',e=>{
   const h=hit(s.x,s.y);
   if(!h)return;
   if(cur||!$('c').hidden)clear();
-  wetSet(true);pour(...h,true);
+  userWater=true;wetSet(true);pour(...h,true);
   if(!canvas.hasPointerCapture(s.id))canvas.setPointerCapture(s.id);
  },270);
 });
@@ -1385,7 +1419,7 @@ R.domElement.addEventListener('pointerup',e=>{
   return;
  }
  if(dn[4]){dn=null;toggleRadio();return}
- const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();wetSet(true);pour(...h)}});
+ const h=hit(e.clientX,e.clientY);const co=cmAt(e);if(co){if(cmOn)say('');cmShow(co.o.userData.c);return}if(cmOn){if(h)cmNew(...h);else say('That spot is outside the mapped area');return}if(cb)cbShut();const sp=dn[2]||stAt(e);if(sp){wetSet(false);stCard(sp.o.userData.s);return}if(!h)return;if(dig){dig.push(+h[0].toFixed(1),+h[1].toFixed(1));drawM();digCard();return}let b=null,m=16;for(const a of A){const d=Math.hypot(a.x-h[0],a.z-h[1]);if(d<m){m=d;b=a}}if(b)pick(b);else{if(cur||!$('c').hidden)clear();userWater=true;wetSet(true);pour(...h)}});
 const view=()=>{const w=innerWidth,h=innerHeight,o=!$('c').hidden;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,!phone()&&o?-190:0,phone()&&o?h*.2:0,w,h);cam.updateProjectionMatrix()};addEventListener('resize',()=>{
  view();
  if(overviewActive&&!fl?.intro){
@@ -1420,14 +1454,14 @@ function showLimits(){
  $('nt').showModal();$('nt').scrollTop=0;
 }
 $('limits').onclick=showLimits;
-$('nt').addEventListener('close',()=>{$('ok').textContent='Back to map';try{sessionStorage.setItem('lvhaSeenLimits','1')}catch(e){}});
+$('nt').addEventListener('close',()=>{$('ok').textContent='Back to map';if(!fl?.intro)document.body.classList.add('showHints');try{sessionStorage.setItem('lvhaSeenLimits','1')}catch(e){}});
 $('closeLimits').onclick=$('ok').onclick=()=>$('nt').close();
 $('nt').onclick=e=>{
  if(e.target!==$('nt'))return;
  const r=$('nt').getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('nt').close();
 };
-$('kh').hidden=true;
+refreshData();
 $('vb').lastChild.textContent='Explore';
 document.body.append($('ab'),$('pv'));
 $('tl').append($('vb'),$('ly'));
@@ -1625,7 +1659,7 @@ function nudge(step){
    hint(tap?'Pinch':'Mouse wheel','Zoom');
   }
   if(step===2)hint('Hold and drag','to paint a shower.');
-  if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to explore layers.':'See stations, ditches and home colors.');
+  if(step===4)hint(phone()?'＋':'Layers',phone()?'Open the menu to change layers or map style.':'Hide overlays or change map style.');
   if(step===8)hint('Shift + drag','to rotate and tilt.');
   coach.hidden=false;
   if(step)remember(step);
@@ -1639,62 +1673,201 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!coach.hidden){hideCoach();e.stopPropagation()}
 },true);
-let layersSeen=false;
-function acknowledgeLayers(){
- layersSeen=true;
- document.body.classList.remove('inviteLayers');
- remember(4);
-}
 for(const button of [$('ly'),fan.querySelector('[data-action=ly]')]){
- button.addEventListener('pointerenter',acknowledgeLayers);
- button.addEventListener('focus',acknowledgeLayers);
- button.addEventListener('click',acknowledgeLayers);
+ button.addEventListener('click',()=>{if(introFade){introFade.keepSensors=true;setSensorAlpha(1)}remember(4)});
 }
-// Only preview overlays on the overview. Address links go straight to the home.
-let previewStart=null;
-function fadeLayers(alpha){
- overlayFade.value=alpha;
- $('kh').style.opacity=alpha;
- for(const group of [stg,drains,mk,cg])for(const item of group.children){
-  const m=item.material;
-  if(m.uniforms?.opacity)m.uniforms.opacity.value=alpha;
-  else m.opacity=alpha;
+const ridgePrompt=$('ridgePrompt'),ridgePromptText=ridgePrompt.querySelector('span');
+let introFade=null,introFadeDone=false,pendingIntroFinish=false,userWater=false,ridgeHover=false;
+function setSensorAlpha(a){for(const o of stg.children)o.material.opacity=a}
+function placeRidgePrompt(){
+ if(ridgePrompt.hidden||!ridge)return;
+ const p=ridge.anchor();
+ if(!p){ridgePrompt.style.visibility='hidden';return}
+ ridgePrompt.style.visibility='';
+ if(phone()){
+  const sx=Math.max(122,Math.min(innerWidth-122,p.x));
+  const pg=stg.children.find(o=>o.visible&&o.userData.s.id==='PG123')?.userData.bounds;
+  const top=pg?Math.max(191,pg[3]+10):Math.max(154,p.y+28);
+  ridgePrompt.style.left=sx.toFixed(1)+'px';ridgePrompt.style.top=top.toFixed(1)+'px';
+ }else{
+  const sx=Math.max(16,Math.min(innerWidth-260,p.x+18));
+  const sy=Math.max(106,Math.min(innerHeight-120,p.y));
+  ridgePrompt.style.left=sx.toFixed(1)+'px';ridgePrompt.style.top=sy.toFixed(1)+'px';
  }
 }
-function finishPreview(keep=false){
- if(previewStart===null||$('nt').open)return;
- previewStart=null;
- document.body.classList.remove('previewing');
- document.body.classList.add('showHints');
- if(!layersSeen&&!calm&&anim)document.body.classList.add('inviteLayers');
- fadeLayers(1);
- if(!keep)toggleData(false);
+function startIntroFade(){
+ if(introFade||introFadeDone)return;
+ introFade={t0:performance.now(),last:performance.now(),alpha:1,promptDismissed:false,keepSensors:false};
+ if(ridge){
+  ridgePromptText.textContent=(touchInput.matches||phone())?'Tap towers for weather radio':'Click towers for weather radio';
+  ridgePrompt.hidden=false;ridgePrompt.classList.add('in');ridgePrompt.style.opacity='1';ridgePrompt.style.pointerEvents='';
+  placeRidgePrompt();
+ }
 }
-function previewLayers(now){
- if(previewStart===null||$('nt').open)return;
- if(previewStart<0)previewStart=now;
- const elapsed=now-previewStart;
- if(calm||!anim){if(elapsed>=4500)finishPreview();return}
- if(elapsed>=6150){finishPreview();return}
- if(elapsed<3500)return;
- if(elapsed<4500){fadeLayers(1-THREE.MathUtils.smoothstep(elapsed,3500,4500));return}
- if(elapsed<4800){fadeLayers(0);return}
- if(!layersSeen)document.body.classList.add('inviteLayers');
- if(elapsed<5350){const u=(elapsed-4800)/550;fadeLayers(Math.pow(Math.sin(Math.PI*u),1.3));return}
- if(elapsed<5550){fadeLayers(0);return}
- const u=(elapsed-5550)/600;fadeLayers(Math.pow(Math.sin(Math.PI*u),1.3)*.85);
+function finishIntroFade(keepSensors=false){
+ if(!introFade)return;
+ introFadeDone=true;
+ const keep=keepSensors||introFade.keepSensors;
+ introFade=null;
+ ridgePrompt.hidden=true;ridgePrompt.classList.remove('in');ridgePrompt.style.opacity='';ridgePrompt.style.pointerEvents='';
+ setSensorAlpha(1);
+ if(!keep){stations.set(false);refreshData(false)}
 }
-// Opening Layers takes ownership of the displayed switches. Other actions
-// start from the normal map immediately, before picking features or drawing.
+function stepIntroFade(now){
+ if(!introFade)return;
+ const dt=now-(introFade.last||now);introFade.last=now;
+ if(!introFade.promptDismissed&&!ridgePrompt.hidden)placeRidgePrompt();
+ if($('nt').open||ridgeHover){introFade.t0+=dt;return}
+ const elapsed=now-introFade.t0;
+ if(calm||!anim){if(elapsed>=3400)finishIntroFade(false);return}
+ if(elapsed<3400){introFade.alpha=1;return}
+ if(elapsed>=4600){finishIntroFade(false);return}
+ const alpha=1-THREE.MathUtils.smoothstep(elapsed,3400,4600);
+ introFade.alpha=alpha;
+ if(!introFade.keepSensors)setSensorAlpha(alpha);
+ if(!introFade.promptDismissed&&!ridgePrompt.hidden){
+  ridgePrompt.style.opacity=alpha.toFixed(3);
+  ridgePrompt.style.pointerEvents='none';
+ }
+}
+ridgePrompt.onclick=e=>{e.stopPropagation();if(introFade)introFade.promptDismissed=true;ridgePrompt.hidden=true;ridgePrompt.classList.remove('in');ridgeHover=false;ridge?.highlight(false);toggleRadio()};
+ridgePrompt.onpointerenter=()=>{ridgeHover=true;ridge?.highlight(true)};
+ridgePrompt.onpointerleave=()=>{ridgeHover=false;ridge?.highlight(false)};
+ridgePrompt.onfocus=()=>{ridgeHover=true;ridge?.highlight(true)};
+ridgePrompt.onblur=()=>{ridgeHover=false;ridge?.highlight(false)};
+let pendingRainDemo=false;
+const demoCue=$('demoCue'),demoLabel=demoCue.querySelector('.cueLabel'),demoV=new THREE.Vector3();
+function hideDemoCue(){demoCue.hidden=true;demoCue.className='';demoLabel.textContent=''}
+function placeDemoCue(wx,wz){
+ if(demoCue.hidden)return;
+ demoV.set(wx,ht(wx,wz),wz).project(cam);
+ if(demoV.z<-1||demoV.z>1){demoCue.style.visibility='hidden';return}
+ demoCue.style.visibility='';
+ const sx=Math.max(54,Math.min(innerWidth-54,(demoV.x+1)*innerWidth/2));
+ let sy=Math.max(96,Math.min(innerHeight-96,(1-demoV.y)*innerHeight/2));
+ if(phone()&&stg.visible){
+  for(const o of stg.children){
+   const b=o.userData.bounds;
+   if(!o.visible||!b)continue;
+   if(sx+42>b[0]&&sx-42<b[2]&&sy+46>b[1]&&sy-44<b[3])sy=Math.max(156,b[1]-50);
+  }
+ }
+ demoCue.style.left=sx.toFixed(1)+'px';demoCue.style.top=sy.toFixed(1)+'px';
+}
+function showDemoCue(mode,wx,wz){
+ const tap=touchInput.matches||phone();
+ demoLabel.textContent=mode==='click'?(tap?'Tap':'Click'):(tap?'Hold':'Click & hold');
+ demoCue.hidden=false;demoCue.className='';void demoCue.offsetWidth;demoCue.className=mode;
+ placeDemoCue(wx,wz);
+}
+function stopRainDemo(clearWater=false){
+ if(!rainDemo)return;
+ rainDemo=null;
+ hideDemoCue();
+ document.body.classList.remove('demoClick','demoHold');
+ $('hint').textContent='';
+ if(clearWater)wetSet(false);
+}
+function startRainDemo(force=false){
+ if(rainDemo||!anim||(!force&&(calm||fromModeSwitch||location.hash||$('nt').open||$('reqDlg').open||!$('c').hidden||panelOpen()||wet||stroke?.painting||dig||cmOn||cb)))return;
+ rainDemo={phase:'wait',t0:performance.now(),last:performance.now(),stepStart:0,lastDab:0,pt:null,towerTriggered:false};
+}
+function stepRainDemo(now){
+ if(!rainDemo)return;
+ const frameDt=now-(rainDemo.last||now);rainDemo.last=now;
+ if($('nt').open||$('reqDlg').open){rainDemo.t0+=frameDt;rainDemo.stepStart+=frameDt;return}
+ const dropPt=M.area?[2755,1897]:[320,-640];
+ const [x0,z0,x1,z1,baseR]=M.area?[2690,1875,2815,1925,75]:[50,-680,560,-560,225];
+ const tap=touchInput.matches||phone();
+ if(rainDemo.phase==='wait'){
+  if(now-rainDemo.t0<300)return;
+  rainDemo.phase='cueDrop';rainDemo.stepStart=now;rainDemo.pt=dropPt;
+  document.body.classList.add('demoClick');
+  $('hint').textContent=tap?'Tap a hillside to trace a raindrop':'Click a hillside to trace a raindrop';
+  showDemoCue('click',dropPt[0],dropPt[1]);
+  return;
+ }
+ if(rainDemo.phase==='cueDrop'){
+  placeDemoCue(dropPt[0],dropPt[1]);
+  if(now-rainDemo.stepStart<1150)return;
+  rainDemo.phase='drop';rainDemo.stepStart=now;
+  if(!userWater){
+   clearDrops();wet=true;blocked=false;terrainOnly=false;
+   paintTime=now;releaseTime=0;
+   U.raining.value=0;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
+   field.point(dropPt[0],dropPt[1]);
+   compare.hidden=true;
+   drawRunoff();
+  }
+  demoCue.classList.add('fade');
+  return;
+ }
+ if(rainDemo.phase==='drop'){
+  if(!demoCue.hidden){
+   if(now-rainDemo.stepStart>=350)hideDemoCue();
+   else placeDemoCue(dropPt[0],dropPt[1]);
+  }
+  if(now-rainDemo.stepStart<2200)return;
+  if(!userWater){clearDrops();wet=false}
+  rainDemo.phase='cueHold';rainDemo.stepStart=now;rainDemo.pt=[x0,z0];
+  document.body.classList.remove('demoClick');
+  document.body.classList.add('demoHold');
+  $('hint').textContent=tap?'Hold and drag to make it rain':'Click and hold to make it rain';
+  showDemoCue('hold',x0,z0);
+  return;
+ }
+ if(rainDemo.phase==='cueHold'){
+  placeDemoCue(x0,z0);
+  if(now-rainDemo.stepStart<1350)return;
+  rainDemo.phase='shower';rainDemo.stepStart=now;rainDemo.lastDab=0;
+  if(!userWater){
+   clearDrops();wet=true;blocked=false;terrainOnly=false;
+   paintTime=now;releaseTime=0;
+   U.raining.value=1;U.rainDrain.value=0;waterMaterial.uniforms.tail.value=-1e5;
+   compare.hidden=true;
+  }
+ }
+ if(rainDemo.phase==='shower'){
+  const dt=now-rainDemo.stepStart;
+  if(!demoCue.hidden){
+   if(dt>=950)hideDemoCue();
+   else{
+    placeDemoCue(x0,z0);
+    if(dt>=600)demoCue.classList.add('fade');
+   }
+  }
+  if(dt>=950&&!rainDemo.towerTriggered){
+   rainDemo.towerTriggered=true;
+   if(!introFade&&!introFadeDone)startIntroFade();
+  }
+  if(dt>=3400){
+   if(!userWater){if(dirty)drawRunoff();releaseTime=now}
+   rainDemo.phase='draining';
+   hideDemoCue();
+   document.body.classList.remove('demoClick','demoHold');
+   $('hint').textContent='';
+   if(userWater)stopRainDemo(false);
+   return;
+  }
+  if(!userWater&&(!rainDemo.lastDab||now-rainDemo.lastDab>=75)){
+   rainDemo.lastDab=now;
+   const u=Math.min(1,dt/3400);
+   const x=x0+(x1-x0)*u,z=z0+(z1-z0)*u;
+   const strength=1-Math.exp(-dt/1100);
+   const r=baseR*(.32+.68*strength);
+   dab(x,z,r,.24*(.65+3*strength),now,strength);
+   compare.hidden=true;
+  }
+  return;
+ }
+ if(rainDemo.phase==='draining'&&(userWater||!wet||!flow))stopRainDemo(false);
+}
 document.addEventListener('pointerdown',e=>{
- if(previewStart===null)return;
- const marker=e.target===canvas&&(cmAt(e)||stAt(e));
- finishPreview($('ly').contains(e.target)||!!marker);
+ if($('nt').open)return;
+ if(introFade&&e.target===canvas&&stAt(e))introFade.keepSensors=true;
 },true);
-$('ly').addEventListener('click',()=>finishPreview(true),true);
-document.addEventListener('keydown',e=>{if(e.key!=='Tab')finishPreview(e.target===$('ly'))},true);
-canvas.addEventListener('wheel',()=>{finishPreview();hideCoach()},{passive:true});
-const route=()=>{finishPreview();
+canvas.addEventListener('wheel',()=>hideCoach(),{passive:true});
+const route=()=>{
  if(west&&location.hash==='#big-rock-ridge'){
   resetView();
   const y=ht(-2381,-2956),scale=Math.max(1,innerHeight/innerWidth);
@@ -1703,7 +1876,7 @@ const route=()=>{finishPreview();
   return true;
  }
  if(west&&location.hash==='#big-rock'){resetView();headwaters();return true}
- const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',route);
+ const a=A.find(a=>a.slug==location.hash.slice(1));if(a)pick(a);return a};addEventListener('hashchange',()=>{if(location.hash){stopRainDemo(false);if(introFade)finishIntroFade(false)}route()});
 let fromModeSwitch=false,seenLimits=false;
 try{
  seenLimits=sessionStorage.getItem('lvhaSeenLimits')==='1';
@@ -1720,8 +1893,8 @@ try{
  }
 }catch(e){}
 if(!fromModeSwitch&&!route()){
- toggleData(true);previewStart=-1;
- document.body.classList.add('previewing');
+ pendingIntroFinish=true;
+ pendingRainDemo=anim&&!calm;
  all(1,true);
  ct.target.copy(fl.d);
  cam.position.copy(fl.b);
@@ -1730,8 +1903,12 @@ if(!fromModeSwitch&&!route()){
   fl.ms=west?2800:1850;
   fl.t=null;
  }else fl=null;
+}else{
+ stations.set(false);
+ refreshData(false);
 }
 if(!(fromModeSwitch&&seenLimits))showLimits();
+if(!$('nt').open&&!fl?.intro)document.body.classList.add('showHints');
 // User-initiated direct listening only. The volunteer relay can lag or go offline.
 const radioPanel=$('birdRadio'),radioState=$('radioState'),birds=[];
 let player=null,radioTimeout;
@@ -1899,7 +2076,14 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   cam.position.copy(eye);ct.target.copy(target);
   if(u===1)fl=null;
  }else if(fl){const k=ease(Math.max(0,Math.min(1,(now-fl.t)/fl.ms)));cam.position.lerpVectors(fl.a,fl.b,k);ct.target.lerpVectors(fl.c,fl.d,k);if(k>=1)fl=null}
- ct.update();previewLayers(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=(view3==='table'&&!inC(cam.position.x,cam.position.z,0))?-95:gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;skyGroup.position.copy(cam.position);starMat.uniforms.uTime.value=T.value;starMat.uniforms.uAnim.value=AN.value;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
+ ct.update();
+ if(pendingIntroFinish&&!fl&&!$('nt').open){
+  pendingIntroFinish=false;
+  document.body.classList.add('showHints');
+  if(pendingRainDemo){pendingRainDemo=false;startRainDemo()}
+  else if(!introFade&&!introFadeDone)startIntroFade();
+ }
+ stepIntroFade(now);stepRainDemo(now);paintFrame(now);sharp(now);cbPlace();if(ring.visible)ring.scale.setScalar(cam.position.distanceTo(ring.position)*.0135);const g=(view3==='table'&&!inC(cam.position.x,cam.position.z,0))?-95:gh(cam.position.x,cam.position.z)+6;if(cam.position.y<g)cam.position.y=g;skyGroup.position.copy(cam.position);starMat.uniforms.uTime.value=T.value;starMat.uniforms.uAnim.value=AN.value;$('d').textContent=ct.getPolarAngle()>.15?'2D':'3D';$('n').firstChild.style.transform=`rotate(${ct.getAzimuthalAngle()}rad)`;
  const dist=cam.position.distanceTo(ct.target);near.visible=dist<1300;far.visible=dist>=1300;
  inletDots.material.size=5+6*(1-THREE.MathUtils.smoothstep(dist,350,2400));
  // Only the full landscape styles draw the terrain around the relief model.
@@ -1914,19 +2098,23 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;const loop=now=>{requestAnimat
   if(lab)s.visible=true;else if(!s.visible)continue;
   V3.copy(s.position).project(cam);
   if(V3.z>1||V3.z< -1){s.userData.bounds=null;continue}
-  const H=s.userData.px,Wd=H*s.userData.a,x=(V3.x+1)/2*w-Wd*s.center.x,top=(1-V3.y)/2*hh-H;
-  let y=top;
-  if(s.parent===stg&&s.userData.s.id==='PG123'&&showB&&dist>1300)y-=32;
+  const H=s.userData.px,Wd=H*s.userData.a,ax=(V3.x+1)/2*w,ay=(1-V3.y)/2*hh,top=ay-H;
+  let cx=s.userData.f??s.center.x,y=top;
+  if(s.parent===stg&&s.userData.s.id==='PG123'&&showB&&dist>1300){
+   cx=-24/Wd;
+   y=Math.max(top,phone()?150:144);
+  }
+  const x=ax-Wd*cx;
   const overlaps=b=>x<b[2]+6&&x+Wd>b[0]-6&&y<b[3]+2&&y+H>b[1]-2;
   if(lab&&bx.some(overlaps)){s.visible=false;continue}
   if(s.parent===stg){
    // Stack crowded badges and use their displayed positions for taps.
    while(stationBoxes.some(overlaps))y-=H+3;
-   s.center.y=(top-y)/H;
+   s.center.set(cx,(y-top)/H);
    s.userData.bounds=[x,y,x+Wd,y+H,V3.z];
    stationBoxes.push(s.userData.bounds);
   }
   bx.push([x,y,x+Wd,y+H]);
  }
- glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),fade:()=>overlayFade.value};
+ glintTank?.(now);ridge?.update(showB,now,anim&&!calm);glide(now);R.render(sc,cam)};const V3=new THREE.Vector3();requestAnimationFrame(loop);$('load').remove();roofs().catch(()=>{});window.__map={pour,dots,AN,geo,cite,cmNew,cmShow,cmMode,cmt:()=>cmt,ring,tiles,stDraw,hist,pullH,stAt,look,go,gh,digOn,stg,stCard,M_ST,drains,act,FL,past,A,find,pick,upslope,cam,ct,all,sky:()=>skyNow,setSky:d=>applySky(d instanceof Date?d:new Date(d)),setLight:on=>{mapLight=!!on;syncTerrainLight()},rainState:()=>({wet,rainDrain:U.rainDrain.value,tail:waterMaterial.uniforms.tail.value,maxDrain,spotDrain,cells:field.cells.size,hasFlow:!!flow,blocked}),demoState:()=>rainDemo?{phase:rainDemo.phase,cue:demoCue.hidden?'':demoCue.className}:null,introFade:()=>introFade?{alpha:introFade.alpha,promptVisible:!ridgePrompt.hidden,promptDismissed:introFade.promptDismissed}:null,stations,startRainDemo,fade:()=>overlayFade.value};
 }</script></body></html>

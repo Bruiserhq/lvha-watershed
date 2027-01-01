@@ -8,8 +8,8 @@ root = Path(__file__).resolve().parents[1]
 target = root / "public/watershed-map.zip"
 files = (
     "SKILL.md", "agents/openai.yaml", "assets/relief.html",
-    "references/data.md", "references/ui.md", "scripts/build_radius.py",
-    "scripts/requirements.txt", "scripts/test_radius.py",
+    "references/data.md", "references/evac.md", "references/ui.md",
+    "scripts/build_radius.py", "scripts/requirements.txt", "scripts/test_radius.py",
 )
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true")

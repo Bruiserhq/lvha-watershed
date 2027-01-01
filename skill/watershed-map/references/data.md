@@ -21,7 +21,7 @@ Look for these first. Endpoints move, so confirm each one responds before relyin
 | Streams | USGS 3D Hydrography Program or NHD | |
 | Building outlines | County building footprints first, then OpenStreetMap or FEMA USA Structures for gaps | Never rely on OpenStreetMap alone. Overlay every source on the lidar surface and shift any that sit off the roofs. |
 | Roof shapes and heights | Lidar surface model minus bare ground, from the county or the USGS point cloud | Gives real ridges, flat roofs and courtyards. Use plain boxes where trees hide the roof, and say so. |
-| Streets, creek names | OpenStreetMap | Credit required. |
+| Streets, signals, creek names | OpenStreetMap | Credit required (ODbL). Send explicit `User-Agent` and `Accept: application/json` headers to Overpass API. |
 | Flood zones | FEMA National Flood Hazard Layer | A rating, not a forecast. Link to the address search on msc.fema.gov. |
 | Alerts and forecast | National Weather Service API | |
 | Creek and rain gauges | USGS Water Data, NOAA | Note how far the nearest one is. |
@@ -55,10 +55,10 @@ Respect sign-ins and limits. Do not work around a login. Use a plain client name
 
 | Missing | The map does this |
 |---|---|
-| Storm pipes | Leaves the layer out and says "Storm pipe records were unavailable for this map" in Layers and About. Still shows the "if drains fail" result, which doesn't need them. |
+| Storm pipes | Leaves the layer out and says "Storm pipe records were unavailable for this map" in Layers and About. Still shows the "if drains fail" result, which does not need them. |
 | Ditches | Traces candidates from 1 m terrain only if they are clear. Labels them unconfirmed. Otherwise relies on people adding them. |
 | 1 m terrain | Uses the coarser grid, widens the "near a channel" distance, and says how coarse it is on the card. |
-| A nearby gauge | Says there isn't one. Does not stand in a distant one without its distance. |
+| A nearby gauge | Says there is not one. Does not stand in a distant one without its distance. |
 | Past damage | Says no records were found. That is not the same as no damage. |
 
 ## Every fact has one of four labels
@@ -75,10 +75,22 @@ Link as deep as the source allows: the address record, the map at that spot, the
 - Use one flat, metric grid (the local UTM zone). Reproject everything to it once.
 - Fill pits before tracing flow, or water stops in every backyard.
 - **Drains working:** lower the terrain along ditches and pipes so flow follows them.
-- **Drains fail:** leave them all out, and spread flow across downhill neighbors. A single path makes the house next door look dry when it isn't.
-- Score a home by the acres of steep hillside whose water can reach its walls or yard, not by distance to a line.
+- **Drains fail:** leave them all out, and spread flow across downhill neighbors. A single path makes the house next door look dry when it is not.
+- Score a home by the acres of steep hillside whose water can reach its walls or yard, not by distance to a line. Shade connected upstream cells in two purple bands (bright purple for steep slopes, lighter purple for gentler connecting paths).
 - The reference cutoffs are 20 acres for most exposed and 5 for exposed. They were set for one valley and no engineer has reviewed them. Recheck them against past damage in each new place, and publish the cutoffs used.
 - A house on a bluff can be close to a creek and not exposed. Compare heights as well as distance.
+
+## Evacuation roads, signals and wildfire assumptions
+
+- For the optional **Escape the fire** mode (see [evacuation rules](evac.md)), derive drivable roads, lanes, speeds, traffic signals, highway exit sinks, and local emergency gates or bollards from OpenStreetMap aligned to the same metric grid as the terrain.
+- Match residential evacuation origins to mapped buildings or addresses inside the study area, and note the exact area covered.
+- State dry-brush wildfire assumptions explicitly (grid size, wind direction and speed range, uphill boost, road/home fuel breaks, and ember spotting) and disclose omissions: background highway traffic, outside neighborhoods, parked cars, crashes, fuel moisture maps, and firefighting drops.
+- Keep build scripts and test fixtures outside `public/` so only static runtime files are deployed.
+
+## Single-Worker static hosting
+
+- Host both `/` (**Follow the water**) and `/evac/` (**Escape the fire**) from one Cloudflare Worker configured to serve `./public` (`wrangler.jsonc`).
+- Evacuation simulation and wildfire spread run entirely in the visitor's browser, reusing the terrain, pitched roofs, aerial tiles, and sky module already hosted for the watershed map with zero extra server compute.
 
 ## Live readings
 

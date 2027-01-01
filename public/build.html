@@ -10,7 +10,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#314d46,transparent 65
 main{max-width:640px;margin:auto;padding:clamp(22px,6vh,68px) 22px 42px}
 a{color:#afe5ed;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
 a:hover{color:white}
-:focus-visible{outline:2px solid #a4e1ed;outline-offset:4px}
+:focus-visible{outline:2px solid #a4e1ed;outline-offset:2px}
 h1{font:normal clamp(44px,9vw,68px)/1 Georgia,serif;letter-spacing:-.05em;margin:clamp(20px,5vh,54px) 0 14px}
 p{margin:0 0 20px;color:#d0dcd5}
 section{margin:12px 0 18px;padding:20px;border:1px solid #ffffff30;border-radius:20px;background:#0b1c1fbf}
@@ -20,32 +20,39 @@ button{background:#a4e1ed;border:0;cursor:pointer;min-height:46px;padding:0 24px
 button:hover{background:#c6f5fb}
 #status{display:block;font-size:14px;color:#a4e1ed}
 #status:not(:empty){margin-top:12px}
-nav{margin-top:-10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 16px}
+nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 16px}
+.topNav{margin-bottom:-12px}
+.fileNav{margin-top:-10px}
 small{display:block;color:#b8cac5;margin-top:20px;border-top:1px solid #ffffff25;padding-top:18px}
 @media(max-width:480px){main{padding:12px 18px 24px}section{padding:16px}button{width:100%}nav{font-size:14px}}
 </style>
 </head>
 <body>
 <main>
-<a href="/">← Lucas Valley</a>
+<nav class="topNav" aria-label="Maps">
+<a href="/">← Follow the water</a>
+<a href="/evac/">Escape the fire ↗</a>
+</nav>
 <h1>Make yours</h1>
-<p>Attach the skill ZIP to an AI coding assistant with Python and internet access. Then paste the prompt below.</p>
-<nav aria-label="Project files">
+<p>Attach the skill ZIP to an AI coding assistant with Python and internet access. Then paste the prompt below to build a watershed map, and optionally add the matching evacuation and wildfire simulator.</p>
+<nav class="fileNav" aria-label="Project files">
 <a href="/watershed-map.zip" download>Download skill (ZIP) ↓</a>
 <a href="https://github.com/Bruiserhq/lvha-watershed" target="_blank" rel="noopener">View repository ↗</a>
 </nav>
 <section>
 <h2>Prompt for your AI</h2>
-<p id="prompt" tabindex="0">Build an interactive 3D watershed map for my neighborhood. Ask me where to center it and how far out to go. Suggest a one-mile radius.
+<p id="prompt" tabindex="0">Build an interactive 3D neighborhood map modeled on Lucas Valley. Ask me where to center it, how far out to go (suggest a one-mile radius), and whether I also want the Escape the fire evacuation and wildfire mode.
 
-Unzip the attached watershed-map skill and follow SKILL.md. Use https://github.com/Bruiserhq/lvha-watershed as the reference. Start with a circular terrain map where I can tap to trace a drop and hold to make it rain.
+Unzip the attached watershed-map skill and follow SKILL.md, including references/data.md, references/ui.md, and references/evac.md if I want evacuation mode. Use https://github.com/Bruiserhq/lvha-watershed as the reference. Start with a circular 3D terrain preview where I can tap to trace a drop and hold to make it rain, then watch wet paths drain downhill after I let go.
 
-Check local sources for creeks, storm drains and buildings. Link the sources, explain gaps and leave out anything you can’t verify. Test the map on phone and desktop. Show me a private preview and the files. Ask before publishing.</p>
+For the full map, check local sources for creeks, storm drains, buildings, and roofs. Match the real-time sky and night light toggle, connected two-shade purple slope shading on home cards, and upper-screen gesture icons. If I ask for Escape the fire, add /evac/ in the same Cloudflare Worker with a Follow the water / Escape the fire switcher that keeps my camera view, OpenStreetMap roads and signals, any local gates or bottlenecks, a live evacuation time curve, rollover-only jam details, instant fire drop with background forecast, and responders staging along the fire perimeter.
+
+Link every source, explain gaps, and leave out anything you can’t verify. Test on phone and desktop with zero browser errors. Show me a private preview and the files. Ask before publishing.</p>
 <button id="copy">Copy prompt</button>
 <span id="status" role="status"></span>
 </section>
 
-<small>The skill includes the instructions, terrain generator and map viewer. Local records vary across the US. Water paths are estimates and can’t tell you whether a home is safe.</small>
+<small>The skill includes instructions for both Follow the water and Escape the fire, the circular terrain generator, and the viewer with downhill-draining rain. Local records vary across the US. Neither water paths nor evacuation and fire models can tell you whether a home is safe or when to leave.</small>
 </main>
 <script>
 const promptText=document.getElementById('prompt'),statusText=document.getElementById('status');
