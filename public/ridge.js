@@ -122,5 +122,10 @@ function ridgeAntennas(scene,camera,height,hit){
   }
   return false;
  }
- return {at,highlight,update};
+ function anchor(){
+  if(!group.visible||!targets.length)return null;
+  screen(point.copy(targets[targets.length-1].lamp.position));
+  return Math.abs(point.z)<=1?{x:point.x,y:point.y}:null;
+ }
+ return {at,highlight,update,anchor};
 }

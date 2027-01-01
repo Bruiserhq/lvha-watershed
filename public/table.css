@@ -516,3 +516,17 @@ body.demoClick .gItem:not(.gClick,.tTap),body.demoHold .gItem:not(.gHold,.tHold)
   100%{opacity:0;transform:scale(2.3)}
  }
 }
+
+/* Fading callout beside the Big Rock Ridge radio towers. */
+#ridgePrompt{position:fixed;left:0;top:0;z-index:4;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 10px;border-radius:18px;font-size:13px;font-weight:550;color:var(--ink);white-space:nowrap;transform:translateY(-50%);transition:background .15s,color .15s;cursor:pointer}
+#ridgePrompt[hidden]{display:none}
+#ridgePrompt:hover{background:#244144;color:#fff}
+#ridgePrompt svg.i{width:16px;height:16px;color:var(--ac);flex:none}
+#ridgePrompt:before{content:'';position:absolute;left:-6px;top:50%;transform:translateY(-50%);border-block:6px solid transparent;border-right:6px solid #14272af5}
+#ridgePrompt:hover:before{border-right-color:#244144}
+@media(max-width:760px){
+ #ridgePrompt{transform:translateX(-50%);font-size:12px;height:32px;padding:0 11px 0 9px}
+ #ridgePrompt:before{left:50%;top:-6px;transform:translateX(-50%);border-inline:6px solid transparent;border-bottom:6px solid #14272af5;border-right:none;border-top:none}
+ #ridgePrompt:hover:before{border-bottom-color:#244144;border-right-color:transparent}
+}
+body:is(.spread,.finding,.card) #ridgePrompt,body:has(dialog[open],#birdRadio:not([hidden]),#pv:not([hidden]),#lm:not([hidden]),#infoPanel:not([hidden]),#cb:not([hidden]),#l:not([hidden])) #ridgePrompt{opacity:0!important;pointer-events:none!important}

@@ -42,7 +42,7 @@ Every color also has words. Anyone can turn home colors off.
 
 ## Layers
 
-All data layers start visible by default, with a `Show all data` switch at the top of Layers to toggle optional overlays off or back on. Put map style first, then home colors, then switches for stations, drains and ditches, 3D buildings, hill shading, animation and optional wildlife or comments, then the line key. Home colors are drawn on the buildings, so turning buildings off hides them. Say so in the label.
+Primary map data (home colors, storm drains, ditches, and comments) stays visible by default, while live station badges and any radio-tower prompt appear briefly after opening and fade off together. Keep `Stations and sensors` and `Show all data` switches in Layers so users can bring them back anytime. Put map style first, then home colors, then switches for stations, drains and ditches, 3D buildings, hill shading, animation and optional wildlife or comments, then the line key. Home colors are drawn on the buildings, so turning buildings off hides them. Say so in the label.
 
 ## Water
 
